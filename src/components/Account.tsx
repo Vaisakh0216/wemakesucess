@@ -54,7 +54,7 @@ export function AccountButton() {
           </p>
           <p className={'sync-note ' + auth.sync}>
             {auth.sync === 'error'
-              ? 'Could not reach your account. Changes are kept here and will sync when you are back online.'
+              ? `Could not save to your account. Your changes are kept on this device. ${auth.syncError ?? ''}`
               : auth.sync === 'syncing'
                 ? 'Saving to your account…'
                 : 'Your documents are saved to your account.'}
@@ -87,7 +87,28 @@ export function AccountButton() {
           >
             {busy ? 'Signing out…' : 'Sign out'}
           </button>
-          {err && <p className="err">{err}</p>}
+          {err && (
+            <>
+              <p className="err">{err}</p>
+              <button
+                type="button"
+                role="menuitem"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    await signOut(true);
+                    setErr(null);
+                    setOpen(false);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Sign out anyway (unsaved changes on this device are removed)
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>

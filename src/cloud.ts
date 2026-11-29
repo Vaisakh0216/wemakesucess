@@ -22,13 +22,15 @@ export interface AuthState {
   status: 'off' | 'loading' | 'out' | 'in';
   user: Account | null;
   sync: 'idle' | 'syncing' | 'error';
+  /** What went wrong on the last failed sync, in words the account menu can show. */
+  syncError: string | null;
   /** True once the account's documents have been pulled after signing in (or the pull failed). */
   ready: boolean;
   /** Why the last sign-in attempt failed, to show on the sign-in page. */
   error: string | null;
 }
 
-let state: AuthState = { status: 'loading', user: null, sync: 'idle', ready: false, error: null };
+let state: AuthState = { status: 'loading', user: null, sync: 'idle', syncError: null, ready: false, error: null };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<AuthState>) => {
   state = { ...state, ...patch };
@@ -182,11 +184,11 @@ export async function accessToken(): Promise<string | null> {
  * Save anything not yet in the account, then sign out and clear this browser's
  * copies, so the next person on a shared computer does not see them.
  */
-export async function signOut() {
+export async function signOut(force = false) {
   const sb = await getClient();
   if (!sb) return;
-  const ok = await pushChanges();
-  if (!ok) throw new Error('Could not save your latest changes to your account. Check your connection and try again.');
+  const ok = force || (await pushChanges());
+  if (!ok) throw new Error(`Could not save your latest changes to your account. ${state.syncError ?? ''}`.trim());
   await sb.auth.signOut();
   set({ ready: false });
   pushed.clear();
@@ -234,6 +236,27 @@ const toRow = (d: Doc, userId: string) => ({
 
 let running: Promise<boolean> | null = null;
 
+/** Turn a Supabase/PostgREST error into a short reason, and log the full one for debugging. */
+function describe(e: unknown): string {
+  const err = (e ?? {}) as { code?: string; message?: string; status?: number };
+  console.warn('[sync] failed', e);
+  const code = err.code ?? '';
+  const msg = err.message ?? String(e);
+  if (code === '42501' || /permission denied/i.test(msg))
+    return 'The database is missing permissions for documents. Run the latest supabase/schema.sql in Supabase.';
+  if (code === '42P01' || code === 'PGRST205' || /does not exist|could not find the table/i.test(msg))
+    return 'The documents table is missing. Run supabase/schema.sql in Supabase.';
+  if (code === 'PGRST106' || /invalid schema/i.test(msg))
+    return 'The public schema is not exposed to the Data API. Turn it on in Supabase under Project Settings, Data API.';
+  if (/document limit reached/i.test(msg)) return 'This account has reached its 200-document limit. Delete some documents and try again.';
+  if (/documents_data_size/i.test(msg)) return 'One document is too large to save. Try a smaller photo.';
+  if (err.status === 401 || /jwt|token/i.test(msg)) return 'Your sign-in has expired. Sign out and sign in again.';
+  if (/failed to fetch|network/i.test(msg)) return 'Could not connect. Check your internet connection.';
+  return msg.slice(0, 200);
+}
+
+const fail = (e: unknown) => set({ sync: 'error', syncError: describe(e) });
+
 /** Full two-way sync: pull the account's documents, merge, then push what is newer here. */
 export function syncNow(): Promise<boolean> {
   return (running ??= (async () => {
@@ -256,9 +279,9 @@ export function syncNow(): Promise<boolean> {
       for (const r of live) if (isReal(r.unlock) && !paidUnlock(r.id)) saveUnlock({ ...r.unlock, rid: r.id });
       pushed.clear();
       for (const r of live) pushed.set(r.id, r.updated_at + (isReal(r.unlock) ? '+paid' : ''));
-      set({ sync: 'idle' });
-    } catch {
-      set({ sync: 'error' });
+      set({ sync: 'idle', syncError: null });
+    } catch (e) {
+      fail(e);
       return false;
     } finally {
       running = null;
@@ -279,8 +302,17 @@ async function pushChanges(): Promise<boolean> {
   try {
     if (changed.length) {
       const { error } = await sb.from('documents').upsert(changed.map((d) => toRow(d, user.id)));
-      if (error) throw error;
-      changed.forEach((d) => pushed.set(d.id, stamp(d)));
+      if (error && changed.length === 1) throw error;
+      if (error) {
+        // Save the documents one by one, so one that cannot be saved does not hold back the rest.
+        let firstError: unknown = null;
+        for (const d of changed) {
+          const r = await sb.from('documents').upsert(toRow(d, user.id));
+          if (r.error) firstError ??= r.error;
+          else pushed.set(d.id, stamp(d));
+        }
+        if (firstError) throw firstError;
+      } else changed.forEach((d) => pushed.set(d.id, stamp(d)));
     }
     if (gone.length) {
       const now = new Date().toISOString();
@@ -289,10 +321,10 @@ async function pushChanges(): Promise<boolean> {
       forgetDeleted(gone);
       gone.forEach((id) => pushed.delete(id));
     }
-    set({ sync: 'idle' });
+    set({ sync: 'idle', syncError: null });
     return true;
-  } catch {
-    set({ sync: 'error' });
+  } catch (e) {
+    fail(e);
     return false;
   }
 }

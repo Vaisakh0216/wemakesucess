@@ -29,6 +29,13 @@ create policy "Users manage their own documents" on public.documents
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
+-- Newer Supabase projects no longer grant table access to the API roles by
+-- default. Without these, every request fails with "permission denied" and the
+-- app shows "Could not reach your account". Row-level security above still
+-- limits each user to their own rows.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.documents to authenticated;
+
 -- At most 200 documents per account, to keep the free tier comfortable.
 create or replace function public.documents_limit() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -57,6 +64,8 @@ create table if not exists public.ai_usage (
 );
 
 alter table public.ai_usage enable row level security;
+
+grant select on public.ai_usage to authenticated;
 
 drop policy if exists "Users read their own AI usage" on public.ai_usage;
 create policy "Users read their own AI usage" on public.ai_usage
@@ -134,6 +143,7 @@ create index if not exists payments_created on public.payments (created_at desc)
 create index if not exists payments_user on public.payments (user_id);
 
 alter table public.payments enable row level security;
+grant select on public.payments to authenticated;
 drop policy if exists "Users read their own payments" on public.payments;
 create policy "Users read their own payments" on public.payments
   for select to authenticated using (user_id = (select auth.uid()));
