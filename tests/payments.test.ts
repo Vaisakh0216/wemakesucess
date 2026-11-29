@@ -33,7 +33,10 @@ const mockRazorpay = (o: object | null) =>
       return o ? Response.json(o) : new Response('{}', { status: 404 });
     }),
   );
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('config', () => {
   it('shares Supabase settings only when both are set', async () => {
@@ -236,5 +239,57 @@ describe('pay by UPI QR (until Razorpay is set up)', () => {
     expect(ok.status).toBe(200);
     expect(String(log.mock.calls.at(-1)?.[0])).toContain('"account":"asha@example.com"');
     log.mockRestore();
+  });
+
+  it('records the claim as pending in the payments table, as the signed-in user', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const calls: { url: string; init?: RequestInit }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url: String(url), init });
+        return String(url).endsWith('/auth/v1/user') ? Response.json({ id: 'user-1', email: 'asha@example.com' }) : new Response(null, { status: 204 });
+      }),
+    );
+    const e = { SUPABASE_URL: 'https://sb.example', SUPABASE_ANON_KEY: 'anon' };
+    const res = await handleUpiClaim(
+      new Request('https://x/api/upi', {
+        method: 'POST',
+        headers: { authorization: 'Bearer good' },
+        body: JSON.stringify({ rid: RID, utr: '433512345678', product: 'cover', name: 'Asha' }),
+      }),
+      e,
+    );
+    expect(res.status).toBe(200);
+    const rpc = calls.find((c) => c.url === 'https://sb.example/rest/v1/rpc/record_upi_claim');
+    expect(rpc).toBeTruthy();
+    expect(new Headers(rpc!.init?.headers).get('authorization')).toBe('Bearer good');
+    expect(JSON.parse(String(rpc!.init?.body))).toEqual({ p_doc: RID, p_product: 'cover', p_utr: '433512345678', p_name: 'Asha', p_email: '' });
+  });
+
+  it('still unlocks when recording the claim fails', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        String(url).endsWith('/auth/v1/user') ? Response.json({ id: 'user-1', email: 'a@x.com' }) : new Response('{}', { status: 500 }),
+      ),
+    );
+    const res = await handleUpiClaim(
+      new Request('https://x/api/upi', { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify({ rid: RID, utr: '433512345678' }) }),
+      { SUPABASE_URL: 'https://sb.example', SUPABASE_ANON_KEY: 'anon', UNLOCK_SECRET: 'unlock-secret' },
+    );
+    expect(res.status).toBe(200);
+    expect((await res.json()).token).toBeTruthy();
+    expect(String(err.mock.calls[0][0])).toContain('supabase_rpc_failed');
+  });
+});
+
+describe('admin', () => {
+  it('exports payments as CSV without letting spreadsheets run formulas', async () => {
+    const { toCsv } = await import('../src/admin/api');
+    expect(toCsv([{ a: 'x,y', b: '=HYPERLINK("e")', c: 3 }])).toBe('a,b,c\n"x,y","\'=HYPERLINK(""e"")",3');
+    expect(toCsv([])).toBe('');
   });
 });

@@ -80,3 +80,270 @@ end $$;
 
 revoke execute on function public.use_ai_credit(integer) from public, anon;
 grant execute on function public.use_ai_credit(integer) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Payments record and super admin.
+--
+-- Every purchase is written to public.payments: UPI QR claims (status
+-- "pending" until the owner matches the 12-digit reference against the bank
+-- statement in /admin) and, once Razorpay is on, verified Razorpay payments.
+--
+-- Super admins see everything at /admin. Nobody is an admin until you add
+-- yourself, once, after signing in to the site at least once:
+--
+--   insert into public.admins (user_id)
+--   select id from auth.users where email = 'you@example.com'
+--   on conflict do nothing;
+--
+-- All admin reads go through the admin_* functions below, which check
+-- is_admin() first, so the admin pages need no extra server or secret key.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.admins (
+  user_id  uuid        primary key references auth.users (id) on delete cascade,
+  added_at timestamptz not null default now()
+);
+alter table public.admins enable row level security;
+-- No policies: the table is only read by is_admin() below.
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.admins where user_id = auth.uid());
+$$;
+revoke execute on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
+create table if not exists public.payments (
+  id           bigint generated always as identity primary key,
+  user_id      uuid        references auth.users (id) on delete set null,
+  doc_id       uuid        not null,
+  product      text        not null check (product in ('resume', 'cover')),
+  amount_paise integer     not null check (amount_paise > 0),
+  method       text        not null check (method in ('upi', 'razorpay')),
+  -- UPI: the 12-digit UTR the customer typed. Razorpay: the order id.
+  reference    text        not null check (char_length(reference) <= 60),
+  -- pending: UPI claim not checked yet. verified: matched or paid by Razorpay. rejected: no such payment.
+  status       text        not null default 'pending' check (status in ('pending', 'verified', 'rejected')),
+  payer_name   text        check (char_length(payer_name) <= 120),
+  payer_email  text        check (char_length(payer_email) <= 120),
+  created_at   timestamptz not null default now(),
+  reviewed_at  timestamptz,
+  unique (method, reference, doc_id)
+);
+create index if not exists payments_created on public.payments (created_at desc);
+create index if not exists payments_user on public.payments (user_id);
+
+alter table public.payments enable row level security;
+drop policy if exists "Users read their own payments" on public.payments;
+create policy "Users read their own payments" on public.payments
+  for select to authenticated using (user_id = (select auth.uid()));
+
+-- Called by the server (/api/upi) with the customer's own sign-in. The price
+-- comes from here, not from the browser, and a claim always starts as pending.
+create or replace function public.record_upi_claim(p_doc uuid, p_product text, p_utr text, p_name text, p_email text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not signed in' using errcode = '28000';
+  end if;
+  if p_utr !~ '^\d{12}$' or p_product not in ('resume', 'cover') then
+    raise exception 'bad claim' using errcode = '22023';
+  end if;
+  insert into public.payments (user_id, doc_id, product, amount_paise, method, reference, payer_name, payer_email)
+  values (auth.uid(), p_doc, p_product, case p_product when 'cover' then 9900 else 29900 end, 'upi', p_utr,
+          left(nullif(p_name, ''), 120), left(nullif(p_email, ''), 120))
+  on conflict (method, reference, doc_id) do nothing;
+end $$;
+revoke execute on function public.record_upi_claim(uuid, text, text, text, text) from public, anon;
+grant execute on function public.record_upi_claim(uuid, text, text, text, text) to authenticated;
+
+-- Called by the server after it has checked a Razorpay signature and order.
+-- Only the server's service-role key may call it (SUPABASE_SERVICE_ROLE_KEY).
+create or replace function public.record_razorpay_payment(p_user uuid, p_doc uuid, p_product text, p_amount integer, p_order text)
+returns void language sql security definer set search_path = '' as $$
+  insert into public.payments (user_id, doc_id, product, amount_paise, method, reference, status, reviewed_at)
+  values (p_user, p_doc, p_product, p_amount, 'razorpay', p_order, 'verified', now())
+  on conflict (method, reference, doc_id) do nothing;
+$$;
+revoke execute on function public.record_razorpay_payment(uuid, uuid, text, integer, text) from public, anon, authenticated;
+grant execute on function public.record_razorpay_payment(uuid, uuid, text, integer, text) to service_role;
+
+create or replace function public.assert_admin() returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then
+    raise exception 'not_admin' using errcode = '42501';
+  end if;
+end $$;
+revoke execute on function public.assert_admin() from public, anon;
+
+-- Headline numbers and 30-day daily series for the admin overview.
+create or replace function public.admin_overview(p_days integer default 30) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  today date := (now() at time zone 'Asia/Kolkata')::date;
+  days  integer := least(greatest(coalesce(p_days, 30), 7), 365);
+  since date := today - (days - 1);
+  ist   text := 'Asia/Kolkata';
+  result jsonb;
+begin
+  perform public.assert_admin();
+  select jsonb_build_object(
+    'generated_at', now(),
+    'days', days,
+    'users', jsonb_build_object(
+      'total',      (select count(*) from auth.users),
+      'new_today',  (select count(*) from auth.users where (created_at at time zone ist)::date = today),
+      'new_period', (select count(*) from auth.users where (created_at at time zone ist)::date >= since),
+      'active_7d',  (select count(*) from auth.users where last_sign_in_at > now() - interval '7 days'),
+      'active_30d', (select count(*) from auth.users where last_sign_in_at > now() - interval '30 days'),
+      'with_docs',  (select count(distinct user_id) from public.documents where deleted_at is null),
+      'paying',     (select count(distinct user_id) from public.payments where status <> 'rejected')
+    ),
+    'documents', jsonb_build_object(
+      'resumes',        (select count(*) from public.documents where deleted_at is null and kind = 'resume'),
+      'covers',         (select count(*) from public.documents where deleted_at is null and kind = 'cover'),
+      'unlocked',       (select count(*) from public.documents where deleted_at is null and unlock is not null),
+      'deleted',        (select count(*) from public.documents where deleted_at is not null),
+      'created_period', (select count(*) from public.documents where (created_at at time zone ist)::date >= since),
+      'edited_7d',      (select count(*) from public.documents where deleted_at is null and updated_at > now() - interval '7 days')
+    ),
+    'payments', (
+      select jsonb_build_object(
+        'verified_paise', coalesce(sum(amount_paise) filter (where status = 'verified'), 0),
+        'pending_paise',  coalesce(sum(amount_paise) filter (where status = 'pending'), 0),
+        'pending_count',  count(*) filter (where status = 'pending'),
+        'rejected_count', count(*) filter (where status = 'rejected'),
+        'period_paise',   coalesce(sum(amount_paise) filter (where status <> 'rejected' and (created_at at time zone ist)::date >= since), 0),
+        'count',          count(*) filter (where status <> 'rejected'),
+        'resumes',        count(*) filter (where status <> 'rejected' and product = 'resume'),
+        'covers',         count(*) filter (where status <> 'rejected' and product = 'cover')
+      ) from public.payments
+    ),
+    'ai', jsonb_build_object(
+      'today',      (select coalesce(sum(count), 0) from public.ai_usage where day = today),
+      'period',     (select coalesce(sum(count), 0) from public.ai_usage where day >= since),
+      'all_time',   (select coalesce(sum(count), 0) from public.ai_usage),
+      'users_period', (select count(distinct user_id) from public.ai_usage where day >= since)
+    ),
+    'templates', (
+      select coalesce(jsonb_agg(jsonb_build_object('template', t, 'count', n) order by n desc), '[]'::jsonb)
+      from (select coalesce(data->>'template', 'modern') t, count(*) n
+            from public.documents where deleted_at is null and kind = 'resume' group by 1) x
+    ),
+    'daily', (
+      select jsonb_agg(jsonb_build_object(
+        'day', d,
+        'signups', (select count(*) from auth.users where (created_at at time zone ist)::date = d),
+        'documents', (select count(*) from public.documents where (created_at at time zone ist)::date = d),
+        'payments', (select count(*) from public.payments where status <> 'rejected' and (created_at at time zone ist)::date = d),
+        'revenue_paise', (select coalesce(sum(amount_paise), 0) from public.payments where status <> 'rejected' and (created_at at time zone ist)::date = d),
+        'ai', (select coalesce(sum(count), 0) from public.ai_usage where day = d)
+      ) order by d)
+      from generate_series(since, today, interval '1 day') g(g), lateral (select g::date d) dd
+    ),
+    'top_ai_users', (
+      select coalesce(jsonb_agg(jsonb_build_object('email', u.email, 'count', a.n) order by a.n desc), '[]'::jsonb)
+      from (select user_id, sum(count) n from public.ai_usage where day >= since group by 1 order by 2 desc limit 10) a
+      join auth.users u on u.id = a.user_id
+    )
+  ) into result;
+  return result;
+end $$;
+revoke execute on function public.admin_overview(integer) from public, anon;
+grant execute on function public.admin_overview(integer) to authenticated;
+
+-- Every account, newest first, with what each one has made, paid and used.
+create or replace function public.admin_users(p_search text default '', p_limit integer default 50, p_offset integer default 0)
+returns table (
+  id uuid, email text, name text, provider text, created_at timestamptz, last_sign_in_at timestamptz,
+  resumes bigint, covers bigint, paid_paise bigint, payments bigint, ai_30d bigint, ai_total bigint, is_admin boolean, total bigint
+)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.assert_admin();
+  return query
+  with u as (
+    select au.* from auth.users au
+    where coalesce(p_search, '') = ''
+       or au.email ilike '%' || p_search || '%'
+       or (au.raw_user_meta_data->>'full_name') ilike '%' || p_search || '%'
+  )
+  select u.id, u.email::text,
+         coalesce(u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name', '')::text,
+         coalesce(u.raw_app_meta_data->>'provider', '')::text,
+         u.created_at, u.last_sign_in_at,
+         (select count(*) from public.documents d where d.user_id = u.id and d.deleted_at is null and d.kind = 'resume'),
+         (select count(*) from public.documents d where d.user_id = u.id and d.deleted_at is null and d.kind = 'cover'),
+         (select coalesce(sum(p.amount_paise), 0)::bigint from public.payments p where p.user_id = u.id and p.status <> 'rejected'),
+         (select count(*) from public.payments p where p.user_id = u.id and p.status <> 'rejected'),
+         (select coalesce(sum(a.count), 0)::bigint from public.ai_usage a where a.user_id = u.id and a.day > (now() at time zone 'Asia/Kolkata')::date - 30),
+         (select coalesce(sum(a.count), 0)::bigint from public.ai_usage a where a.user_id = u.id),
+         exists (select 1 from public.admins ad where ad.user_id = u.id),
+         count(*) over ()
+  from u
+  order by u.created_at desc
+  limit least(greatest(coalesce(p_limit, 50), 1), 200) offset greatest(coalesce(p_offset, 0), 0);
+end $$;
+revoke execute on function public.admin_users(text, integer, integer) from public, anon;
+grant execute on function public.admin_users(text, integer, integer) to authenticated;
+
+-- Payments, newest first. "uses" counts how many claims share the same UPI
+-- reference: more than one usually means a reused or made-up reference.
+create or replace function public.admin_payments(p_status text default '', p_limit integer default 100, p_offset integer default 0)
+returns table (
+  id bigint, created_at timestamptz, reviewed_at timestamptz, status text, method text, reference text, product text,
+  amount_paise integer, doc_id uuid, doc_title text, email text, payer_name text, payer_email text, uses bigint, total bigint
+)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.assert_admin();
+  return query
+  select p.id, p.created_at, p.reviewed_at, p.status, p.method, p.reference, p.product, p.amount_paise, p.doc_id,
+         (select d.title from public.documents d where d.id = p.doc_id and d.user_id = p.user_id),
+         (select au.email::text from auth.users au where au.id = p.user_id),
+         p.payer_name, p.payer_email,
+         (select count(*) from public.payments q where q.method = p.method and q.reference = p.reference),
+         count(*) over ()
+  from public.payments p
+  where coalesce(p_status, '') = '' or p.status = p_status
+  order by p.created_at desc
+  limit least(greatest(coalesce(p_limit, 100), 1), 500) offset greatest(coalesce(p_offset, 0), 0);
+end $$;
+revoke execute on function public.admin_payments(text, integer, integer) from public, anon;
+grant execute on function public.admin_payments(text, integer, integer) to authenticated;
+
+-- Mark a UPI claim as matched (verified) or not found (rejected) after checking the bank statement.
+create or replace function public.admin_set_payment_status(p_id bigint, p_status text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.assert_admin();
+  if p_status not in ('pending', 'verified', 'rejected') then
+    raise exception 'bad status' using errcode = '22023';
+  end if;
+  update public.payments
+     set status = p_status, reviewed_at = case when p_status = 'pending' then null else now() end
+   where id = p_id;
+end $$;
+revoke execute on function public.admin_set_payment_status(bigint, text) from public, anon;
+grant execute on function public.admin_set_payment_status(bigint, text) to authenticated;
+
+-- Recent documents across all accounts (titles and metadata only, not their contents).
+create or replace function public.admin_documents(p_limit integer default 50, p_offset integer default 0)
+returns table (
+  id uuid, kind text, title text, template text, email text, paid boolean,
+  created_at timestamptz, updated_at timestamptz, deleted_at timestamptz, total bigint
+)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.assert_admin();
+  return query
+  select d.id, d.kind, d.title, coalesce(d.data->>'template', '')::text,
+         (select au.email::text from auth.users au where au.id = d.user_id),
+         d.unlock is not null, d.created_at, d.updated_at, d.deleted_at, count(*) over ()
+  from public.documents d
+  order by d.updated_at desc
+  limit least(greatest(coalesce(p_limit, 50), 1), 200) offset greatest(coalesce(p_offset, 0), 0);
+end $$;
+revoke execute on function public.admin_documents(integer, integer) from public, anon;
+grant execute on function public.admin_documents(integer, integer) to authenticated;
