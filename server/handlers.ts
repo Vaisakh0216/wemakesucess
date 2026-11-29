@@ -1,5 +1,5 @@
 import { aiConfigured } from './ai.js';
-import { authConfigured, bearer, supabaseUser } from './auth.js';
+import { authConfigured, bearer, supabaseRpc, supabaseUser } from './auth.js';
 /**
  * Platform-neutral API handlers (Web Request in, Response out).
  * Thin adapters in api/ (Vercel) and functions/api/ (Cloudflare Pages) call these.
@@ -99,7 +99,13 @@ export async function handleVerify(request: Request, env: Env): Promise<Response
   const order = await fetchOrder(env, orderId).catch(() => null);
   if (!order || orderRid(order) !== rid || order.amount !== PRICES[orderProduct(order)]) return fail(400, 'order_mismatch');
 
-  const token = await signUnlock(tokenFor(rid, orderId, orderProduct(order)), env.UNLOCK_SECRET!);
+  const p = orderProduct(order);
+  // Record the sale for the admin dashboard (needs the service-role key; Razorpay stays the source of truth).
+  if (env.SUPABASE_SERVICE_ROLE_KEY) {
+    const user = await supabaseUser(env, bearer(request));
+    await supabaseRpc(env, 'record_razorpay_payment', { p_user: user?.id ?? null, p_doc: rid, p_product: p, p_amount: order.amount, p_order: orderId }, 'service');
+  }
+  const token = await signUnlock(tokenFor(rid, orderId, p), env.UNLOCK_SECRET!);
   return json({ token, orderId });
 }
 
@@ -142,6 +148,12 @@ export async function handleUpiClaim(request: Request, env: Env): Promise<Respon
   const user = authConfigured(env) ? await supabaseUser(env, bearer(request)) : null;
   if (authConfigured(env) && !user) return fail(401, 'sign_in_required');
   const oid = `upi_${utr}`;
+  const name = str(b?.name, 120);
+  const email = str(b?.email, 120);
+  // Save the claim as "pending" so the owner can tick it off against the bank statement in /admin.
+  const token = bearer(request);
+  if (user && token)
+    await supabaseRpc(env, 'record_upi_claim', { p_doc: rid, p_product: p, p_utr: utr, p_name: name, p_email: email }, { token });
   console.log(
     JSON.stringify({
       event: 'upi_claim',
@@ -152,13 +164,13 @@ export async function handleUpiClaim(request: Request, env: Env): Promise<Respon
       rid,
       user: user?.id ?? null,
       account: user?.email ?? null,
-      name: str(b?.name, 120),
-      email: str(b?.email, 120),
+      name,
+      email,
       at: new Date().toISOString(),
     }),
   );
-  const token = env.UNLOCK_SECRET ? await signUnlock(tokenFor(rid, oid, p), env.UNLOCK_SECRET) : undefined;
-  return json({ orderId: oid, token });
+  const unlock = env.UNLOCK_SECRET ? await signUnlock(tokenFor(rid, oid, p), env.UNLOCK_SECRET) : undefined;
+  return json({ orderId: oid, token: unlock });
 }
 
 /**

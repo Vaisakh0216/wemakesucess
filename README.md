@@ -86,6 +86,23 @@ Without these settings the app works as before: documents live in the browser an
 5. **Google:** create an OAuth client (Web application) in Google Cloud Console → APIs & Services → Credentials. Add the callback URL that Supabase shows under Authentication → Providers → Google, then paste the client id and secret there.
 6. **Vercel → Settings → Environment Variables:** add `SUPABASE_URL` and `SUPABASE_ANON_KEY` from Supabase → Project Settings → API. Both are public; the table's security policy protects the data.
 
+## Super admin dashboard (`/admin`)
+
+`/admin` shows revenue, UPI payments to check, users, documents, templates in use and AI usage, with daily charts. It talks straight to Supabase SQL functions (`admin_*` in `supabase/schema.sql`) with the admin's own sign-in. Each function checks the account is in `public.admins`, so there is no admin server code, no extra secret, and no extra cost.
+
+1. Run the latest `supabase/schema.sql` in SQL Editor (safe to re-run). It adds `admins`, `payments` and the admin functions.
+2. Sign in to the site once, then make your account a super admin:
+   ```sql
+   insert into public.admins (user_id)
+   select id from auth.users where email = 'you@example.com'
+   on conflict do nothing;
+   ```
+3. Open `/admin`. Other accounts see "Not a super admin" and get no data.
+
+Payments: every UPI claim made while signed in is saved as **To check**. Match the 12-digit reference against your bank statement and mark it Verified or Rejected; a reference used more than once is flagged. Claims made before this table existed are only in Vercel → Logs (search `upi_claim`). Once Razorpay is on, add `SUPABASE_SERVICE_ROLE_KEY` (secret) in Vercel so verified Razorpay payments are recorded too.
+
+Counts cover signed-in accounts only; documents made without signing in stay in that browser.
+
 How sync works (`src/cloud.ts`):
 
 - Signing in uploads the documents already in the browser and downloads the ones in the account. For each document the newer copy wins.
