@@ -10,6 +10,11 @@ export interface Env {
   SUPABASE_URL?: string;
   /** Supabase anon key (public; row-level security protects the data). */
   SUPABASE_ANON_KEY?: string;
+  /**
+   * Optional Supabase service-role key. Secret. Only used to record verified
+   * Razorpay payments in the payments table for the admin dashboard.
+   */
+  SUPABASE_SERVICE_ROLE_KEY?: string;
   /** Claude API key for "Generate with AI". Secret. */
   ANTHROPIC_API_KEY?: string;
   /** Optional model override for AI writing help. */
