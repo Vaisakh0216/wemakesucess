@@ -22,9 +22,13 @@ export interface AuthState {
   status: 'off' | 'loading' | 'out' | 'in';
   user: Account | null;
   sync: 'idle' | 'syncing' | 'error';
+  /** True once the account's documents have been pulled after signing in (or the pull failed). */
+  ready: boolean;
+  /** Why the last sign-in attempt failed, to show on the sign-in page. */
+  error: string | null;
 }
 
-let state: AuthState = { status: 'loading', user: null, sync: 'idle' };
+let state: AuthState = { status: 'loading', user: null, sync: 'idle', ready: false, error: null };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<AuthState>) => {
   state = { ...state, ...patch };
@@ -70,6 +74,23 @@ export function setAfterSignIn(path: string) {
   }
 }
 
+/** Pages anyone can open. Everything else needs a signed-in account (when sign-in is on). */
+export const isPublicPath = (path: string) => path === '/' || path === '/login';
+
+/** Send a signed-out visitor to sign in, then bring them back to `path`. */
+export function requireSignIn(path: string) {
+  setAfterSignIn(path);
+  navigate('/login', true);
+}
+
+/** Read a sign-in error that Supabase put in the address after a failed redirect. */
+function readUrlError(): string | null {
+  const p = new URLSearchParams(location.search);
+  const h = new URLSearchParams(location.hash.slice(1));
+  const msg = p.get('error_description') || h.get('error_description');
+  return msg ? msg.replace(/\+/g, ' ') : null;
+}
+
 /** Go back to the saved page, if it was saved in the last hour and we are on /app or /login. */
 function resumeAfterSignIn() {
   try {
@@ -85,6 +106,8 @@ function resumeAfterSignIn() {
 
 /** Start once at page load: restore the session and keep documents in sync. */
 export async function initAuth() {
+  const urlError = readUrlError();
+  const hadCode = new URLSearchParams(location.search).has('code');
   const sb = await getClient().catch(() => null);
   if (!sb) return set({ status: 'off' });
   sb.auth.onAuthStateChange((_event, session) => {
@@ -99,16 +122,29 @@ export async function initAuth() {
             name: String(u.user_metadata?.full_name ?? u.user_metadata?.name ?? u.email ?? ''),
           }
         : null,
+      ...(u ? { error: null } : {}),
+      ...(u && u.id !== prev ? { ready: false } : {}),
     });
     // Supabase calls back inside its own lock; sync after it returns.
     if (u && u.id !== prev)
       setTimeout(() => {
         // Pull the account's documents first, so the page we return to exists here.
-        void syncNow().finally(resumeAfterSignIn);
+        void syncNow().finally(() => {
+          set({ ready: true });
+          resumeAfterSignIn();
+        });
       }, 0);
   });
-  const { data } = await sb.auth.getSession();
-  if (!data.session) set({ status: 'out' });
+  const { data, error } = await sb.auth.getSession().catch((e: unknown) => ({ data: { session: null }, error: e }));
+  if (!data.session) {
+    let why = urlError;
+    if (!why && hadCode)
+      why = 'That sign-in link could not be used in this browser. Open it in the same browser where you asked for it, or sign in again below.';
+    if (!why && error) why = 'Could not check your sign-in. Please try again.';
+    set({ status: 'out', error: why });
+    // Drop the failed code or error from the address so a refresh starts clean.
+    if (hadCode || urlError) history.replaceState(history.state, '', location.pathname);
+  }
 
   let timer: number | undefined;
   const later = () => {
@@ -152,6 +188,7 @@ export async function signOut() {
   const ok = await pushChanges();
   if (!ok) throw new Error('Could not save your latest changes to your account. Check your connection and try again.');
   await sb.auth.signOut();
+  set({ ready: false });
   pushed.clear();
   clearLocalDocs();
   clearUnlocks();

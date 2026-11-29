@@ -2,7 +2,6 @@ import { SiteFooter, SiteHeader } from '../components/Site';
 import { ResumeThumb } from '../components/ResumeThumb';
 import { TemplateGallery } from '../components/TemplateGallery';
 import { coverPriceLabel, priceLabel } from '../config';
-import { createDoc } from '../docs';
 import { Link, navigate } from '../router';
 import { SAMPLE } from '../shared/resume';
 
@@ -13,7 +12,7 @@ const FAQ: [string, string][] = [
   ],
   [
     'Is it really free?',
-    `Building, editing and previewing are free, with no sign-up and no card. You pay ${priceLabel} once only when you want the PDF of a resume. After that, download it as many times as you like, including after edits and template changes.`,
+    `Building, editing and previewing are free: sign in with Google or email, no card needed. You pay ${priceLabel} once only when you want the PDF of a resume. After that, download it as many times as you like, including after edits and template changes.`,
   ],
   [
     'Is this a subscription?',
@@ -21,7 +20,7 @@ const FAQ: [string, string][] = [
   ],
   [
     'Where is my resume stored?',
-    'In your own browser, in My Documents. It is sent to our server only to create your PDF and is not kept. Keep your payment order id: it restores your purchase on another device.',
+    'In My Documents, saved to your account so you can open it on any device after signing in. Your purchases are saved to your account too.',
   ],
   [
     'Can I use it for Naukri, LinkedIn and company portals?',
@@ -34,7 +33,7 @@ const FAQ: [string, string][] = [
 ];
 
 export function Landing() {
-  const start = () => navigate(`/edit/${createDoc().id}`);
+  const start = () => navigate('/new');
   return (
     <div className="site">
       <SiteHeader />
@@ -57,7 +56,7 @@ export function Landing() {
               Browse templates
             </Link>
           </div>
-          <p className="muted small">No sign-up. No card until you download.</p>
+          <p className="muted small">Sign in free with Google or email. No card until you download.</p>
           <ul className="facts">
             <li>
               <b>4</b> ATS-safe templates

@@ -62,6 +62,12 @@ export function AccountButton() {
           <Link href="/app" role="menuitem" onClick={() => setOpen(false)}>
             My Documents
           </Link>
+          <Link href="/new" role="menuitem" onClick={() => setOpen(false)}>
+            Create a resume
+          </Link>
+          <Link href="/templates" role="menuitem" onClick={() => setOpen(false)}>
+            Browse templates
+          </Link>
           <button
             type="button"
             role="menuitem"

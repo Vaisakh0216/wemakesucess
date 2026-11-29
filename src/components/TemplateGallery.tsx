@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { createDoc } from '../docs';
 import { navigate } from '../router';
 import { SAMPLE, TEMPLATE_FILTERS, TEMPLATES, type TemplateId } from '../shared/resume';
 import { ResumeThumb } from './ResumeThumb';
@@ -10,11 +9,8 @@ export function TemplateGallery({ onPick }: { onPick?: (t: TemplateId) => void }
   const shown = TEMPLATES.filter((t) => filter === 'All' || t.tags.includes(filter));
   const pick =
     onPick ??
-    ((t: TemplateId) => {
-      const tpl = TEMPLATES.find((x) => x.id === t)!;
-      const doc = createDoc({ data: { ...SAMPLE, template: t, font: tpl.font } });
-      navigate(`/edit/${doc.id}`);
-    });
+    // /new creates the document, after sign-in if needed.
+    ((t: TemplateId) => navigate(`/new?template=${encodeURIComponent(t)}`));
   return (
     <div className="gallery">
       <div className="chips" role="group" aria-label="Filter templates">
