@@ -1,9 +1,7 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useRef, useSyncExternalStore } from 'react';
 import { isPublicPath, requireSignIn, useAuth } from './cloud';
 import { createDoc, getCover, getResume, listDocs, subscribeDocs } from './docs';
 import { SAMPLE, TEMPLATES } from './shared/resume';
-import { lazy, Suspense, useEffect, useRef } from 'react';
-import { createDoc, getCover, getResume } from './docs';
 import { Documents } from './pages/Documents';
 import { CoverEditorPage } from './pages/CoverEditorPage';
 import { EditorPage } from './pages/EditorPage';
@@ -34,14 +32,13 @@ export default function App() {
   const syncing = auth.status === 'in' && !auth.ready;
   if (path === '/templates') return <TemplatesPage />;
   if (path === '/app') return <Documents />;
-  if (path === '/login') return <LoginPage />;
   if (path === '/admin')
     return (
       <Suspense fallback={null}>
         <AdminPage />
       </Suspense>
     );
-  if (path === '/new') return <Redirect to={() => `/edit/${createDoc().id}`} />;
+  if (path === '/new') return <Redirect to={newDocPath} />;
   const m = path.match(/^\/edit\/([0-9a-f-]{36})$/i);
   if (m)
     return getResume(m[1]) ? (
