@@ -60,7 +60,12 @@ export function LoginPage() {
         ) : (
           <>
             <h1>Sign in or create an account</h1>
-            <p className="muted">Keep your resumes and purchases in your account and open them on any device. No password needed.</p>
+            <p className="muted">Sign in to create resumes, browse templates and open My Documents. Your resumes and purchases stay in your account on any device. No password needed.</p>
+            {auth.error && !err && (
+              <p className="err" role="alert">
+                {auth.error}
+              </p>
+            )}
             <button type="button" className="btn wide google" disabled={busy} onClick={() => run(signInWithGoogle)}>
               <GoogleLogo />
               Continue with Google

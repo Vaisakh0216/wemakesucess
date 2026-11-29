@@ -1,5 +1,7 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
-import { createDoc, getCover, getResume } from './docs';
+import { lazy, Suspense, useEffect, useRef, useSyncExternalStore } from 'react';
+import { isPublicPath, requireSignIn, useAuth } from './cloud';
+import { createDoc, getCover, getResume, listDocs, subscribeDocs } from './docs';
+import { SAMPLE, TEMPLATES } from './shared/resume';
 import { Documents } from './pages/Documents';
 import { CoverEditorPage } from './pages/CoverEditorPage';
 import { EditorPage } from './pages/EditorPage';
@@ -12,27 +14,75 @@ const AdminPage = lazy(() => import('./pages/Admin').then((m) => ({ default: m.A
 
 export default function App() {
   const path = usePath();
+  const auth = useAuth();
+  // Re-render when documents arrive from the account, so a just-synced document opens.
+  useSyncExternalStore(subscribeDocs, listDocs);
+  const locked = !isPublicPath(path) && (auth.status === 'loading' || auth.status === 'out');
 
   useEffect(() => {
     if (!path.startsWith('/edit/') && !path.startsWith('/cover/') && path !== '/app' && path !== '/admin') document.title = 'wemakesucess · ATS resume builder';
   }, [path]);
 
   if (path === '/') return <Landing />;
+  if (path === '/login') return <LoginPage />;
+  // Everything else is for signed-in users. (With sign-in switched off, as in local dev, it stays open.)
+  if (auth.status === 'out') return <SignInFirst />;
+  if (locked) return <Loading text="Checking your sign-in…" />;
+  // Just signed in on this device: wait for the account's documents before saying one is missing.
+  const syncing = auth.status === 'in' && !auth.ready;
   if (path === '/templates') return <TemplatesPage />;
   if (path === '/app') return <Documents />;
-  if (path === '/login') return <LoginPage />;
   if (path === '/admin')
     return (
       <Suspense fallback={null}>
         <AdminPage />
       </Suspense>
     );
-  if (path === '/new') return <Redirect to={() => `/edit/${createDoc().id}`} />;
+  if (path === '/new') return <Redirect to={newDocPath} />;
   const m = path.match(/^\/edit\/([0-9a-f-]{36})$/i);
-  if (m) return getResume(m[1]) ? <EditorPage key={m[1]} docId={m[1]} /> : <NotFound what="That resume is not in this browser’s documents." />;
+  if (m)
+    return getResume(m[1]) ? (
+      <EditorPage key={m[1]} docId={m[1]} />
+    ) : syncing ? (
+      <Loading text="Loading your documents…" />
+    ) : (
+      <NotFound what="That resume is not in your documents." />
+    );
   const cv = path.match(/^\/cover\/([0-9a-f-]{36})$/i);
-  if (cv) return getCover(cv[1]) ? <CoverEditorPage key={cv[1]} docId={cv[1]} /> : <NotFound what="That cover letter is not in this browser’s documents." />;
+  if (cv)
+    return getCover(cv[1]) ? (
+      <CoverEditorPage key={cv[1]} docId={cv[1]} />
+    ) : syncing ? (
+      <Loading text="Loading your documents…" />
+    ) : (
+      <NotFound what="That cover letter is not in your documents." />
+    );
   return <NotFound />;
+}
+
+/** /new starts a resume; /new?template=x starts from that template's example. */
+function newDocPath() {
+  const tpl = TEMPLATES.find((t) => t.id === new URLSearchParams(location.search).get('template'));
+  return `/edit/${(tpl ? createDoc({ data: { ...SAMPLE, template: tpl.id, font: tpl.font } }) : createDoc()).id}`;
+}
+
+/** Signed out on a members-only page: go to sign-in, and come back here afterwards. */
+function SignInFirst() {
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    requireSignIn(location.pathname + location.search);
+  }, []);
+  return <Loading text="Taking you to sign in…" />;
+}
+
+function Loading({ text }: { text: string }) {
+  return (
+    <div className="notfound" role="status" aria-live="polite">
+      <p className="muted">{text}</p>
+    </div>
+  );
 }
 
 function Redirect({ to }: { to: () => string }) {

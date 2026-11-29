@@ -104,7 +104,11 @@ export function Documents() {
         )}
         {!docs.length && kind === 'resume' && (
           <p className="empty">
-            Your resumes are saved here, in this browser. Create your first one to get started.
+            {auth.status === 'in' && !auth.ready
+              ? 'Loading your documents…'
+              : auth.status === 'in'
+                ? 'Your resumes are saved here and in your account. Create your first one to get started.'
+                : 'Your resumes are saved here, in this browser. Create your first one to get started.'}
           </p>
         )}
       </main>
