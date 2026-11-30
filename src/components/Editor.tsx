@@ -1,3 +1,4 @@
+import { SHOW_LEGAL } from '../config';
 import { ACCENTS, BLANK, FONTS, TEMPLATES, type ListKey, type Resume } from '../shared/resume';
 import { AiAssist, type AiContext } from './AiAssist';
 import { Field } from './Field';
@@ -341,13 +342,15 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
             </button>
           )}
         </div>
-        <footer className="legal">
-          <a href="/legal/terms.html">Terms</a>
-          <a href="/legal/privacy.html">Privacy</a>
-          <a href="/legal/refunds.html">Refunds</a>
-          <a href="/legal/delivery.html">Delivery</a>
-          <a href="/legal/contact.html">Contact</a>
-        </footer>
+        {SHOW_LEGAL && (
+          <footer className="legal">
+            <a href="/legal/terms.html">Terms</a>
+            <a href="/legal/privacy.html">Privacy</a>
+            <a href="/legal/refunds.html">Refunds</a>
+            <a href="/legal/delivery.html">Delivery</a>
+            <a href="/legal/contact.html">Contact</a>
+          </footer>
+        )}
       </div>
     </aside>
   );
