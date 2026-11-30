@@ -1,5 +1,5 @@
 /** Cover letter model and renderer. Uses the same designs, fonts and header as the resume. */
-import { headerHTML, sheetAttrs } from './render.js';
+import { headerHTML } from './render.js';
 import { ACCENTS, FONTS, LIMITS, TEMPLATES, type Contact, type FontId, type Resume, type TemplateId } from './resume.js';
 import { esc } from './text.js';
 
@@ -103,14 +103,7 @@ export function coverHTML(c: CoverLetter): string {
     .filter(Boolean)
     .map(esc)
     .join('<br>');
-  const attrs = sheetAttrs(c.template, c.font, 'cover', {
-    rc: c.accent,
-    fs: c.layout.fontScale,
-    sp: 1,
-    my: `${c.layout.margin}mm`,
-    mx: `${c.layout.margin + 2}mm`,
-  });
-  return `<article ${attrs}>
+  return `<article class="r cover t-${c.template} f-${c.font}" style="--rc:${esc(c.accent)};--fs:${c.layout.fontScale};--sp:1">
 ${headerHTML(c.contact)}
 <div class="letter">${c.date ? `<p class="date">${esc(c.date)}</p>` : ''}${to ? `<p class="to">${to}</p>` : ''}${
     c.subject ? `<p class="subject"><b>Re: ${esc(c.subject)}</b></p>` : ''

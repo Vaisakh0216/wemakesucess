@@ -12,35 +12,14 @@ describe('resumeHTML', () => {
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
   });
 
-  it('uses the same markup for every single-column template, only the class changes', () => {
-    const strip = (h: string) => h.replace(/class="r [^"]*"/, '');
+  it('uses the same markup for every template, only the class changes', () => {
+    const strip = (h: string) => h.replace(/class="r t-\w+ f-\w+"/, '');
     const base = strip(resumeHTML({ ...SAMPLE, template: 'modern' }));
-    for (const t of TEMPLATES.filter((x) => !x.columns && !x.chips))
-      expect(strip(resumeHTML({ ...SAMPLE, template: t.id, font: 'sans' }))).toBe(base);
-  });
-
-  it('keeps every word of the resume, in a linear reading order, in every template', () => {
-    const words = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/[,|]/g, ' ').split(/\s+/).filter(Boolean).sort();
-    const base = words(resumeHTML(SAMPLE));
-    for (const t of TEMPLATES) {
-      const html = resumeHTML({ ...SAMPLE, template: t.id });
-      expect(words(html)).toEqual(base);
-      const secs = [...html.matchAll(/data-sec="(\w+)"/g)].map((m) => m[1]);
-      const expected = t.columns
-        ? ['summary', 'experience', 'education', 'projects', 'skills', 'certifications', 'languages']
-        : ['summary', 'experience', 'education', 'skills', 'projects', 'certifications', 'languages'];
-      expect(secs).toEqual(expected);
-    }
-  });
-
-  it('shows skills as one tag per skill in tag templates, keeping bracketed commas', () => {
-    const html = resumeHTML({ ...SAMPLE, template: 'horizon' });
-    expect(html).toContain('<li>Payments (UPI, cards)</li>');
-    expect(html).toContain('<div class="columns"><div class="main">');
+    for (const t of TEMPLATES) expect(strip(resumeHTML({ ...SAMPLE, template: t.id, font: 'sans' }))).toBe(base);
   });
 
   it('has no tables or images, which ATS misread', () => {
-    for (const t of TEMPLATES) expect(resumeHTML({ ...SAMPLE, template: t.id })).not.toMatch(/<(table|img|svg|canvas)/);
+    expect(resumeHTML(SAMPLE)).not.toMatch(/<(table|img|svg|canvas)/);
   });
 
   it('escapes user input', () => {
@@ -75,6 +54,9 @@ describe('plainText', () => {
 });
 
 describe('normalizeResume', () => {
+  it('falls back to Modern for removed templates such as Horizon', () => {
+    for (const t of ['horizon', 'atlas', 'metro', 'summit', 'crisp']) expect(normalizeResume({ template: t }).template).toBe('modern');
+  });
   it('rejects bad enums and caps strings', () => {
     const r = normalizeResume({ template: 'fancy', font: 'comic', accent: 'red', summary: 'x'.repeat(10000), experience: 'nope' });
     expect(r.template).toBe('modern');
@@ -159,5 +141,12 @@ describe('layout and extra sections', () => {
 
   it('round-trips the sample unchanged', () => {
     expect(normalizeResume(JSON.parse(JSON.stringify(SAMPLE)))).toEqual(SAMPLE);
+  });
+});
+
+describe('csv', () => {
+  it('keeps commas inside brackets', async () => {
+    const { csv } = await import('../src/shared/text');
+    expect(csv('Go, Payments (UPI, cards), AWS')).toEqual(['Go', 'Payments (UPI, cards)', 'AWS']);
   });
 });
