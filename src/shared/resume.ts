@@ -1,6 +1,15 @@
 /** Resume data model, shared by the web app and the server-side PDF renderer. */
 
-export type TemplateId = 'modern' | 'classic' | 'compact' | 'executive';
+export type TemplateId =
+  | 'modern'
+  | 'classic'
+  | 'compact'
+  | 'executive'
+  | 'horizon'
+  | 'atlas'
+  | 'metro'
+  | 'summit'
+  | 'crisp';
 export type FontId = 'sans' | 'serif' | 'plex';
 
 export interface Contact {
@@ -121,14 +130,94 @@ export interface Resume {
 
 export type ListKey = 'experience' | 'education' | 'projects' | 'volunteering' | 'custom';
 
-export const TEMPLATES: { id: TemplateId; name: string; desc: string; font: FontId; tags: string[] }[] = [
+export interface TemplateMeta {
+  id: TemplateId;
+  name: string;
+  desc: string;
+  font: FontId;
+  tags: string[];
+  /** Two columns: main sections, then a sidebar. Both are in reading order in the HTML. */
+  columns?: boolean;
+  /** Skills, languages and interests shown as tags (still one real text item each). */
+  chips?: boolean;
+  /** Small contact icons, drawn in CSS so they never reach the text layer. */
+  icons?: boolean;
+}
+
+export const TEMPLATES: TemplateMeta[] = [
   { id: 'modern', name: 'Modern', desc: 'Colour headings, clean sans', font: 'sans', tags: ['Modern', 'Simple', 'Graduate'] },
   { id: 'classic', name: 'Classic', desc: 'Centred, traditional rules', font: 'serif', tags: ['Traditional', 'Professional'] },
   { id: 'compact', name: 'Compact', desc: 'Dense, fits one page', font: 'plex', tags: ['One-page', 'Student', 'Simple'] },
   { id: 'executive', name: 'Executive', desc: 'Senior roles, double rule', font: 'serif', tags: ['Professional', 'Senior'] },
+  {
+    id: 'horizon',
+    name: 'Horizon',
+    desc: 'Dark header band, two columns',
+    font: 'sans',
+    tags: ['Modern', 'Two-column', 'Creative', 'Photo'],
+    columns: true,
+    chips: true,
+    icons: true,
+  },
+  {
+    id: 'atlas',
+    name: 'Atlas',
+    desc: 'Tinted sidebar on the left',
+    font: 'plex',
+    tags: ['Modern', 'Two-column', 'Photo'],
+    columns: true,
+    chips: true,
+    icons: true,
+  },
+  {
+    id: 'metro',
+    name: 'Metro',
+    desc: 'Colour band, timeline, one column',
+    font: 'sans',
+    tags: ['Modern', 'Creative', 'Graduate', 'Photo'],
+    chips: true,
+    icons: true,
+  },
+  {
+    id: 'summit',
+    name: 'Summit',
+    desc: 'Centred serif, right sidebar',
+    font: 'serif',
+    tags: ['Professional', 'Two-column', 'Senior'],
+    columns: true,
+    chips: true,
+    icons: true,
+  },
+  {
+    id: 'crisp',
+    name: 'Crisp',
+    desc: 'Bold name, accent bars, one column',
+    font: 'plex',
+    tags: ['Simple', 'Professional', 'Student'],
+    chips: true,
+    icons: true,
+  },
 ];
 
-export const TEMPLATE_FILTERS = ['All', 'Modern', 'Simple', 'Professional', 'Traditional', 'One-page', 'Student', 'Graduate', 'Senior'];
+export const templateMeta = (id: TemplateId): TemplateMeta => TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0];
+
+/** Sections that go in the sidebar of a two-column template. */
+export const SIDEBAR: SectionKey[] = ['skills', 'languages', 'certifications', 'awards', 'interests'];
+
+export const TEMPLATE_FILTERS = [
+  'All',
+  'Modern',
+  'Simple',
+  'Professional',
+  'Two-column',
+  'Creative',
+  'Photo',
+  'Traditional',
+  'One-page',
+  'Student',
+  'Graduate',
+  'Senior',
+];
 
 export const ACCENTS = ['#1f3a68', '#0f6b6b', '#7a2338', '#2f2f2f', '#3b3f99', '#8a4b0f', '#1d6b3a', '#5b2a86', '#a1312b', '#0b5e8a'];
 

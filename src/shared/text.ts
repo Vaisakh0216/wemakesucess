@@ -10,9 +10,9 @@ export const lines = (s: string | undefined): string[] =>
     .map((x) => x.replace(/^[\s•\-*]+/, '').trim())
     .filter(Boolean);
 
-/** Split comma or newline separated input. */
+/** Split comma or newline separated input, keeping commas inside brackets: "Payments (UPI, cards)". */
 export const csv = (s: string | undefined): string[] =>
   String(s || '')
-    .split(/[,\n]/)
+    .split(/[,\n](?![^()]*\))/)
     .map((x) => x.trim())
     .filter(Boolean);
