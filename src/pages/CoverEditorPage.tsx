@@ -77,7 +77,7 @@ export function CoverEditorPage({ docId }: { docId: string }) {
       setPaid(u);
       return;
     }
-    const u = await payWithRazorpay(docId, { name: c.contact.name, email: c.contact.email, contact: c.contact.phone.replace(/[^\d+]/g, '') }, 'cover');
+    const u = await payWithRazorpay(docId, { name: c.contact.name, email: c.contact.email, contact: c.contact.phone.replace(/[^\d+]/g, '') }, 'cover', await accessToken());
     if (u) setPaid(u);
   };
 

@@ -38,17 +38,29 @@ React + Vite + TypeScript. Hosted on **Vercel**: the app is static files, and th
 The browser never decides that someone has paid.
 
 1. Each resume has a random id (`rid`) stored in the browser.
-2. `POST /api/order` creates a ₹299 Razorpay order with `rid` in the order notes. The price lives only on the server.
+2. `POST /api/order` creates a ₹299 (resume) or ₹99 (cover letter) Razorpay order with `rid`, the product and, with sign-in on, the account id in the order notes. With sign-in on, only a signed-in user can start a payment. The price lives only on the server.
 3. Razorpay Checkout collects the payment.
 4. `POST /api/verify` checks Razorpay's HMAC signature with the key secret, checks the order is for this `rid` at full price, and returns an unlock token signed with `UNLOCK_SECRET`.
 5. `POST /api/pdf` renders the PDF only for a valid token whose `rid` matches.
 6. `POST /api/restore` re-issues a token from a paid order id, if the tab closed mid-payment or browser data was cleared.
+7. `POST /api/razorpay-webhook` (optional, recommended) is called by Razorpay on `order.paid`. It checks the body against `RAZORPAY_WEBHOOK_SECRET`, re-reads the order from Razorpay, and saves the sale, so a payment shows in `/admin` even when the customer closed the tab before step 4.
 
-Razorpay's order record is the purchase record, so there is no database to run yet.
+Razorpay's order record is the purchase record. Verify, restore and the webhook also save each paid order in Supabase's `payments` table as **Verified** (needs `SUPABASE_SERVICE_ROLE_KEY`); saving is safe to repeat and never blocks an unlock.
+
+### Turning on Razorpay
+
+In Vercel → Project → Settings → Environment Variables (Production), add:
+
+- `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`: Razorpay Dashboard → Account & Settings → API Keys. `rzp_test_` keys for a dry run, `rzp_live_` keys to take real money.
+- `UNLOCK_SECRET`: any long random string (`openssl rand -hex 32`). Keep it forever; changing it signs everyone out of their purchases until they restore.
+- `SUPABASE_SERVICE_ROLE_KEY`: Supabase → Project Settings → API → `service_role` key, so payments appear in `/admin`.
+- `RAZORPAY_WEBHOOK_SECRET`: Razorpay Dashboard → Account & Settings → Webhooks → Add new webhook, URL `https://<your site>/api/razorpay-webhook`, event `order.paid`, and a secret you make up; put the same secret here.
+
+Redeploy. Checkout switches from the UPI QR to Razorpay on its own, and UPI unlocks already given keep working.
 
 `src/shared/` holds the framework-free core (data model, template renderer, ATS check, CSS). The browser preview and the server-side PDF renderer both use it, so the PDF always matches the preview.
 
-## Pay by UPI QR (until Razorpay is set up)
+## Pay by UPI QR (fallback when Razorpay is not set up)
 
 While the Razorpay keys are not set, checkout takes payment to a personal UPI ID: `UPI_ID` (defaults to the owner's ID in `server/env.ts`; set `UPI_ID=off` to turn it off) and `UPI_NAME` (the payee name, default "wemakesucess").
 
@@ -99,7 +111,7 @@ Without these settings the app works as before: documents live in the browser an
    ```
 3. Open `/admin`. Other accounts see "Not a super admin" and get no data.
 
-Payments: every UPI claim made while signed in is saved as **To check**. Match the 12-digit reference against your bank statement and mark it Verified or Rejected; a reference used more than once is flagged. Claims made before this table existed are only in Vercel → Logs (search `upi_claim`). Once Razorpay is on, add `SUPABASE_SERVICE_ROLE_KEY` (secret) in Vercel so verified Razorpay payments are recorded too.
+Payments: every UPI claim made while signed in is saved as **To check**. Match the 12-digit reference against your bank statement and mark it Verified or Rejected; a reference used more than once is flagged. Claims made before this table existed are only in Vercel → Logs (search `upi_claim`). Razorpay payments arrive as **Verified** on their own, once `SUPABASE_SERVICE_ROLE_KEY` (secret) is set in Vercel.
 
 Counts cover signed-in accounts only; documents made without signing in stay in that browser.
 

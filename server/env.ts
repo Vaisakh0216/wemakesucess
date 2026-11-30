@@ -4,6 +4,12 @@ export interface Env {
   RAZORPAY_KEY_ID?: string;
   /** Razorpay key secret. Set as an encrypted secret, never in code. */
   RAZORPAY_KEY_SECRET?: string;
+  /**
+   * Webhook secret you choose in Razorpay → Settings → Webhooks. Optional but
+   * recommended: lets Razorpay tell the server about a payment even when the
+   * customer's tab closes before checkout finishes.
+   */
+  RAZORPAY_WEBHOOK_SECRET?: string;
   /** Random secret (32+ chars) used to sign unlock tokens. */
   UNLOCK_SECRET?: string;
   /** Supabase project URL, for sign-in and cloud sync (public). */

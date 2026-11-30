@@ -114,7 +114,7 @@ export function EditorPage({ docId }: { docId: string }) {
       return;
     }
     const c = resume.contact;
-    const u = await payWithRazorpay(rid, { name: c.name, email: c.email, contact: c.phone.replace(/[^\d+]/g, '') });
+    const u = await payWithRazorpay(rid, { name: c.name, email: c.email, contact: c.phone.replace(/[^\d+]/g, '') }, 'resume', await accessToken());
     if (u) setPaid(u);
   };
 
