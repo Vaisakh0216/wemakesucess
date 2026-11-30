@@ -1,4 +1,4 @@
-import { SIDEBAR, templateMeta, type Contact, type Resume, type SectionKey, type TemplateId } from './resume.js';
+import type { Contact, Resume, SectionKey } from './resume.js';
 import { csv, esc, lines } from './text.js';
 
 /**
@@ -8,17 +8,9 @@ import { csv, esc, lines } from './text.js';
  */
 /** Name, headline and contact line: shared by resumes and cover letters. */
 export function headerHTML(c: Contact, photoUrl = ''): string {
-  const contact = (
-    [
-      ['email', c.email],
-      ['phone', c.phone],
-      ['location', c.location],
-      ['linkedin', c.linkedin],
-      ['website', c.website],
-    ] as const
-  )
-    .filter(([, v]) => v)
-    .map(([k, v]) => `<span class="ci ci-${k}">${esc(v)}</span>`)
+  const contact = [c.email, c.phone, c.location, c.linkedin, c.website]
+    .filter(Boolean)
+    .map(esc)
     .join('<span class="sep">|</span>');
   const photo = photoUrl ? `<img class="photo" src="${esc(photoUrl)}" alt="">` : '';
   return `<header>${photo}<div class="hd"><h1>${esc(c.name) || 'Your Name'}</h1>${c.title ? `<p class="headline">${esc(c.title)}</p>` : ''}${
@@ -26,20 +18,7 @@ export function headerHTML(c: Contact, photoUrl = ''): string {
   }</div></header>`;
 }
 
-/** Classes and CSS variables shared by resumes and cover letters of one template. */
-export function sheetAttrs(template: TemplateId, font: string, extra: string, vars: Record<string, string | number>): string {
-  const m = templateMeta(template);
-  const cls = ['r', extra, `t-${m.id}`, `f-${font}`, m.columns && !extra ? 'x-cols' : '', m.chips ? 'x-chips' : '', m.icons ? 'x-icons' : '']
-    .filter(Boolean)
-    .join(' ');
-  const style = Object.entries(vars)
-    .map(([k, v]) => `--${k}:${esc(v)}`)
-    .join(';');
-  return `class="${cls}" style="${style}"`;
-}
-
 export function resumeHTML(r: Resume): string {
-  const meta = templateMeta(r.template);
   const sec = (key: SectionKey, title: string, body: string) =>
     body ? `<section data-sec="${key}"><h2>${esc(title)}</h2>${body}</section>` : '';
   const when = (a: string, b: string) => [a, b].filter(Boolean).map(esc).join(' – ');
@@ -74,12 +53,7 @@ export function resumeHTML(r: Resume): string {
     .map((e) => `<div class="item">${head(e.role, e.company, e.location, when(e.start, e.end))}${ul(e.bullets)}</div>`)
     .join('');
   const list = (items: string[]) => (items.length ? `<ul>${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
-  const inline = (items: string[], cls = '') => {
-    if (!items.length) return '';
-    // Tag templates list each item on its own, so text extraction still sees separate words.
-    if (meta.chips) return `<ul class="tags${cls ? ` ${cls}` : ''}">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
-    return `<p${cls ? ` class="${cls}"` : ''}>${items.map(esc).join(', ')}</p>`;
-  };
+  const inline = (items: string[], cls = '') => (items.length ? `<p${cls ? ` class="${cls}"` : ''}>${items.map(esc).join(', ')}</p>` : '');
 
   const body: Record<SectionKey, () => string> = {
     summary: () => sec('summary', 'Summary', r.summary.trim() ? `<p>${esc(r.summary)}</p>` : ''),
@@ -99,28 +73,10 @@ export function resumeHTML(r: Resume): string {
         .join('\n'),
   };
   const L = r.layout;
-  const shown = L.order.filter((k) => !L.hidden.includes(k));
-  const join = (keys: SectionKey[]) => keys.map((k) => body[k]()).filter(Boolean).join('\n');
-  let sections: string;
-  if (meta.columns) {
-    // Reading order stays linear: summary, the main column, then the sidebar.
-    const top: SectionKey[] = shown.filter((k) => k === 'summary');
-    const side = shown.filter((k) => SIDEBAR.includes(k));
-    const main = shown.filter((k) => !top.includes(k) && !side.includes(k));
-    const s = join(side);
-    sections = `${join(top)}\n<div class="columns"><div class="main">${join(main)}</div>${s ? `<div class="side">${s}</div>` : ''}</div>`;
-  } else {
-    sections = join(shown);
-  }
-  const attrs = sheetAttrs(r.template, r.font, '', {
-    rc: r.accent,
-    fs: L.fontScale,
-    sp: L.spacing,
-    my: `${L.margin}mm`,
-    mx: `${L.margin + 1}mm`,
-  });
-  // The has-photo class goes before the closing quote of the class list.
-  return `<article ${attrs.replace('" style=', `${r.photo ? ' has-photo' : ''}" style=`)}>
+  const sections = L.order.filter((k) => !L.hidden.includes(k)).map((k) => body[k]()).filter(Boolean).join('\n');
+  const vars = `--rc:${esc(r.accent)};--fs:${L.fontScale};--sp:${L.spacing}`;
+
+  return `<article class="r t-${r.template} f-${r.font}${r.photo ? ' has-photo' : ''}" style="${vars}">
 ${headerHTML(r.contact, r.photo)}
 ${sections}
 </article>`;

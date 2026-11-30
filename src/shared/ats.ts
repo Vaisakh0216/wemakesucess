@@ -1,4 +1,4 @@
-import { templateMeta, type Resume, type SectionKey } from './resume.js';
+import type { Resume, SectionKey } from './resume.js';
 import { csv, lines } from './text.js';
 
 export interface AtsCheck {
@@ -76,14 +76,7 @@ export function atsChecks(r: Resume): AtsCheck[] {
       fix: 'Add at least one education entry.',
       section: 'education',
     },
-    {
-      ok: true,
-      pass: templateMeta(r.template).columns
-        ? 'Standard headings; main column reads before the sidebar'
-        : 'Single-column layout with standard headings',
-      fix: '',
-      section: null,
-    },
+    { ok: true, pass: 'Single-column layout with standard headings', fix: '', section: null },
   ];
 }
 
