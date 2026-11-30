@@ -12,14 +12,35 @@ describe('resumeHTML', () => {
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
   });
 
-  it('uses the same markup for every template, only the class changes', () => {
-    const strip = (h: string) => h.replace(/class="r t-\w+ f-\w+"/, '');
+  it('uses the same markup for every single-column template, only the class changes', () => {
+    const strip = (h: string) => h.replace(/class="r [^"]*"/, '');
     const base = strip(resumeHTML({ ...SAMPLE, template: 'modern' }));
-    for (const t of TEMPLATES) expect(strip(resumeHTML({ ...SAMPLE, template: t.id, font: 'sans' }))).toBe(base);
+    for (const t of TEMPLATES.filter((x) => !x.columns && !x.chips))
+      expect(strip(resumeHTML({ ...SAMPLE, template: t.id, font: 'sans' }))).toBe(base);
+  });
+
+  it('keeps every word of the resume, in a linear reading order, in every template', () => {
+    const words = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/[,|]/g, ' ').split(/\s+/).filter(Boolean).sort();
+    const base = words(resumeHTML(SAMPLE));
+    for (const t of TEMPLATES) {
+      const html = resumeHTML({ ...SAMPLE, template: t.id });
+      expect(words(html)).toEqual(base);
+      const secs = [...html.matchAll(/data-sec="(\w+)"/g)].map((m) => m[1]);
+      const expected = t.columns
+        ? ['summary', 'experience', 'education', 'projects', 'skills', 'certifications', 'languages']
+        : ['summary', 'experience', 'education', 'skills', 'projects', 'certifications', 'languages'];
+      expect(secs).toEqual(expected);
+    }
+  });
+
+  it('shows skills as one tag per skill in tag templates, keeping bracketed commas', () => {
+    const html = resumeHTML({ ...SAMPLE, template: 'horizon' });
+    expect(html).toContain('<li>Payments (UPI, cards)</li>');
+    expect(html).toContain('<div class="columns"><div class="main">');
   });
 
   it('has no tables or images, which ATS misread', () => {
-    expect(resumeHTML(SAMPLE)).not.toMatch(/<(table|img|svg|canvas)/);
+    for (const t of TEMPLATES) expect(resumeHTML({ ...SAMPLE, template: t.id })).not.toMatch(/<(table|img|svg|canvas)/);
   });
 
   it('escapes user input', () => {

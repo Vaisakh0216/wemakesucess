@@ -88,8 +88,8 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
       <>
         <h2>Choose a design</h2>
         <p className="hint">
-          All four layouts are single-column with standard headings and real text, so applicant tracking systems read
-          them in order.
+          Every design uses standard headings and real, selectable text. Two-column designs keep the main column first
+          and the sidebar after it, so applicant tracking systems still read them in order.
         </p>
         <div className="tpls">
           {TEMPLATES.map((t) => (
