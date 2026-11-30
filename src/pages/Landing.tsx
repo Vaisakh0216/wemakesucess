@@ -141,34 +141,36 @@ Senior Software Engineer, Kiranakart
       <section className="band alt" id="pricing">
         <h2>Simple pricing</h2>
         <div className="plans">
-          <div className="plan">
-            <h3>Build</h3>
-            <p className="price-big">Free</p>
-            <ul>
-              <li>All templates, colours and fonts</li>
-              <li>Unlimited resumes and cover letters</li>
-              <li>Live preview and ATS check</li>
-              <li>Import your old resume (PDF or Word)</li>
-              <li>Copy as plain text</li>
-            </ul>
-            <button className="btn big" type="button" onClick={start}>
-              Start free
-            </button>
-          </div>
           <div className="plan featured">
-            <h3>Download</h3>
+            <h3>Resume</h3>
             <p className="price-big">
               {priceLabel} <small>per resume, once</small>
             </p>
             <ul>
+              <li>All templates, colours and fonts</li>
+              <li>Live preview and ATS check</li>
               <li>Text-based PDF that ATS can read</li>
               <li>Unlimited re-downloads of that resume</li>
               <li>Edit and switch templates any time</li>
-              <li>UPI, cards, netbanking, wallets</li>
-              <li>Matching cover letter: {coverPriceLabel} each</li>
             </ul>
             <button className="btn primary big" type="button" onClick={start}>
               Create my resume →
+            </button>
+          </div>
+          <div className="plan">
+            <h3>Cover letter</h3>
+            <p className="price-big">
+              {coverPriceLabel} <small>per cover letter</small>
+            </p>
+            <ul>
+              <li>Styled to match your resume</li>
+              <li>AI writing help included</li>
+              <li>Text-based PDF download</li>
+              <li>Unlimited re-downloads of that letter</li>
+              <li>Pay by UPI</li>
+            </ul>
+            <button className="btn big" type="button" onClick={start}>
+              Write a cover letter
             </button>
           </div>
         </div>
