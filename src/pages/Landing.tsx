@@ -2,7 +2,7 @@ import { useRef, type CSSProperties } from 'react';
 import { SiteFooter, SiteHeader } from '../components/Site';
 import { ResumeThumb } from '../components/ResumeThumb';
 import { TemplateGallery } from '../components/TemplateGallery';
-import { coverPriceLabel, priceLabel } from '../config';
+import { coverPriceLabel, priceLabel, SHOW_COVER_LETTERS } from '../config';
 import { Link, navigate } from '../router';
 import { SAMPLE } from '../shared/resume';
 import { useReveal } from '../useReveal';
@@ -149,7 +149,7 @@ Senior Software Engineer, Kiranakart
 
       <section className="band alt" id="pricing">
         <h2 data-reveal>Simple pricing</h2>
-        <div className="plans">
+        <div className={SHOW_COVER_LETTERS ? 'plans' : 'plans single'}>
           <div className="plan featured" data-reveal style={d(1)}>
             <h3>Resume</h3>
             <p className="price-big">
@@ -166,22 +166,24 @@ Senior Software Engineer, Kiranakart
               Create my resume <span className="arrow">→</span>
             </button>
           </div>
-          <div className="plan" data-reveal style={d(2)}>
-            <h3>Cover letter</h3>
-            <p className="price-big">
-              {coverPriceLabel} <small>per cover letter</small>
-            </p>
-            <ul>
-              <li>Styled to match your resume</li>
-              <li>AI writing help included</li>
-              <li>Text-based PDF download</li>
-              <li>Unlimited re-downloads of that letter</li>
-              <li>Pay by UPI</li>
-            </ul>
-            <button className="btn big" type="button" onClick={start}>
-              Write a cover letter
-            </button>
-          </div>
+          {SHOW_COVER_LETTERS && (
+            <div className="plan" data-reveal style={d(2)}>
+              <h3>Cover letter</h3>
+              <p className="price-big">
+                {coverPriceLabel} <small>per cover letter</small>
+              </p>
+              <ul>
+                <li>Styled to match your resume</li>
+                <li>AI writing help included</li>
+                <li>Text-based PDF download</li>
+                <li>Unlimited re-downloads of that letter</li>
+                <li>Pay by UPI</li>
+              </ul>
+              <button className="btn big" type="button" onClick={start}>
+                Write a cover letter
+              </button>
+            </div>
+          )}
         </div>
       </section>
 

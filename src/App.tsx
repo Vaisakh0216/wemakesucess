@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useSyncExternalStore } from 'react';
 import { isPublicPath, requireSignIn, useAuth } from './cloud';
+import { SHOW_COVER_LETTERS } from './config';
 import { createDoc, getCover, getResume, listDocs, subscribeDocs } from './docs';
 import { SAMPLE, TEMPLATES } from './shared/resume';
 import { Documents } from './pages/Documents';
@@ -49,7 +50,7 @@ export default function App() {
       <NotFound what="That resume is not in your documents." />
     );
   const cv = path.match(/^\/cover\/([0-9a-f-]{36})$/i);
-  if (cv)
+  if (cv && SHOW_COVER_LETTERS)
     return getCover(cv[1]) ? (
       <CoverEditorPage key={cv[1]} docId={cv[1]} />
     ) : syncing ? (

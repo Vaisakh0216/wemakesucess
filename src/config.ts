@@ -9,6 +9,8 @@ export const SHOW_LEGAL = false;
 export const PRICE_INR = 299;
 export const priceLabel = `₹${PRICE_INR}`;
 
+export { SHOW_COVER_LETTERS } from './shared/features';
+
 /** Cover letter price in rupees (server has its own copy). */
 export const COVER_PRICE_INR = 99;
 export const coverPriceLabel = `₹${COVER_PRICE_INR}`;

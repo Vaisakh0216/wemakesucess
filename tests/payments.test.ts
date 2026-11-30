@@ -3,6 +3,10 @@ import { hmacHex, signUnlock, verifyRazorpaySignature, verifyUnlock } from '../s
 import { handleConfig, handleOrder, handlePdf, handleRazorpayWebhook, handleRestore, handleUpiClaim, handleVerify } from '../server/handlers';
 import { refFor, upiLink } from '../src/shared/upi';
 
+// Cover letters are switched off on the site for now. These tests keep the
+// ₹99 flow covered for when it comes back; cover-off.test.ts checks the off state.
+vi.mock('../src/shared/features', () => ({ SHOW_COVER_LETTERS: true }));
+
 const order = (c: { request: Request; env: any }) => handleOrder(c.request, c.env);
 const verify = (c: { request: Request; env: any }) => handleVerify(c.request, c.env);
 const restore = (c: { request: Request; env: any }) => handleRestore(c.request, c.env);
