@@ -26,7 +26,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|fonts/|legal/).*)",
+      "source": "/((?!api/|assets/|fonts/).*)",
       "destination": "/index.html"
     }
   ]

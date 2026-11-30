@@ -79,11 +79,13 @@ A payment to a personal UPI ID cannot be checked automatically, so this trusts t
 
 ## Policy pages
 
-`public/legal/` has Terms, Privacy, Refunds, Delivery and Contact pages, which Razorpay checks during KYC. Before going live, replace the placeholders `{{BUSINESS_NAME}}`, `{{SUPPORT_EMAIL}}`, `{{BUSINESS_ADDRESS}}` and `{{JURISDICTION_CITY}}`:
+**Switched off for now.** The Terms, Privacy, Refunds, Delivery and Contact pages live in `legal-pages/`, which is not published, and every link to them is hidden by `SHOW_LEGAL = false` in `src/config.ts`. To bring them back:
 
-```sh
-grep -rl '{{' public/legal   # lists pages that still have placeholders
-```
+1. `git mv legal-pages public/legal` and replace the placeholders `{{BUSINESS_NAME}}`, `{{SUPPORT_EMAIL}}`, `{{BUSINESS_ADDRESS}}` and `{{JURISDICTION_CITY}}` (`grep -rl '{{' public/legal` lists what is left).
+2. Set `SHOW_LEGAL = true` in `src/config.ts`.
+3. In `vercel.json`, add `legal/` back to the rewrite: `/((?!api/|assets/|fonts/|legal/).*)`.
+
+Razorpay's merchant terms expect live Terms, Privacy, Refund and Contact pages on the site, and its risk team can ask for them at any time, so bring these back before running real traffic.
 
 The privacy policy describes what the code does today (resume kept in the browser, sent to the server only to render the PDF). Update it when accounts or analytics are added.
 

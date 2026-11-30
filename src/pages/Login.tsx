@@ -1,3 +1,4 @@
+import { SHOW_LEGAL } from '../config';
 import { useEffect, useState } from 'react';
 import { signInWithEmail, signInWithGoogle, useAuth } from '../cloud';
 import { GoogleLogo } from '../components/SignInGate';
@@ -100,8 +101,12 @@ export function LoginPage() {
             </form>
             {err && <p className="err">{err}</p>}
             <p className="fine">
-              By continuing you agree to the <a href="/legal/terms.html">Terms</a> and <a href="/legal/privacy.html">Privacy Policy</a>. Resumes you
-              made before signing in are added to your account.
+              {SHOW_LEGAL && (
+                <>
+                  By continuing you agree to the <a href="/legal/terms.html">Terms</a> and <a href="/legal/privacy.html">Privacy Policy</a>.{' '}
+                </>
+              )}
+              Resumes you made before signing in are added to your account.
             </p>
           </>
         )}

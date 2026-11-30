@@ -1,3 +1,4 @@
+import { SHOW_LEGAL } from '../config';
 import { Link } from '../router';
 import { AccountButton } from './Account';
 
@@ -47,16 +48,18 @@ export function SiteFooter() {
         <div>
           <h4>Company</h4>
           <a href="/#pricing">Pricing</a>
-          <a href="/legal/contact.html">Contact</a>
+          {SHOW_LEGAL && <a href="/legal/contact.html">Contact</a>}
           <a href="/#faq">FAQ</a>
         </div>
-        <div>
-          <h4>Legal</h4>
-          <a href="/legal/terms.html">Terms</a>
-          <a href="/legal/privacy.html">Privacy</a>
-          <a href="/legal/refunds.html">Refunds</a>
-          <a href="/legal/delivery.html">Delivery</a>
-        </div>
+        {SHOW_LEGAL && (
+          <div>
+            <h4>Legal</h4>
+            <a href="/legal/terms.html">Terms</a>
+            <a href="/legal/privacy.html">Privacy</a>
+            <a href="/legal/refunds.html">Refunds</a>
+            <a href="/legal/delivery.html">Delivery</a>
+          </div>
+        )}
       </div>
       <p className="copy">© {new Date().getFullYear()} wemakesucess</p>
     </footer>

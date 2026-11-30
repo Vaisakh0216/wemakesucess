@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { COVER_PRICE_INR, coverPriceLabel, PRICE_INR, priceLabel } from '../config';
+import { COVER_PRICE_INR, coverPriceLabel, PRICE_INR, priceLabel, SHOW_LEGAL } from '../config';
 import type { Unlock } from '../payments';
 import { Modal } from './Modal';
 import { UpiPay } from './UpiPay';
@@ -123,10 +123,12 @@ export function Checkout({ live, testKeys, unlock, onClose, onPay, onRestore, on
             {busy ? 'Please wait…' : `Pay ${price}`}
           </button>
         )}
-        <p className="fine">
-          By paying you agree to the <a href="/legal/terms.html" target="_blank">Terms</a> and{' '}
-          <a href="/legal/refunds.html" target="_blank">Refund policy</a>.
-        </p>
+        {SHOW_LEGAL && (
+          <p className="fine">
+            By paying you agree to the <a href="/legal/terms.html" target="_blank">Terms</a> and{' '}
+            <a href="/legal/refunds.html" target="_blank">Refund policy</a>.
+          </p>
+        )}
         {live &&
           (restoring ? (
             <form
