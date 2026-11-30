@@ -3,6 +3,9 @@ RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxxxx
 RAZORPAY_KEY_SECRET=xxxxxxxxxxxxxxxxxxxxxxxx
 # Any long random string, e.g. `openssl rand -hex 32`
 UNLOCK_SECRET=change-me
+# Optional: Razorpay → Settings → Webhooks, event order.paid, URL /api/razorpay-webhook
+# RAZORPAY_WEBHOOK_SECRET=pick-a-secret
+# SUPABASE_SERVICE_ROLE_KEY=eyJ...  (records payments for /admin)
 # Optional: sign-in and cloud sync. Supabase → Project Settings → API.
 SUPABASE_URL=https://xxxx.supabase.co
 SUPABASE_ANON_KEY=eyJ...

@@ -295,7 +295,7 @@ function OverviewBody({ o, onOpen }: { o: Overview; onOpen: (t: Tab) => void }) 
 const STATUS_LABEL: Record<PaymentStatus, string> = { pending: 'To check', verified: 'Verified', rejected: 'Rejected' };
 
 function PaymentsTab({ onError }: { onError: (e: Error | null) => void }) {
-  const [status, setStatus] = useState<PaymentStatus | ''>('pending');
+  const [status, setStatus] = useState<PaymentStatus | ''>('');
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState<number | null>(null);
   const [actionErr, setActionErr] = useState<string | null>(null);
@@ -368,8 +368,8 @@ function PaymentsTab({ onError }: { onError: (e: Error | null) => void }) {
         </button>
       </div>
       <p className="adm-muted adm-help">
-        UPI payments go to your personal UPI ID, so they cannot be checked automatically. Match each 12-digit reference against your bank or UPI app
-        statement, then mark it Verified or Rejected. The customer can already download; Rejected is for your records.
+        Razorpay payments are checked by the server and arrive here as Verified on their own. Older UPI QR claims went to your personal UPI ID, so
+        match each 12-digit reference against your bank or UPI app statement, then mark it Verified or Rejected. Rejected is for your records.
       </p>
       <ErrorBox error={error} retry={reload} onError={onError} />
       {actionErr && (

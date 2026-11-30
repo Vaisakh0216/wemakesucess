@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hmacHex, signUnlock, verifyRazorpaySignature, verifyUnlock } from '../server/crypto';
-import { handleConfig, handleOrder, handlePdf, handleRestore, handleUpiClaim, handleVerify } from '../server/handlers';
+import { handleConfig, handleOrder, handlePdf, handleRazorpayWebhook, handleRestore, handleUpiClaim, handleVerify } from '../server/handlers';
 import { refFor, upiLink } from '../src/shared/upi';
 
 const order = (c: { request: Request; env: any }) => handleOrder(c.request, c.env);
@@ -291,5 +291,79 @@ describe('admin', () => {
     const { toCsv } = await import('../src/admin/api');
     expect(toCsv([{ a: 'x,y', b: '=HYPERLINK("e")', c: 3 }])).toBe('a,b,c\n"x,y","\'=HYPERLINK(""e"")",3');
     expect(toCsv([])).toBe('');
+  });
+});
+
+describe('Razorpay with sign-in and the payments table', () => {
+  const UID = '11111111-2222-4333-8444-555555555555';
+  const live = { ...env, SUPABASE_URL: 'https://sb.example', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', RAZORPAY_WEBHOOK_SECRET: 'whsec' };
+  const stub = (o: object | null) => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const u = String(url);
+        calls.push({ url: u, init });
+        if (u.endsWith('/auth/v1/user'))
+          return new Headers(init?.headers).get('authorization') === 'Bearer good' ? Response.json({ id: UID, email: 'a@b.c' }) : new Response('{}', { status: 401 });
+        if (u.includes('/rest/v1/rpc/')) return new Response(null, { status: 204 });
+        if (u.endsWith('/orders') && init?.method === 'POST') {
+          const b = JSON.parse(String(init.body));
+          return Response.json({ ...rzOrder({ status: 'created', amount_paid: 0 }), amount: b.amount, notes: b.notes });
+        }
+        return o ? Response.json(o) : new Response('{}', { status: 404 });
+      }),
+    );
+    return calls;
+  };
+  const req = (body: unknown, headers: Record<string, string> = {}) =>
+    new Request('https://x/api', { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) });
+  const recorded = (calls: { url: string; init?: RequestInit }[]) =>
+    calls.filter((c) => c.url.endsWith('/rpc/record_razorpay_payment')).map((c) => JSON.parse(String(c.init?.body)));
+
+  it('needs a signed-in account to start a payment, and puts it in the order notes', async () => {
+    const calls = stub(null);
+    expect((await handleOrder(req({ rid: RID }), live)).status).toBe(401);
+    expect((await handleOrder(req({ rid: RID }, { authorization: 'Bearer good' }), live)).status).toBe(200);
+    const sent = JSON.parse(String(calls.find((c) => c.url.endsWith('/orders'))!.init!.body));
+    expect(sent.notes).toEqual({ rid: RID, product: 'pdf_unlock_one_resume', uid: UID });
+  });
+
+  it('verify records the sale as the account in the order notes', async () => {
+    const calls = stub(rzOrder({ notes: { rid: RID, uid: UID } }));
+    const res = await handleVerify(
+      req({ rid: RID, razorpay_order_id: 'order_ABC123456', razorpay_payment_id: 'pay_1', razorpay_signature: await hmacHex('sek', 'order_ABC123456|pay_1') }),
+      live,
+    );
+    expect(res.status).toBe(200);
+    expect(recorded(calls)).toEqual([{ p_user: UID, p_doc: RID, p_product: 'resume', p_amount: 29900, p_order: 'order_ABC123456' }]);
+    const rpc = calls.find((c) => c.url.endsWith('/rpc/record_razorpay_payment'))!;
+    expect(new Headers(rpc.init?.headers).get('authorization')).toBe('Bearer service');
+  });
+
+  const hook = (evt: object) => JSON.stringify({ event: 'order.paid', payload: { order: { entity: { id: 'order_ABC123456' } } }, ...evt });
+
+  it('webhook: records a paid order when the signature matches', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const calls = stub(rzOrder({ amount: 9900, amount_paid: 9900, notes: { rid: RID, product: 'pdf_unlock_one_cover_letter', uid: UID } }));
+    const raw = hook({});
+    const res = await handleRazorpayWebhook(req(raw, { 'x-razorpay-signature': await hmacHex('whsec', raw) }), live);
+    expect(res.status).toBe(200);
+    expect(recorded(calls)).toEqual([{ p_user: UID, p_doc: RID, p_product: 'cover', p_amount: 9900, p_order: 'order_ABC123456' }]);
+  });
+
+  it('webhook: rejects a bad signature, ignores other events and unpaid orders', async () => {
+    const calls = stub(rzOrder({ status: 'attempted', amount_paid: 0 }));
+    const raw = hook({});
+    expect((await handleRazorpayWebhook(req(raw, { 'x-razorpay-signature': 'f'.repeat(64) }), live)).status).toBe(400);
+    expect((await handleRazorpayWebhook(req(raw), live)).status).toBe(400);
+    const other = hook({ event: 'payment.failed' });
+    expect((await handleRazorpayWebhook(req(other, { 'x-razorpay-signature': await hmacHex('whsec', other) }), live)).status).toBe(200);
+    expect((await handleRazorpayWebhook(req(raw, { 'x-razorpay-signature': await hmacHex('whsec', raw) }), live)).status).toBe(200);
+    expect(recorded(calls)).toEqual([]);
+  });
+
+  it('webhook: is off without its secret', async () => {
+    expect((await handleRazorpayWebhook(req('{}'), { ...live, RAZORPAY_WEBHOOK_SECRET: undefined })).status).toBe(503);
   });
 });

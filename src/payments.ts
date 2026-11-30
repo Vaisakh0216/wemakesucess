@@ -14,7 +14,7 @@ export interface ServerConfig {
   ai?: boolean;
   /** Supabase settings when sign-in is switched on. */
   auth?: { url: string; anonKey: string } | null;
-  /** Pay by UPI QR code to this UPI ID (used until Razorpay is set up). */
+  /** Pay by UPI QR code to this UPI ID. Only used when Razorpay keys are not set. */
   upi?: { id: string; name: string } | null;
 }
 
@@ -145,9 +145,16 @@ export async function payWithRazorpay(
   rid: string,
   prefill: { name?: string; email?: string; contact?: string },
   product: 'resume' | 'cover' = 'resume',
+  accessToken?: string | null,
 ): Promise<Unlock | null> {
   const [order] = await Promise.all([
-    post<{ orderId: string; amount: number; currency: string; keyId: string }>('/api/order', { rid, product }),
+    post<{ orderId: string; amount: number; currency: string; keyId: string }>('/api/order', { rid, product }, accessToken).catch((e: Error) => {
+      throw new Error(
+        e.message === 'sign_in_required'
+          ? 'Please sign in again, then pay. Nothing was charged.'
+          : 'Could not start the payment. Please try again in a minute. Nothing was charged.',
+      );
+    }),
     loadRazorpay(),
   ]);
   const result = await new Promise<RazorpaySuccess | null>((resolve, reject) => {
@@ -167,7 +174,11 @@ export async function payWithRazorpay(
     rzp.open();
   });
   if (!result) return null;
-  const { token, orderId } = await post<{ token: string; orderId: string }>('/api/verify', { rid, ...result });
+  const { token, orderId } = await post<{ token: string; orderId: string }>('/api/verify', { rid, ...result }, accessToken).catch(() => {
+    throw new Error(
+      `Your payment went through but we could not confirm it yet. Use "Restore your purchase" with order id ${result.razorpay_order_id}, or try again in a minute.`,
+    );
+  });
   const u = { rid, orderId, token };
   saveUnlock(u);
   return u;

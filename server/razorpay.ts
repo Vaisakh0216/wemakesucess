@@ -38,3 +38,9 @@ export const orderRid = (o: RazorpayOrder) => (Array.isArray(o.notes) ? undefine
 /** Which product an order was for, from its notes. Orders made before cover letters existed are resumes. */
 export const orderProduct = (o: RazorpayOrder): 'resume' | 'cover' =>
   !Array.isArray(o.notes) && o.notes?.product === 'pdf_unlock_one_cover_letter' ? 'cover' : 'resume';
+
+/** The signed-in account that created the order, from its notes (absent when sign-in is off). */
+export const orderUser = (o: RazorpayOrder): string | null => {
+  const uid = Array.isArray(o.notes) ? undefined : o.notes?.uid;
+  return typeof uid === 'string' && /^[0-9a-f-]{36}$/i.test(uid) ? uid : null;
+};

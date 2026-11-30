@@ -10,9 +10,9 @@ import { fileName } from '../src/shared/render.js';
 import { normalizeResume } from '../src/shared/resume.js';
 import { RESUME_CSS } from '../src/shared/resumeCss.js';
 import { refFor, UTR } from '../src/shared/upi.js';
-import { signUnlock, verifyRazorpaySignature, verifyUnlock } from './crypto.js';
+import { hmacHex, safeEqual, signUnlock, verifyRazorpaySignature, verifyUnlock } from './crypto.js';
 import { CURRENCY, fail, json, paymentsConfigured, PRICE_PAISE, PRICES, product, readJson, RID, upiSettings, type Env, type Product } from './env.js';
-import { createOrder, fetchOrder, orderProduct, orderRid } from './razorpay.js';
+import { createOrder, fetchOrder, orderProduct, orderRid, orderUser, type RazorpayOrder } from './razorpay.js';
 
 /** Turns a full HTML document into PDF bytes with headless Chrome. */
 export type PdfRenderer = (html: string) => Promise<Uint8Array>;
@@ -63,12 +63,16 @@ export async function handleOrder(request: Request, env: Env): Promise<Response>
   const rid = body?.rid;
   if (typeof rid !== 'string' || !RID.test(rid)) return fail(400, 'bad_resume_id');
   const p = product(body?.product);
+  // With sign-in on, the order names the buyer's account, so the payment is saved
+  // to it even when it is recorded later by the webhook.
+  const user = authConfigured(env) ? await supabaseUser(env, bearer(request)) : null;
+  if (authConfigured(env) && !user) return fail(401, 'sign_in_required');
   try {
     const order = await createOrder(env, {
       amount: PRICES[p],
       currency: CURRENCY,
       receipt: `${p === 'cover' ? 'c' : 'r'}_${rid.slice(0, 8)}_${Date.now().toString(36)}`,
-      notes: { rid, product: NOTE[p] },
+      notes: { rid, product: NOTE[p], ...(user ? { uid: user.id } : {}) },
     });
     return json({ orderId: order.id, amount: order.amount, currency: order.currency, keyId: env.RAZORPAY_KEY_ID });
   } catch (e) {
@@ -100,13 +104,59 @@ export async function handleVerify(request: Request, env: Env): Promise<Response
   if (!order || orderRid(order) !== rid || order.amount !== PRICES[orderProduct(order)]) return fail(400, 'order_mismatch');
 
   const p = orderProduct(order);
-  // Record the sale for the admin dashboard (needs the service-role key; Razorpay stays the source of truth).
-  if (env.SUPABASE_SERVICE_ROLE_KEY) {
-    const user = await supabaseUser(env, bearer(request));
-    await supabaseRpc(env, 'record_razorpay_payment', { p_user: user?.id ?? null, p_doc: rid, p_product: p, p_amount: order.amount, p_order: orderId }, 'service');
-  }
+  await recordRazorpay(env, order, orderUser(order) ?? (await supabaseUser(env, bearer(request)))?.id ?? null);
   const token = await signUnlock(tokenFor(rid, orderId, p), env.UNLOCK_SECRET!);
   return json({ token, orderId });
+}
+
+/**
+ * Save a paid Razorpay order in the payments table for the admin dashboard, as
+ * Verified. Needs the service-role key. Safe to call more than once for the same
+ * order (verify, restore and the webhook all call it); Razorpay stays the source of truth.
+ */
+async function recordRazorpay(env: Env, order: RazorpayOrder, userId: string | null): Promise<boolean> {
+  const rid = orderRid(order);
+  if (!env.SUPABASE_SERVICE_ROLE_KEY || !rid || !RID.test(rid)) return false;
+  const p = orderProduct(order);
+  return supabaseRpc(
+    env,
+    'record_razorpay_payment',
+    { p_user: userId, p_doc: rid, p_product: p, p_amount: PRICES[p], p_order: order.id },
+    'service',
+  );
+}
+
+/**
+ * Razorpay webhook (Settings → Webhooks, event "order.paid", URL /api/razorpay-webhook).
+ * Records the payment even when the customer's tab closed before /api/verify ran,
+ * so it shows in /admin and can be restored by order id. The body is checked with
+ * RAZORPAY_WEBHOOK_SECRET, and the order is re-read from Razorpay before it counts.
+ */
+export async function handleRazorpayWebhook(request: Request, env: Env): Promise<Response> {
+  if (!paymentsConfigured(env) || !env.RAZORPAY_WEBHOOK_SECRET) return fail(503, 'webhook_not_configured');
+  const raw = await request.text();
+  if (raw.length > 100_000) return fail(413, 'too_large');
+  const sig = request.headers.get('x-razorpay-signature') ?? '';
+  if (!sig || !safeEqual(await hmacHex(env.RAZORPAY_WEBHOOK_SECRET, raw), sig)) return fail(400, 'bad_signature');
+
+  let evt: { event?: string; payload?: { order?: { entity?: { id?: unknown } }; payment?: { entity?: { order_id?: unknown } } } };
+  try {
+    evt = JSON.parse(raw);
+  } catch {
+    return fail(400, 'bad_request');
+  }
+  // Acknowledge events we do not use, so Razorpay does not keep retrying them.
+  if (evt.event !== 'order.paid' && evt.event !== 'payment.captured') return json({ ok: true, ignored: true });
+  const orderId = evt.payload?.order?.entity?.id ?? evt.payload?.payment?.entity?.order_id;
+  if (typeof orderId !== 'string' || !/^order_[A-Za-z0-9]{6,40}$/.test(orderId)) return json({ ok: true, ignored: true });
+
+  const order = await fetchOrder(env, orderId).catch(() => null);
+  // A failed lookup returns 5xx so Razorpay retries later.
+  if (!order) return fail(502, 'order_lookup_failed');
+  if (order.status !== 'paid' || order.amount_paid < PRICES[orderProduct(order)] || !orderRid(order)) return json({ ok: true, ignored: true });
+  const saved = await recordRazorpay(env, order, orderUser(order));
+  console.log(JSON.stringify({ event: 'razorpay_webhook', type: evt.event, order: order.id, rid: orderRid(order), saved }));
+  return json({ ok: true });
 }
 
 /**
@@ -123,6 +173,7 @@ export async function handleRestore(request: Request, env: Env): Promise<Respons
   const order = await fetchOrder(env, orderId).catch(() => null);
   if (!order || order.status !== 'paid' || order.amount_paid < PRICES[orderProduct(order)]) return fail(404, 'not_paid');
   if (orderRid(order) !== rid) return fail(403, 'different_resume');
+  await recordRazorpay(env, order, orderUser(order));
 
   const token = await signUnlock(tokenFor(rid, orderId, orderProduct(order)), env.UNLOCK_SECRET!);
   return json({ token, orderId });
