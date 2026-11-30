@@ -67,7 +67,7 @@ export const RESUME_CSS = `.sheet{width:794px;min-height:1123px;background:#fff;
 .r.cover .letter .closing{margin-top:20px;margin-bottom:28px}
 .r.cover .letter .signature{font-weight:600}
 @media print{
-  @page{size:A4;margin:14mm 15mm}
+  @page{size:A4;margin:0}
   html,body{margin:0;background:#fff}
   .sheet{box-shadow:none;padding:0;width:auto;min-height:0;transform:none}
 }
