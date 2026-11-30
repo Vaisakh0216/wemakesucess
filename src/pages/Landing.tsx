@@ -48,7 +48,6 @@ export function Landing() {
 
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">Free resume builder for India</p>
           <h1>
             Get past the resume bots. <em>Get to the interview.</em>
           </h1>
