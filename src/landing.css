@@ -1,0 +1,59 @@
+/* Landing page motion. Everything is scoped to .landing so app pages and resume templates are untouched.
+   Only opacity and transform animate, so it stays on the compositor and costs no layout. */
+.landing{--ease-out:cubic-bezier(.22,1,.36,1)}
+.landing section[id]{scroll-margin-top:72px}
+
+/* Hero entrance: copy rises in line by line, the resume and its cards follow. */
+@keyframes lp-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes lp-pop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes lp-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+.landing .hero-copy>*{animation:lp-rise .7s var(--ease-out) both}
+.landing .hero-copy>:nth-child(2){animation-delay:.08s}
+.landing .hero-copy>:nth-child(3){animation-delay:.16s}
+.landing .hero-copy>:nth-child(4){animation-delay:.24s}
+.landing .hero-copy>:nth-child(5){animation-delay:.3s}
+.landing .hero-copy>:nth-child(6){animation-delay:.36s}
+.landing .hero-art .rthumb{animation:lp-rise .9s .15s var(--ease-out) both}
+.landing .hero-art .float-card{animation:lp-pop .7s var(--ease-out) both,lp-float 6s ease-in-out infinite}
+.landing .score-card{animation-delay:.55s,1.3s}
+.landing .tools-card{animation-delay:.7s,2.4s}
+
+/* Scroll reveal. Hidden only once JS has armed it (.motion-ready), so nothing stays invisible if JS fails.
+   An animation (fill: backwards) rather than a transition, so it never fights the hover transitions below. */
+.landing.motion-ready [data-reveal]:not(.in){opacity:0}
+.landing [data-reveal].rise{animation:lp-rise .75s var(--d,0s) var(--ease-out) backwards}
+
+/* Hover: cards lift, buttons nudge up, arrows slide. */
+.landing .btn{transition:transform .2s var(--ease-out),box-shadow .2s var(--ease-out),border-color .15s,filter .15s}
+.landing .btn:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(20,27,43,.12)}
+.landing .btn.primary:hover{box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 35%,transparent)}
+.landing .btn:active{transform:translateY(0);box-shadow:none;transition-duration:.05s}
+.landing .btn .arrow{display:inline-block;transition:transform .2s var(--ease-out)}
+.landing .btn:hover .arrow{transform:translateX(4px)}
+
+.landing .steps3 li,.landing .cmp,.landing .plan,.landing .facts li,.landing .tcard-img,.landing .faq details{
+  transition:transform .25s var(--ease-out),box-shadow .25s var(--ease-out),border-color .2s}
+.landing .steps3 li:hover,.landing .cmp:hover,.landing .plan:hover,.landing .tcard-img:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.landing .facts li:hover{transform:translateY(-2px);border-color:var(--accent)}
+.landing .steps3 .num{transition:transform .3s var(--ease-out),background-color .2s,color .2s}
+.landing .steps3 li:hover .num{transform:scale(1.12);background:var(--accent);color:var(--accent-ink)}
+.landing .tcard-img .rthumb{transition:transform .35s var(--ease-out)}
+.landing .tcard-img:hover .rthumb{transform:scale(1.03)}
+.landing .tcard-cta{transition:opacity .2s,transform .25s var(--ease-out);transform:translate(-50%,-40%)}
+.landing .tcard-img:hover .tcard-cta,.landing .tcard-img:focus-visible .tcard-cta{transform:translate(-50%,-50%)}
+.landing .plan.featured:hover{box-shadow:0 0 0 6px var(--accent-soft),var(--shadow)}
+
+/* FAQ: border tints on hover, answer fades in when opened. */
+.landing .faq details:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.landing .faq summary{transition:color .15s}
+.landing .faq summary:hover{color:var(--accent)}
+.landing .faq details[open] p{animation:lp-rise .35s var(--ease-out) both}
+
+/* Respect the OS setting: no movement, no looping, content shown immediately. */
+@media (prefers-reduced-motion:reduce){
+  .landing *,.landing *::before,.landing *::after{animation:none!important;transition-duration:.01ms!important}
+  .landing.motion-ready [data-reveal]:not(.in){opacity:1}
+  .landing .btn:hover,.landing .steps3 li:hover,.landing .cmp:hover,.landing .plan:hover,.landing .tcard-img:hover,
+  .landing .facts li:hover,.landing .tcard-img:hover .rthumb,.landing .btn:hover .arrow{transform:none}
+}
