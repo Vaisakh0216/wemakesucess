@@ -1,9 +1,12 @@
+import { useRef, type CSSProperties } from 'react';
 import { SiteFooter, SiteHeader } from '../components/Site';
 import { ResumeThumb } from '../components/ResumeThumb';
 import { TemplateGallery } from '../components/TemplateGallery';
 import { coverPriceLabel, priceLabel } from '../config';
 import { Link, navigate } from '../router';
 import { SAMPLE } from '../shared/resume';
+import { useReveal } from '../useReveal';
+import '../landing.css';
 
 const FAQ: [string, string][] = [
   [
@@ -32,10 +35,15 @@ const FAQ: [string, string][] = [
   ],
 ];
 
+/** Stagger delay for the nth revealed item in a group. */
+const d = (n: number, step = 0.09): CSSProperties => ({ '--d': `${n * step}s` }) as CSSProperties;
+
 export function Landing() {
   const start = () => navigate('/new');
+  const root = useRef<HTMLDivElement>(null);
+  useReveal(root);
   return (
-    <div className="site">
+    <div className="site landing" ref={root}>
       <SiteHeader />
 
       <section className="hero">
@@ -50,7 +58,7 @@ export function Landing() {
           </p>
           <div className="cta-row">
             <button className="btn primary big" type="button" onClick={start}>
-              Create my resume →
+              Create my resume <span className="arrow">→</span>
             </button>
             <Link href="/templates" className="btn big">
               Browse templates
@@ -88,25 +96,27 @@ export function Landing() {
       </section>
 
       <section className="band" id="templates">
-        <h2>Pick a template to start</h2>
-        <p className="lead">Every template is ATS-friendly. Switch any time; your content stays.</p>
-        <TemplateGallery />
+        <h2 data-reveal>Pick a template to start</h2>
+        <p className="lead" data-reveal style={d(1)}>Every template is ATS-friendly. Switch any time; your content stays.</p>
+        <div data-reveal style={d(2)}>
+          <TemplateGallery />
+        </div>
       </section>
 
       <section className="band alt" id="how">
-        <h2>Your resume in 3 steps</h2>
+        <h2 data-reveal>Your resume in 3 steps</h2>
         <ol className="steps3">
-          <li>
+          <li data-reveal style={d(1)}>
             <span className="num">1</span>
             <h3>Pick a template</h3>
             <p>Choose a layout, colour and font. Change your mind later without retyping anything.</p>
           </li>
-          <li>
+          <li data-reveal style={d(2)}>
             <span className="num">2</span>
             <h3>Fill in guided sections</h3>
             <p>Tips for each section, a live A4 preview, and an ATS check that tells you exactly what to fix.</p>
           </li>
-          <li>
+          <li data-reveal style={d(3)}>
             <span className="num">3</span>
             <h3>Download and apply</h3>
             <p>Pay {priceLabel} once for a clean PDF, or copy plain text for job portal forms.</p>
@@ -115,10 +125,10 @@ export function Landing() {
       </section>
 
       <section className="band" id="why">
-        <h2>What a hiring system actually reads</h2>
-        <p className="lead">Fancy layouts look good to people but often come out scrambled when software reads them.</p>
+        <h2 data-reveal>What a hiring system actually reads</h2>
+        <p className="lead" data-reveal style={d(1)}>Fancy layouts look good to people but often come out scrambled when software reads them.</p>
         <div className="compare">
-          <div className="cmp bad">
+          <div className="cmp bad" data-reveal style={d(2)}>
             <h3>Typical designed resume</h3>
             <pre>{`SKILLS  WORK EXPERIENCE  Excel
 2019 – Sales Manager  ★★★★☆
@@ -126,7 +136,7 @@ Communication  ABC Pvt Ltd Pune
 [image] Leadership  ★★★☆☆`}</pre>
             <p>Two columns, tables and skill bars get read across the page and mixed together.</p>
           </div>
-          <div className="cmp good">
+          <div className="cmp good" data-reveal style={d(3)}>
             <h3>wemakesucess resume</h3>
             <pre>{`ANANYA KRISHNAN
 Senior Software Engineer
@@ -139,9 +149,9 @@ Senior Software Engineer, Kiranakart
       </section>
 
       <section className="band alt" id="pricing">
-        <h2>Simple pricing</h2>
+        <h2 data-reveal>Simple pricing</h2>
         <div className="plans">
-          <div className="plan featured">
+          <div className="plan featured" data-reveal style={d(1)}>
             <h3>Resume</h3>
             <p className="price-big">
               {priceLabel} <small>per resume, once</small>
@@ -154,10 +164,10 @@ Senior Software Engineer, Kiranakart
               <li>Edit and switch templates any time</li>
             </ul>
             <button className="btn primary big" type="button" onClick={start}>
-              Create my resume →
+              Create my resume <span className="arrow">→</span>
             </button>
           </div>
-          <div className="plan">
+          <div className="plan" data-reveal style={d(2)}>
             <h3>Cover letter</h3>
             <p className="price-big">
               {coverPriceLabel} <small>per cover letter</small>
@@ -177,10 +187,10 @@ Senior Software Engineer, Kiranakart
       </section>
 
       <section className="band" id="faq">
-        <h2>Questions</h2>
+        <h2 data-reveal>Questions</h2>
         <div className="faq">
-          {FAQ.map(([q, a]) => (
-            <details key={q}>
+          {FAQ.map(([q, a], n) => (
+            <details key={q} data-reveal style={d(n + 1, 0.06)}>
               <summary>{q}</summary>
               <p>{a}</p>
             </details>
@@ -189,10 +199,12 @@ Senior Software Engineer, Kiranakart
       </section>
 
       <section className="band cta-band">
-        <h2>Your next interview starts with a resume that gets read.</h2>
-        <button className="btn primary big" type="button" onClick={start}>
-          Create my resume →
-        </button>
+        <h2 data-reveal>Your next interview starts with a resume that gets read.</h2>
+        <div data-reveal style={d(1)}>
+          <button className="btn primary big" type="button" onClick={start}>
+            Create my resume <span className="arrow">→</span>
+          </button>
+        </div>
       </section>
 
       <SiteFooter />
