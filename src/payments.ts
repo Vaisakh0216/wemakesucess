@@ -166,7 +166,7 @@ export async function payWithRazorpay(
       name: 'wemakesucess',
       description: product === 'cover' ? 'PDF download: one cover letter, unlimited downloads' : 'PDF download: one resume, unlimited downloads',
       prefill,
-      theme: { color: '#2747d0' },
+      theme: { color: '#d1202f' },
       handler: (r: RazorpaySuccess) => resolve(r),
       modal: { ondismiss: () => resolve(null) },
     });

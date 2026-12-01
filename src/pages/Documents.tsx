@@ -1,3 +1,4 @@
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { AccountButton, SaveToAccountBanner } from '../components/Account';
 import { useAuth } from '../cloud';
@@ -83,6 +84,7 @@ export function Documents() {
           <button className="btn primary" type="button" onClick={() => (kind === 'cover' ? setCoverFrom(true) : setAdding(true))}>
             {kind === 'cover' ? '+ New cover letter' : '+ Create new'}
           </button>
+          <ThemeToggle />
           <AccountButton />
         </header>
         <SaveToAccountBanner />

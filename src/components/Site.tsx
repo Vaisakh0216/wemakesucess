@@ -1,3 +1,4 @@
+import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from '../cloud';
 import { SHOW_LEGAL } from '../config';
 import { Link } from '../router';
@@ -21,6 +22,7 @@ export function SiteHeader() {
         <a href="/#faq">FAQ</a>
       </nav>
       <div className="site-actions">
+        <ThemeToggle />
       {out ? (
         <>
           <Link href="/login" className="site-login">

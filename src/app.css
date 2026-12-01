@@ -1,23 +1,23 @@
 /* App shell: two-pane workbench. Guided editor on the left, live A4 sheet on a desk surface on the right; stacks on phones. */
 :root{
-  --bg:#eef1f6; --panel:#ffffff; --fg:#141b2b; --muted:#5b6579; --line:#d9dee8;
-  --accent:#2747d0; --accent-ink:#ffffff; --accent-soft:#e6eafb;
-  --marigold:#f2a516; --good:#17804a; --warn:#b5650b; --bad:#c0352b;
-  --desk:#dfe4ee; --shadow:0 1px 2px rgba(20,27,43,.06),0 8px 28px rgba(20,27,43,.10);
+  --bg:#f6f6f7; --panel:#ffffff; --fg:#18181b; --muted:#5f5f6b; --line:#e4e4e8;
+  --accent:#d1202f; --accent-ink:#ffffff; --accent-soft:#fdecee;
+  --marigold:#f2a516; --good:#17804a; --warn:#b5650b; --bad:#b42318;
+  --desk:#ececef; --shadow:0 1px 2px rgba(24,24,27,.06),0 8px 28px rgba(24,24,27,.10);
   --f-display:"Bricolage Grotesque","Plus Jakarta Sans",system-ui,sans-serif;
   --f-serif:"Instrument Serif",Georgia,"Times New Roman",serif;
   --f-ui:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0f1420; --panel:#171e2d; --fg:#e7ebf3; --muted:#9aa4b8; --line:#2a3346;
-  --accent:#7d93ff; --accent-ink:#0b1020; --accent-soft:#232c4a;
-  --marigold:#f5b740; --good:#4cc283; --warn:#f0a24a; --bad:#f2766b;
-  --desk:#0b0f18; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.45); color-scheme:dark}}
+  --bg:#111113; --panel:#1b1b1f; --fg:#ededf0; --muted:#a1a1aa; --line:#2e2e34;
+  --accent:#ff5a63; --accent-ink:#1a0a0c; --accent-soft:#3a1c20;
+  --marigold:#f5b740; --good:#4cc283; --warn:#f0a24a; --bad:#ff8a7a;
+  --desk:#0b0b0d; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.45); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0f1420; --panel:#171e2d; --fg:#e7ebf3; --muted:#9aa4b8; --line:#2a3346;
-  --accent:#7d93ff; --accent-ink:#0b1020; --accent-soft:#232c4a;
-  --marigold:#f5b740; --good:#4cc283; --warn:#f0a24a; --bad:#f2766b;
-  --desk:#0b0f18; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.45); color-scheme:dark}
+  --bg:#111113; --panel:#1b1b1f; --fg:#ededf0; --muted:#a1a1aa; --line:#2e2e34;
+  --accent:#ff5a63; --accent-ink:#1a0a0c; --accent-soft:#3a1c20;
+  --marigold:#f5b740; --good:#4cc283; --warn:#f0a24a; --bad:#ff8a7a;
+  --desk:#0b0b0d; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.45); color-scheme:dark}
 
 *{box-sizing:border-box}
 html,body{height:100%}
