@@ -1,28 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 type Theme = 'light' | 'dark';
 const KEY = 'wms-theme';
-const media = () => window.matchMedia?.('(prefers-color-scheme: dark)');
 
-/** The theme in effect: the visitor's saved choice, else their device setting. */
-function current(): Theme {
-  const set = document.documentElement.dataset.theme;
-  if (set === 'light' || set === 'dark') return set;
-  return media()?.matches ? 'dark' : 'light';
-}
+/** Light unless the visitor has switched to dark. */
+const current = (): Theme => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 
-/** Light/dark switch. The choice is kept in this browser; index.html applies it before first paint. */
+/** Light/dark switch. The site starts light; a choice is kept in this browser and index.html applies it before first paint. */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(current);
-
-  useEffect(() => {
-    const m = media();
-    if (!m) return;
-    const on = () => setTheme(current());
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
-
   const next: Theme = theme === 'dark' ? 'light' : 'dark';
   return (
     <button
