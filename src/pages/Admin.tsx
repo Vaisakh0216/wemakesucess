@@ -110,7 +110,7 @@ export function AdminPage() {
   }
 
   return (
-    <div className="dash adm">
+    <div className="adm">
       <header className="dash-top">
         <Link href="/" className="brand" aria-label="wemakesucess home">
           <span className="mark" aria-hidden="true">
@@ -382,7 +382,7 @@ function PaymentsTab({ onError }: { onError: (e: Error | null) => void }) {
       {!loading && !error && rows.length === 0 && <p className="adm-note">No {status ? STATUS_LABEL[status].toLowerCase() + ' ' : ''}payments.</p>}
       {rows.length > 0 && (
         <div className="adm-table-wrap">
-          <table className="adm-table">
+          <table className="adm-table adm-cards">
             <thead>
               <tr>
                 <th>Date</th>
@@ -397,24 +397,24 @@ function PaymentsTab({ onError }: { onError: (e: Error | null) => void }) {
             <tbody>
               {rows.map((p) => (
                 <tr key={p.id}>
-                  <td className="nowrap">{when(p.created_at)}</td>
-                  <td>
+                  <td className="nowrap" data-label="Date">{when(p.created_at)}</td>
+                  <td data-label="Account">
                     <div>{p.email ?? '—'}</div>
                     {(p.payer_name || (p.payer_email && p.payer_email !== p.email)) && (
                       <div className="adm-muted">{[p.payer_name, p.payer_email !== p.email ? p.payer_email : ''].filter(Boolean).join(' · ')}</div>
                     )}
                   </td>
-                  <td>
+                  <td data-label="For">
                     <div>{p.product === 'cover' ? 'Cover letter' : 'Resume'}</div>
                     {p.doc_title && <div className="adm-muted">{p.doc_title}</div>}
                   </td>
-                  <td className="n">{rupees(p.amount_paise)}</td>
-                  <td>
+                  <td className="n" data-label="Amount">{rupees(p.amount_paise)}</td>
+                  <td data-label="Reference">
                     <code>{p.reference}</code>
                     <div className="adm-muted">{p.method === 'upi' ? 'UPI' : 'Razorpay'}</div>
                     {p.uses > 1 && <div className="adm-flag">⚠ Used {p.uses} times</div>}
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <span className={'adm-pill ' + p.status}>{STATUS_LABEL[p.status]}</span>
                     {p.reviewed_at && <div className="adm-muted">{when(p.reviewed_at)}</div>}
                   </td>
@@ -476,7 +476,7 @@ function UsersTab({ onError }: { onError: (e: Error | null) => void }) {
       {!loading && !error && rows.length === 0 && <p className="adm-note">No users{search ? ' match that search' : ' yet'}.</p>}
       {rows.length > 0 && (
         <div className="adm-table-wrap">
-          <table className="adm-table">
+          <table className="adm-table adm-cards">
             <thead>
               <tr>
                 <th>User</th>
@@ -491,22 +491,22 @@ function UsersTab({ onError }: { onError: (e: Error | null) => void }) {
             <tbody>
               {rows.map((u) => (
                 <tr key={u.id}>
-                  <td>
+                  <td data-label="User">
                     <div>
                       {u.email}
                       {u.is_admin && <span className="adm-pill admin">Admin</span>}
                     </div>
                     <div className="adm-muted">{[u.name, u.provider === 'google' ? 'Google' : u.provider === 'email' ? 'Email link' : u.provider].filter(Boolean).join(' · ')}</div>
                   </td>
-                  <td className="nowrap">{when(u.created_at)}</td>
-                  <td className="nowrap">{when(u.last_sign_in_at)}</td>
-                  <td className="n">{num(u.resumes)}</td>
-                  <td className="n">{num(u.covers)}</td>
-                  <td className="n">
+                  <td className="nowrap" data-label="Joined">{when(u.created_at)}</td>
+                  <td className="nowrap" data-label="Last sign-in">{when(u.last_sign_in_at)}</td>
+                  <td className="n" data-label="Resumes">{num(u.resumes)}</td>
+                  <td className="n" data-label="Cover letters">{num(u.covers)}</td>
+                  <td className="n" data-label="Paid">
                     {u.paid_paise ? rupees(u.paid_paise) : '—'}
                     {u.payments > 0 && <div className="adm-muted">{num(u.payments)} purchase{u.payments === 1 ? '' : 's'}</div>}
                   </td>
-                  <td className="n">
+                  <td className="n" data-label="AI, 30 days">
                     {num(u.ai_30d)}
                     <div className="adm-muted">{num(u.ai_total)} total</div>
                   </td>
@@ -540,7 +540,7 @@ function DocumentsTab({ onError }: { onError: (e: Error | null) => void }) {
       {!loading && !error && rows.length === 0 && <p className="adm-note">No documents saved to accounts yet.</p>}
       {rows.length > 0 && (
         <div className="adm-table-wrap">
-          <table className="adm-table">
+          <table className="adm-table adm-cards">
             <thead>
               <tr>
                 <th>Title</th>
@@ -555,13 +555,13 @@ function DocumentsTab({ onError }: { onError: (e: Error | null) => void }) {
             <tbody>
               {rows.map((d) => (
                 <tr key={d.id + (d.email ?? '')}>
-                  <td>{d.title}</td>
-                  <td>{d.kind === 'cover' ? 'Cover letter' : 'Resume'}</td>
-                  <td>{templateName(d.template)}</td>
-                  <td>{d.email ?? '—'}</td>
-                  <td className="nowrap">{when(d.created_at)}</td>
-                  <td className="nowrap">{when(d.updated_at)}</td>
-                  <td>
+                  <td data-label="Title">{d.title}</td>
+                  <td data-label="Type">{d.kind === 'cover' ? 'Cover letter' : 'Resume'}</td>
+                  <td data-label="Template">{templateName(d.template)}</td>
+                  <td data-label="Account">{d.email ?? '—'}</td>
+                  <td className="nowrap" data-label="Created">{when(d.created_at)}</td>
+                  <td className="nowrap" data-label="Last edited">{when(d.updated_at)}</td>
+                  <td data-label="Status">
                     {d.deleted_at ? (
                       <span className="adm-pill rejected">Deleted</span>
                     ) : d.paid ? (

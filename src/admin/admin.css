@@ -1,4 +1,8 @@
-/* Super admin dashboard. Uses the app's tokens, so light and dark follow the rest of the site. */
+/* Super admin dashboard. Uses the app's tokens, so light and dark follow the rest of the site.
+   Its own page shell: the My Documents sidebar layout (.dash) is not used here. */
+.adm{min-height:100vh;background:var(--bg)}
+.adm .dash-top{position:sticky;top:0;z-index:10;flex-wrap:nowrap;padding-right:max(16px,env(safe-area-inset-right,0px))}
+.adm .dash-top h1{white-space:nowrap}
 .adm-main{max-width:1180px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 48px}
 .adm-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
 .adm-tabs button{border:0;background:none;padding:10px 14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
@@ -68,7 +72,33 @@
 .adm-empty pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto;font-size:12.5px}
 .adm-pager{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:14px}
 @media (max-width:640px){
+  .adm .dash-top{gap:10px}
   .adm .dash-top .btn:not(.primary){display:none}
+  .adm .dash-top h1{font-size:18px}
+  .adm-main{padding-top:12px}
+  .adm-bar .seg{flex:1 1 100%}
+  .adm-bar .seg button{flex:1;padding:7px 4px}
+  .adm-search{flex:1 1 100%}
+  .adm-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .adm-stat{padding:10px 12px}
   .adm-stat b{font-size:20px}
-  .adm-table-wrap>.adm-table{min-width:760px}
+  .adm-hbars li{grid-template-columns:72px 1fr auto}
+  .adm-table.compact td:first-child{overflow-wrap:anywhere;padding-right:12px}
+  .adm-tabs button{padding:10px 10px}
+  /* Wide tables become one card per row on phones. */
+  .adm-table-wrap:has(.adm-cards){background:none;border:0;border-radius:0;overflow:visible}
+  .adm-cards,.adm-cards tbody,.adm-cards tr,.adm-cards td{display:block;width:100%}
+  .adm-cards thead{display:none}
+  .adm-cards tr{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 14px;margin-bottom:10px}
+  .adm-cards td,.adm-cards tr:last-child td{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:10px;row-gap:0;align-content:start;padding:7px 0;border-bottom:1px solid var(--line);text-align:left;white-space:normal;overflow-wrap:anywhere}
+  .adm-cards td::before{content:attr(data-label);grid-column:1;grid-row:1/span 3;color:var(--muted);font-size:12px;font-weight:600}
+  .adm-cards td>*{grid-column:2;justify-self:start}
+  .adm-cards td>.adm-muted,.adm-cards td>.adm-flag{margin-top:2px}
+  .adm-cards tr td:last-child{border-bottom:0}
+  .adm-cards td.n{text-align:left}
+  .adm-cards tr td.actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+  .adm-cards tr td.actions::before{display:none}
+  .adm-cards tr td.actions:empty{display:none}
+  .adm-table .actions .btn+.btn{margin-left:0}
 }
+@media (max-width:360px){.adm-stats{grid-template-columns:1fr}}
