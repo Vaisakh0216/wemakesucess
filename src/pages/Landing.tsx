@@ -1,11 +1,10 @@
 import { useRef, type CSSProperties } from 'react';
 import { SiteFooter, SiteHeader } from '../components/Site';
-import { ResumeThumb } from '../components/ResumeThumb';
+import { HeroDemo } from '../components/HeroDemo';
 import { TemplateGallery } from '../components/TemplateGallery';
 import { coverPriceLabel, priceLabel, SHOW_COVER_LETTERS } from '../config';
 import { useAuth } from '../cloud';
 import { Link, navigate } from '../router';
-import { SAMPLE, TEMPLATES } from '../shared/resume';
 import { useReveal } from '../useReveal';
 import '../landing.css';
 
@@ -81,21 +80,8 @@ export function Landing() {
           <p className="muted small">Sign in with Google. No subscription, nothing renews.</p>
         </div>
 
-        <div className="hero-art" aria-hidden="true">
-          <DashboardMockup />
-          <div className="float-card score-card">
-            <span className="big-num">100</span>
-            <span>
-              ATS check
-              <br />
-              <small>10 of 10 passed</small>
-            </span>
-          </div>
-          <div className="float-card tools-card">
-            <span>✓ Real, selectable text</span>
-            <span>✓ Standard headings</span>
-            <span>✓ Single column</span>
-          </div>
+        <div className="hero-art">
+          <HeroDemo />
         </div>
 
         <ul className="facts">
@@ -250,60 +236,3 @@ export function TemplatesPage() {
   );
 }
 
-/** A static, non-interactive picture of My Documents for the hero, drawn with real resume renders. */
-function DashboardMockup() {
-  const docs = TEMPLATES.map((t, n) => ({
-    t,
-    title: n === 0 ? 'Ananya’s resume' : n === 1 ? 'Product roles' : n === 2 ? 'One-page version' : 'Senior roles',
-    edited: ['today', 'yesterday', '3 days ago', 'last week'][n],
-    data: { ...SAMPLE, template: t.id, font: t.font },
-  }));
-  return (
-    <div className="browser">
-      <div className="browser-bar">
-        <span className="dots">
-          <i />
-          <i />
-          <i />
-        </span>
-        <span className="url">wemakesucess.com/app</span>
-      </div>
-      <div className="mock">
-        <aside className="mock-side">
-          <span className="brand">
-            <span className="mark">w</span>
-            <span className="brand-name">wemakesucess</span>
-          </span>
-          <span className="mock-nav on">▦ My resumes</span>
-          <span className="mock-nav">❏ Templates</span>
-          <span className="mock-nav">✓ ATS check</span>
-        </aside>
-        <div className="mock-main">
-          <div className="mock-head">
-            <div>
-              <b>👋 Welcome, Ananya!</b>
-              <span>What do you want to create today?</span>
-            </div>
-            <span className="mock-btn">+ Create new</span>
-          </div>
-          <div className="mock-tabs">
-            <span className="on">Resumes</span>
-          </div>
-          <div className="mock-grid">
-            {docs.map((x) => (
-              <div className="mock-card" key={x.t.id}>
-                <div className="mock-thumb">
-                  <ResumeThumb resume={x.data} max={150} />
-                </div>
-                <b>{x.title}</b>
-                <span>
-                  {x.t.name} · Edited {x.edited}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}

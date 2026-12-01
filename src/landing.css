@@ -32,11 +32,10 @@
 .landing .btn .arrow{display:inline-block;transition:transform .2s var(--ease-out)}
 .landing .btn:hover .arrow{transform:translateX(4px)}
 
-.landing .steps3 li,.landing .cmp,.landing .mock-card,.landing .plan,.landing .facts li,.landing .tcard-img,.landing .faq details{
+.landing .steps3 li,.landing .cmp,.landing .plan,.landing .facts li,.landing .tcard-img,.landing .faq details{
   transition:transform .25s var(--ease-out),box-shadow .25s var(--ease-out),border-color .2s}
 .landing .steps3 li:hover,.landing .cmp:hover,.landing .plan:hover,.landing .tcard-img:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
 .landing .facts li:hover{transform:translateY(-2px);border-color:var(--accent)}
-.landing .mock-card:hover{transform:translateY(-3px)}
 .landing .steps3 .num{transition:transform .3s var(--ease-out),background-color .2s,color .2s}
 .landing .steps3 li:hover .num{transform:scale(1.12);background:var(--accent);color:var(--accent-ink)}
 .landing .tcard-img .rthumb{transition:transform .35s var(--ease-out)}
