@@ -1,5 +1,5 @@
 import { aiConfigured } from './ai.js';
-import { authConfigured, bearer, supabaseRpc, supabaseUser } from './auth.js';
+import { authConfigured, bearer, supabaseCall, supabaseRpc, supabaseUser } from './auth.js';
 /**
  * Platform-neutral API handlers (Web Request in, Response out).
  * Thin adapters in api/ (Vercel) and functions/api/ (Cloudflare Pages) call these.
@@ -12,7 +12,7 @@ import { RESUME_CSS } from '../src/shared/resumeCss.js';
 import { refFor, UTR } from '../src/shared/upi.js';
 import { hmacHex, safeEqual, signUnlock, verifyRazorpaySignature, verifyUnlock } from './crypto.js';
 import { CURRENCY, fail, forSale, json, paymentsConfigured, PRICE_PAISE, PRICES, product, readJson, RID, upiSettings, type Env, type Product } from './env.js';
-import { createOrder, fetchOrder, orderProduct, orderRid, orderUser, type RazorpayOrder } from './razorpay.js';
+import { createOrder, fetchOrder, listOrders, orderProduct, orderRid, orderUser, type RazorpayOrder } from './razorpay.js';
 
 /** Turns a full HTML document into PDF bytes with headless Chrome. */
 export type PdfRenderer = (html: string) => Promise<Uint8Array>;
@@ -159,6 +159,125 @@ export async function handleRazorpayWebhook(request: Request, env: Env): Promise
   const saved = await recordRazorpay(env, order, orderUser(order));
   console.log(JSON.stringify({ event: 'razorpay_webhook', type: evt.event, order: order.id, rid: orderRid(order), saved }));
   return json({ ok: true });
+}
+
+/** What the admin sync found for one paid Razorpay order. */
+export interface SyncedOrder {
+  order: string;
+  at: string | null;
+  product: Product;
+  rupees: number;
+  /** true: it was missing from the payments table and is now added. */
+  added: boolean;
+  /** The buyer's document in their account: already unlocked, just unlocked (fixed), not in the account (missing), or the order has no account. */
+  doc: 'missing' | 'unlocked' | 'fixed' | 'not_signed_in';
+  error?: string;
+}
+
+/** Why Razorpay payments may not be reaching the payments table on their own. */
+export interface AutoRecordCheck {
+  ok: boolean;
+  /** service_key_missing · service_key_rejected · function_missing · error */
+  problem?: string;
+  detail?: string;
+  webhook: boolean;
+}
+
+const MAX_SYNC_PAGES = 5;
+
+/**
+ * Super admin: copy every paid Razorpay order into the payments table and put the
+ * purchase on the buyer's document if it is missing, then say whether automatic
+ * recording works. For payments made while recording was broken (missing
+ * service-role key, webhook not set up, schema not re-run). Razorpay stays the
+ * source of truth: each order is re-read from Razorpay, never taken from the browser.
+ * Writes with the admin's own sign-in (admin_record_razorpay_payment checks it),
+ * so it works even when the service-role key is the thing that is broken.
+ */
+export async function handleRazorpaySync(request: Request, env: Env): Promise<Response> {
+  if (!paymentsConfigured(env)) return fail(503, 'payments_not_configured');
+  if (!authConfigured(env)) return fail(503, 'sign_in_not_configured');
+  const token = bearer(request);
+  if (!token) return fail(401, 'sign_in_required');
+  const admin = await supabaseCall(env, 'is_admin', {}, { token });
+  if (!admin.ok || admin.body !== true) return fail(403, 'not_admin');
+
+  const paid: RazorpayOrder[] = [];
+  let scanned = 0;
+  try {
+    for (let page = 0; page < MAX_SYNC_PAGES; page++) {
+      const items = await listOrders(env, page * 100);
+      scanned += items.length;
+      paid.push(...items.filter((o) => o.status === 'paid'));
+      if (items.length < 100) break;
+    }
+  } catch (e) {
+    console.error(e);
+    return fail(502, 'razorpay_unreachable');
+  }
+
+  const orders: SyncedOrder[] = [];
+  let skipped = 0;
+  for (const o of paid) {
+    const rid = orderRid(o);
+    const p = orderProduct(o);
+    // Payments not made through this site (payment links, other apps on the account) have no document id.
+    if (!rid || !RID.test(rid) || o.amount_paid < PRICES[p]) {
+      skipped++;
+      continue;
+    }
+    const uid = orderUser(o);
+    const unlock = { rid, orderId: o.id, token: await signUnlock(tokenFor(rid, o.id, p), env.UNLOCK_SECRET!) };
+    const r = await supabaseCall(
+      env,
+      'admin_record_razorpay_payment',
+      {
+        p_user: uid,
+        p_doc: rid,
+        p_product: p,
+        p_amount: PRICES[p],
+        p_order: o.id,
+        p_at: o.created_at ? new Date(o.created_at * 1000).toISOString() : null,
+        p_unlock: uid ? unlock : null,
+      },
+      { token },
+    );
+    const res = (r.body ?? {}) as { added?: unknown; doc?: unknown };
+    orders.push({
+      order: o.id,
+      at: o.created_at ? new Date(o.created_at * 1000).toISOString() : null,
+      product: p,
+      rupees: PRICES[p] / 100,
+      added: res.added === true,
+      doc: !uid ? 'not_signed_in' : res.doc === 'unlocked' || res.doc === 'fixed' ? res.doc : 'missing',
+      ...(r.ok ? {} : { error: r.code === 'PGRST202' ? 'schema_not_updated' : r.message || `status_${r.status}` }),
+    });
+  }
+
+  const check = await checkAutoRecord(env);
+  console.log(JSON.stringify({ event: 'razorpay_sync', scanned, paid: paid.length, added: orders.filter((o) => o.added).length, auto: check }));
+  return json({ scanned, paid: paid.length, skipped, orders, auto: check });
+}
+
+/**
+ * Checks the path verify / restore / the webhook use to save a payment, without
+ * saving anything: it calls record_razorpay_payment with no document, which the
+ * table refuses (not-null, 23502) only after the key and the function both passed.
+ */
+async function checkAutoRecord(env: Env): Promise<AutoRecordCheck> {
+  const webhook = !!env.RAZORPAY_WEBHOOK_SECRET;
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return { ok: false, problem: 'service_key_missing', webhook };
+  const r = await supabaseCall(
+    env,
+    'record_razorpay_payment',
+    { p_user: null, p_doc: null, p_product: 'resume', p_amount: PRICE_PAISE, p_order: 'order_check' },
+    'service',
+  );
+  if (r.code === '23502' || r.ok) return { ok: true, webhook };
+  if (r.status === 401 || r.status === 403 || r.code === '42501' || /jwt|api key|apikey/i.test(r.message))
+    return { ok: false, problem: 'service_key_rejected', detail: r.message, webhook };
+  if (r.code === 'PGRST202' || r.status === 404) return { ok: false, problem: 'function_missing', detail: r.message, webhook };
+  return { ok: false, problem: 'error', detail: `${r.status} ${r.code} ${r.message}`.trim(), webhook };
 }
 
 /**

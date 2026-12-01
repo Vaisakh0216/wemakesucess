@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hmacHex, signUnlock, verifyRazorpaySignature, verifyUnlock } from '../server/crypto';
-import { handleConfig, handleOrder, handlePdf, handleRazorpayWebhook, handleRestore, handleUpiClaim, handleVerify } from '../server/handlers';
+import { handleConfig, handleOrder, handlePdf, handleRazorpaySync, handleRazorpayWebhook, handleRestore, handleUpiClaim, handleVerify } from '../server/handlers';
 import { refFor, upiLink } from '../src/shared/upi';
 
 // Cover letters are switched off on the site for now. These tests keep the
@@ -369,5 +369,74 @@ describe('Razorpay with sign-in and the payments table', () => {
 
   it('webhook: is off without its secret', async () => {
     expect((await handleRazorpayWebhook(req('{}'), { ...live, RAZORPAY_WEBHOOK_SECRET: undefined })).status).toBe(503);
+  });
+
+  describe('admin: sync from Razorpay', () => {
+    type Rpc = (fn: string, body: any, auth: string | null) => Response;
+    const setup = (orders: object[], rpc: Rpc) => {
+      const calls: { fn: string; body: any; auth: string | null }[] = [];
+      vi.spyOn(console, 'log').mockImplementation(() => {});
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init?: RequestInit) => {
+          const u = String(url);
+          const m = u.match(/\/rpc\/(\w+)$/);
+          if (m) {
+            const c = { fn: m[1], body: JSON.parse(String(init?.body)), auth: new Headers(init?.headers).get('authorization') };
+            calls.push(c);
+            return rpc(c.fn, c.body, c.auth);
+          }
+          if (u.includes('/orders?')) return Response.json({ items: orders });
+          return new Response('{}', { status: 404 });
+        }),
+      );
+      return calls;
+    };
+    const adminOk: Rpc = (fn, _b, auth) => {
+      if (fn === 'is_admin') return Response.json(auth === 'Bearer admin');
+      if (fn === 'admin_record_razorpay_payment') return Response.json({ added: true, doc: 'fixed' });
+      if (fn === 'record_razorpay_payment') return Response.json({ code: '23502', message: 'null value in column "doc_id"' }, { status: 400 });
+      return new Response('{}', { status: 404 });
+    };
+    const paidOrders = [
+      rzOrder({ id: 'order_PAID000001', created_at: 1764600000, notes: { rid: RID, uid: UID, product: 'pdf_unlock_one_resume' } }),
+      rzOrder({ id: 'order_OPEN000001', status: 'created', amount_paid: 0 }),
+      rzOrder({ id: 'order_LINK000001', notes: [] }),
+    ];
+
+    it('is only for super admins', async () => {
+      setup(paidOrders, adminOk);
+      expect((await handleRazorpaySync(req({}), live)).status).toBe(401);
+      expect((await handleRazorpaySync(req({}, { authorization: 'Bearer someone' }), live)).status).toBe(403);
+    });
+
+    it('adds paid orders from this site with the buyer, date and a signed unlock, and skips the rest', async () => {
+      const calls = setup(paidOrders, adminOk);
+      const r = await (await handleRazorpaySync(req({}, { authorization: 'Bearer admin' }), live)).json();
+      expect(r).toMatchObject({ scanned: 3, paid: 2, skipped: 1, auto: { ok: true, webhook: true } });
+      expect(r.orders).toEqual([
+        { order: 'order_PAID000001', at: '2025-12-01T14:40:00.000Z', product: 'resume', rupees: 299, added: true, doc: 'fixed' },
+      ]);
+      const rec = calls.find((c) => c.fn === 'admin_record_razorpay_payment')!;
+      expect(rec.auth).toBe('Bearer admin');
+      expect(rec.body).toMatchObject({ p_user: UID, p_doc: RID, p_product: 'resume', p_amount: 29900, p_order: 'order_PAID000001' });
+      expect(await verifyUnlock(rec.body.p_unlock.token, 'unlock-secret')).toMatchObject({ rid: RID, oid: 'order_PAID000001' });
+    });
+
+    it('says why payments are not saved on their own', async () => {
+      setup([], adminOk);
+      const noKey = await (await handleRazorpaySync(req({}, { authorization: 'Bearer admin' }), { ...live, SUPABASE_SERVICE_ROLE_KEY: undefined })).json();
+      expect(noKey.auto).toEqual({ ok: false, problem: 'service_key_missing', webhook: true });
+
+      setup([], (fn, b, a) => (fn === 'record_razorpay_payment' ? Response.json({ message: 'Invalid API key' }, { status: 401 }) : adminOk(fn, b, a)));
+      const bad = await (await handleRazorpaySync(req({}, { authorization: 'Bearer admin' }), live)).json();
+      expect(bad.auto).toMatchObject({ ok: false, problem: 'service_key_rejected' });
+
+      setup([], (fn, b, a) =>
+        fn === 'record_razorpay_payment' ? Response.json({ code: 'PGRST202', message: 'Could not find the function' }, { status: 404 }) : adminOk(fn, b, a),
+      );
+      const missing = await (await handleRazorpaySync(req({}, { authorization: 'Bearer admin' }), live)).json();
+      expect(missing.auto).toMatchObject({ ok: false, problem: 'function_missing' });
+    });
   });
 });

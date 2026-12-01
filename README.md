@@ -116,6 +116,8 @@ Without these settings the app works as before: documents live in the browser an
 
 Payments: every UPI claim made while signed in is saved as **To check**. Match the 12-digit reference against your bank statement and mark it Verified or Rejected; a reference used more than once is flagged. Claims made before this table existed are only in Vercel → Logs (search `upi_claim`). Razorpay payments arrive as **Verified** on their own, once `SUPABASE_SERVICE_ROLE_KEY` (secret) is set in Vercel.
 
+**Sync from Razorpay** (Payments tab) re-reads every paid order from Razorpay, adds any that are missing here, puts the purchase on the buyer's document if it never reached their account, and tells you whether automatic recording works and what to fix if not (missing or wrong service-role key, schema not re-run, webhook secret not set). Use it after fixing a setting, or any time the numbers here and in Razorpay differ. It needs `supabase/schema.sql` re-run once for `admin_record_razorpay_payment`.
+
 Counts cover signed-in accounts only; documents made without signing in stay in that browser.
 
 How sync works (`src/cloud.ts`):

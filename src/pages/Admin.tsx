@@ -1,6 +1,6 @@
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useEffect, useState } from 'react';
-import { adminApi, day, NotAdminError, num, rupees, toCsv, when, type AdminDocument, type AdminPayment, type AdminUser, type Overview, type PaymentStatus } from '../admin/api';
+import { adminApi, day, syncRazorpay, type SyncResult, NotAdminError, num, rupees, toCsv, when, type AdminDocument, type AdminPayment, type AdminUser, type Overview, type PaymentStatus } from '../admin/api';
 import { BarChart } from '../admin/BarChart';
 import { FunnelTab } from '../admin/Funnel';
 import { ErrorBox, Stat, useLoad } from '../admin/ui';
@@ -256,6 +256,60 @@ function OverviewBody({ o, onOpen }: { o: Overview; onOpen: (t: Tab) => void }) 
 
 const STATUS_LABEL: Record<PaymentStatus, string> = { pending: 'To check', verified: 'Verified', rejected: 'Rejected' };
 
+const AUTO_PROBLEM: Record<string, string> = {
+  service_key_missing:
+    'SUPABASE_SERVICE_ROLE_KEY is not set in Vercel, so the server cannot save Razorpay payments here. Add it (Supabase → Project Settings → API keys → service_role / secret key), then redeploy.',
+  service_key_rejected:
+    'Supabase rejected SUPABASE_SERVICE_ROLE_KEY. It may be the anon key, from another project, or revoked. Copy the service_role (secret) key again into Vercel, then redeploy.',
+  function_missing: 'The payments functions are missing in Supabase. Run supabase/schema.sql again in Supabase → SQL Editor.',
+  error: 'Saving Razorpay payments failed.',
+};
+const DOC_LABEL: Record<SyncResult['orders'][number]['doc'], string> = {
+  unlocked: 'Buyer has it unlocked',
+  fixed: 'Unlocked for the buyer now',
+  missing: 'Document not in their account',
+  not_signed_in: 'No account on the order',
+};
+
+function SyncReport({ r, onClose }: { r: SyncResult; onClose: () => void }) {
+  const added = r.orders.filter((o) => o.added).length;
+  const failed = r.orders.filter((o) => o.error);
+  return (
+    <div className="adm-sync" role="status">
+      <div className="adm-sync-head">
+        <b>
+          {r.paid} paid Razorpay order{r.paid === 1 ? '' : 's'} found
+          {added ? `, ${added} added here` : ', all already here'}
+          {failed.length ? `, ${failed.length} could not be saved` : ''}.
+        </b>
+        <button type="button" className="btn small" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      {r.auto.ok ? (
+        <p>Automatic recording works: new Razorpay payments will appear here on their own.{r.auto.webhook ? '' : ' Tip: also add the Razorpay webhook (see README) so payments from closed tabs are saved too.'}</p>
+      ) : (
+        <p className="adm-sync-warn">
+          New payments will not appear on their own yet. {AUTO_PROBLEM[r.auto.problem ?? 'error'] ?? AUTO_PROBLEM.error}
+          {r.auto.detail ? ` (${r.auto.detail})` : ''}
+          {r.auto.webhook ? '' : ' The Razorpay webhook secret (RAZORPAY_WEBHOOK_SECRET) is not set either.'} Until then, press Sync from Razorpay to catch up.
+        </p>
+      )}
+      {r.orders.length > 0 && (
+        <ul>
+          {r.orders.map((o) => (
+            <li key={o.order}>
+              {when(o.at)} · ₹{o.rupees} {o.product === 'cover' ? 'cover letter' : 'resume'} · <code>{o.order}</code> ·{' '}
+              {o.error ? `not saved: ${o.error === 'schema_not_updated' ? 'run supabase/schema.sql again' : o.error}` : `${o.added ? 'added' : 'already here'}, ${DOC_LABEL[o.doc].toLowerCase()}`}
+            </li>
+          ))}
+        </ul>
+      )}
+      {r.skipped > 0 && <p className="adm-muted">{r.skipped} paid order{r.skipped === 1 ? ' was' : 's were'} not from this site (no document attached) and were skipped.</p>}
+    </div>
+  );
+}
+
 function PaymentsTab({ onError }: { onError: (e: Error | null) => void }) {
   const [status, setStatus] = useState<PaymentStatus | ''>('');
   const [page, setPage] = useState(0);
@@ -276,6 +330,21 @@ function PaymentsTab({ onError }: { onError: (e: Error | null) => void }) {
       setActionErr(e instanceof Error ? e.message : 'Could not update the payment.');
     } finally {
       setBusy(null);
+    }
+  };
+
+  const [syncing, setSyncing] = useState(false);
+  const [synced, setSynced] = useState<SyncResult | null>(null);
+  const sync = async () => {
+    setSyncing(true);
+    setActionErr(null);
+    try {
+      setSynced(await syncRazorpay());
+      reload();
+    } catch (e) {
+      setActionErr(e instanceof Error ? e.message : 'Could not sync from Razorpay.');
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -322,6 +391,9 @@ function PaymentsTab({ onError }: { onError: (e: Error | null) => void }) {
           ))}
         </div>
         <span className="spacer" />
+        <button type="button" className="btn small" onClick={sync} disabled={syncing}>
+          {syncing ? 'Syncing…' : 'Sync from Razorpay'}
+        </button>
         <button type="button" className="btn small" onClick={exportCsv} disabled={!rows.length}>
           Export CSV
         </button>
@@ -333,6 +405,7 @@ function PaymentsTab({ onError }: { onError: (e: Error | null) => void }) {
         Razorpay payments are checked by the server and arrive here as Verified on their own. Older UPI QR claims went to your personal UPI ID, so
         match each 12-digit reference against your bank or UPI app statement, then mark it Verified or Rejected. Rejected is for your records.
       </p>
+      {synced && <SyncReport r={synced} onClose={() => setSynced(null)} />}
       <ErrorBox error={error} retry={reload} onError={onError} />
       {actionErr && (
         <div className="adm-error" role="alert">

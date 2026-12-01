@@ -129,3 +129,10 @@
   .adm-table .actions .btn+.btn{margin-left:0}
 }
 @media (max-width:360px){.adm-stats{grid-template-columns:1fr}}
+.adm-sync{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--good);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13.5px}
+.adm-sync:has(.adm-sync-warn){border-left-color:var(--warn)}
+.adm-sync-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.adm-sync p{margin:8px 0 0}
+.adm-sync-warn{color:var(--warn);font-weight:600}
+.adm-sync ul{margin:8px 0 0;padding-left:18px;overflow-wrap:anywhere}
+.adm-sync li{margin:2px 0}
