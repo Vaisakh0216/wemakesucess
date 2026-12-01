@@ -1,3 +1,4 @@
+import { track } from '../analytics';
 import { useEffect, useState } from 'react';
 import { accessToken, useAuth } from '../cloud';
 import { fetchConfig } from '../payments';
@@ -64,10 +65,12 @@ export function AiAssist({ kind, label, context, onPick, pickLabel = 'Add', onUs
       const data = (await res.json().catch(() => ({}))) as { suggestions?: string[]; remaining?: number; error?: string };
       if (!res.ok || !data.suggestions) throw new Error(MESSAGES[data.error ?? ''] ?? 'AI help is unavailable right now. Please try again.');
       setItems(data.suggestions);
+      track('ai_used', { kind });
       setUsed(new Set());
       setLeft(data.remaining ?? null);
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'AI help is unavailable right now.');
+      track('ai_used', { kind, failed: true });
     } finally {
       setBusy(false);
     }

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useSyncExternalStore } from 'react';
+import { track } from './analytics';
 import { clearLocalDocs, deletedIds, forgetDeleted, listDocs, mergeDocs, subscribeDocs, type Doc } from './docs';
 import { clearUnlocks, fetchConfig, loadUnlock, saveUnlock, UNLOCK_EVENT, type Unlock } from './payments';
 import { navigate } from './router';
@@ -127,6 +128,11 @@ export async function initAuth() {
       ...(u ? { error: null } : {}),
       ...(u && u.id !== prev ? { ready: false } : {}),
     });
+    if (u && u.id !== prev) {
+      // "new" marks an account made in the last few minutes: a first sign-in.
+      const made = Date.parse(u.created_at ?? '');
+      track('signed_in', { new: Date.now() - made < 10 * 60_000, via: String(u.app_metadata?.provider ?? '') });
+    }
     // Supabase calls back inside its own lock; sync after it returns.
     if (u && u.id !== prev)
       setTimeout(() => {
@@ -161,6 +167,7 @@ export async function initAuth() {
 export async function signInWithEmail(email: string) {
   const sb = await getClient();
   if (!sb) throw new Error('Sign-in is not available yet.');
+  track('signin_start', { via: 'email' });
   const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
   if (error) throw new Error(error.message);
 }
@@ -168,6 +175,7 @@ export async function signInWithEmail(email: string) {
 export async function signInWithGoogle() {
   const sb = await getClient();
   if (!sb) throw new Error('Sign-in is not available yet.');
+  track('signin_start', { via: 'google' });
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectTo() } });
   if (error) throw new Error(error.message);
 }

@@ -33,6 +33,8 @@ export interface Env {
   UPI_ID?: string;
   /** Payee name shown in the customer's UPI app. */
   UPI_NAME?: string;
+  /** Microsoft Clarity project id (heatmaps and session recordings). Unset means Clarity is off. */
+  CLARITY_PROJECT_ID?: string;
 }
 
 /** Personal UPI used until Razorpay keys are added. */

@@ -197,7 +197,7 @@ export function Documents() {
           </div>
           <div className="mb wide-modal">
             <div className="start-row">
-              <button className="btn" type="button" onClick={() => navigate(`/edit/${createDoc({ data: blankResume() }).id}`)}>
+              <button className="btn" type="button" onClick={() => navigate(`/edit/${createDoc({ data: blankResume(), via: 'blank' }).id}`)}>
                 Start with a blank resume
               </button>
               <ImportButton />

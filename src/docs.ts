@@ -1,3 +1,4 @@
+import { track } from './analytics';
 import { coverFromResume, normalizeCover, type CoverLetter } from './shared/cover';
 import { cloneResume, normalizeResume, SAMPLE, type Resume, type TemplateId } from './shared/resume';
 
@@ -92,7 +93,8 @@ export const getCover = (id: string) => {
   return d?.kind === 'cover' ? d : null;
 };
 
-export function createDoc(opts: { template?: TemplateId; blank?: boolean; data?: Resume; title?: string } = {}): ResumeDoc {
+/** `via` says how it was started, for the drop-off analytics. */
+export function createDoc(opts: { template?: TemplateId; blank?: boolean; data?: Resume; title?: string; via?: string } = {}): ResumeDoc {
   const now = new Date().toISOString();
   const base = opts.data ? cloneResume(opts.data) : opts.blank ? blankResume() : cloneResume(SAMPLE);
   if (opts.template) base.template = opts.template;
@@ -106,6 +108,7 @@ export function createDoc(opts: { template?: TemplateId; blank?: boolean; data?:
     data: base,
   };
   persist([doc, ...listDocs()]);
+  track('doc_created', { kind: 'resume', tpl: base.template, via: opts.via ?? (opts.blank ? 'blank' : opts.data ? 'copy' : 'sample') }, doc.id);
   return doc;
 }
 
@@ -129,6 +132,7 @@ export function createCover(opts: { from?: ResumeDoc | null; data?: CoverLetter;
     data,
   };
   persist([doc, ...listDocs()]);
+  track('doc_created', { kind: 'cover' }, doc.id);
   return doc;
 }
 
@@ -144,7 +148,7 @@ export function duplicateDoc(id: string): Doc | null {
   const d = getDoc(id);
   if (!d) return null;
   const title = `${d.title} (copy)`;
-  return d.kind === 'cover' ? createCover({ data: d.data, title }) : createDoc({ data: d.data, title });
+  return d.kind === 'cover' ? createCover({ data: d.data, title }) : createDoc({ data: d.data, title, via: 'duplicate' });
 }
 
 export function deleteDoc(id: string) {

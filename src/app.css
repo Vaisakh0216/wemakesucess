@@ -129,6 +129,15 @@ button,input,textarea,select{font:inherit;color:inherit}
 #root{min-height:100%}
 .err{margin:0;color:var(--bad);font-size:13px}
 .restore{display:flex;gap:8px;align-items:flex-end}
+/* "What stopped you?" after closing the checkout without paying */
+.why-list{display:grid;gap:8px}
+.why{text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;cursor:pointer}
+.why:hover{border-color:var(--accent)}
+.why.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.why-more{display:flex;flex-direction:column;gap:6px}
+.why-more label{font-size:13px;font-weight:600}
+.why-more textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:var(--panel);color:var(--fg);resize:vertical}
+.why-more .btn{align-self:flex-start}
 .restore .field{flex:1}
 /* The app itself never prints; downloads go through the PDF flow. */
 @media print{#root{display:none}}

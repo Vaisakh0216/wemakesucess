@@ -45,6 +45,7 @@ export function handleConfig(env: Env, serverPdf: boolean): Response {
     upi: upiSettings(env),
     ai: aiConfigured(env),
     auth: env.SUPABASE_URL && env.SUPABASE_ANON_KEY ? { url: env.SUPABASE_URL, anonKey: env.SUPABASE_ANON_KEY } : null,
+    clarity: /^[a-z0-9]{6,20}$/i.test(env.CLARITY_PROJECT_ID?.trim() ?? '') ? env.CLARITY_PROJECT_ID!.trim() : null,
   });
 }
 

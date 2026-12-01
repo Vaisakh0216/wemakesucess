@@ -110,7 +110,58 @@ export interface AdminDocument {
   total: number;
 }
 
+export interface Split {
+  key: string;
+  people: number;
+  editor: number;
+  download: number;
+  paid: number;
+}
+
+export interface Funnel {
+  generated_at: string;
+  days: number;
+  events: number;
+  /** People who got at least as far as each step, 0 (visited) to 9 (paid). */
+  steps: number[];
+  last_action: { name: string; people: number }[];
+  reasons: { reason: string; people: number }[];
+  comments: { at: string; reason: string; text: string }[];
+  checkout: Record<string, { events: number; people: number }>;
+  failures: { reason: string; count: number }[];
+  editor_steps: { step: string; people: number }[];
+  copied_unpaid: number;
+  devices: Split[];
+  sources: Split[];
+  daily: { day: string; steps: number[] }[];
+}
+
+export interface JourneyEvent {
+  name: string;
+  at: string;
+  path: string | null;
+  props: Record<string, unknown>;
+}
+
+export interface Journey {
+  anon_id: string;
+  email: string | null;
+  device: string | null;
+  source: string;
+  first_at: string;
+  last_at: string;
+  furthest: number;
+  count: number;
+  total: number;
+  events: JourneyEvent[];
+}
+
+export type JourneyFilter = 'checkout' | 'editor' | 'paid' | '';
+
 export const adminApi = {
+  funnel: (days: number) => rpc<Funnel>('admin_funnel', { p_days: days }),
+  journeys: (days: number, filter: JourneyFilter, offset: number, limit = 30) =>
+    rpc<Journey[]>('admin_journeys', { p_days: days, p_filter: filter, p_limit: limit, p_offset: offset }),
   overview: (days: number) => rpc<Overview>('admin_overview', { p_days: days }),
   users: (search: string, offset: number, limit = 50) => rpc<AdminUser[]>('admin_users', { p_search: search, p_limit: limit, p_offset: offset }),
   payments: (status: PaymentStatus | '', offset: number, limit = 100) =>
