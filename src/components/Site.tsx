@@ -1,8 +1,11 @@
+import { useAuth } from '../cloud';
 import { SHOW_LEGAL } from '../config';
 import { Link } from '../router';
 import { AccountButton } from './Account';
 
 export function SiteHeader() {
+  const auth = useAuth();
+  const out = auth.status === 'out';
   return (
     <header className="site-top">
       <Link href="/" className="brand" aria-label="wemakesucess home">
@@ -17,11 +20,25 @@ export function SiteHeader() {
         <a href="/#pricing">Pricing</a>
         <a href="/#faq">FAQ</a>
       </nav>
-      <span className="spacer" />
-      <AccountButton />
-      <Link href="/app" className="btn primary">
-        My Documents
-      </Link>
+      <div className="site-actions">
+      {out ? (
+        <>
+          <Link href="/login" className="site-login">
+            Log in
+          </Link>
+          <Link href="/new" className="btn outline">
+            Get started
+          </Link>
+        </>
+      ) : (
+        <>
+          <AccountButton />
+          <Link href="/app" className="btn outline">
+            My Documents
+          </Link>
+        </>
+      )}
+      </div>
     </header>
   );
 }
@@ -36,7 +53,7 @@ export function SiteFooter() {
           </span>
           <span className="brand-name">wemakesucess</span>
         </Link>
-        <p>ATS-friendly resumes, built free. Download for ₹299, once.</p>
+        <p>ATS-friendly resumes that hiring software can read. ₹299 per resume, once.</p>
       </div>
       <div className="foot-cols">
         <div>

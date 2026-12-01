@@ -5,7 +5,7 @@ import { Modal } from '../components/Modal';
 import { ResumeThumb } from '../components/ResumeThumb';
 import { ImportButton } from '../components/ImportButton';
 import { TemplateGallery } from '../components/TemplateGallery';
-import { SHOW_COVER_LETTERS } from '../config';
+import { priceLabel, SHOW_COVER_LETTERS } from '../config';
 import { blankResume, createCover, createDoc, deleteDoc, duplicateDoc, listDocs, saveDoc, subscribeDocs, type Doc, type ResumeDoc } from '../docs';
 import { loadUnlock } from '../payments';
 import { Link, navigate } from '../router';
@@ -26,6 +26,7 @@ export function Documents() {
   );
   const [coverFrom, setCoverFrom] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<Doc | null>(null);
+  const first = auth.status === 'in' && auth.user?.name && !auth.user.name.includes('@') ? auth.user.name.trim().split(/\s+/)[0] : '';
 
   useEffect(() => {
     document.title = 'My Documents · wemakesucess';
@@ -41,87 +42,145 @@ export function Documents() {
 
   return (
     <div className="dash">
-      <header className="dash-top">
+      <aside className="dash-side">
         <Link href="/" className="brand" aria-label="wemakesucess home">
           <span className="mark" aria-hidden="true">
             w
           </span>
           <span className="brand-name">wemakesucess</span>
         </Link>
-        <h1>My Documents</h1>
-        <span className="spacer" />
-        <button className="btn primary" type="button" onClick={() => (kind === 'cover' ? setCoverFrom(true) : setAdding(true))}>
-          {kind === 'cover' ? '+ New cover letter' : '+ New resume'}
-        </button>
-        <AccountButton />
-      </header>
-      <SaveToAccountBanner />
+        <nav className="side-nav" aria-label="Dashboard">
+          <button type="button" className={kind === 'resume' ? 'on' : ''} onClick={() => setKind('resume')}>
+            <span aria-hidden="true">▦</span> My resumes
+          </button>
+          {SHOW_COVER_LETTERS && (
+            <button type="button" className={kind === 'cover' ? 'on' : ''} onClick={() => setKind('cover')}>
+              <span aria-hidden="true">✉</span> Cover letters
+            </button>
+          )}
+          <Link href="/templates">
+            <span aria-hidden="true">❏</span> Templates
+          </Link>
+          <a href="/#faq">
+            <span aria-hidden="true">?</span> Help &amp; FAQ
+          </a>
+        </nav>
+        <div className="side-card">
+          <b>{priceLabel} per resume</b>
+          <span>Pay once when you download. Re-download that resume any time, even after edits.</span>
+        </div>
+      </aside>
 
-      <div className="dash-bar">
-        {SHOW_COVER_LETTERS && (
-          <div className="seg" role="group" aria-label="Document type">
+      <div className="dash-main">
+        <header className="dash-head">
+          <div className="hello">
+            <h1>
+              <span aria-hidden="true">👋</span> {first ? `Welcome, ${first}!` : 'Welcome!'}
+            </h1>
+            <p>What do you want to create today?</p>
+          </div>
+          <span className="spacer" />
+          <button className="btn primary" type="button" onClick={() => (kind === 'cover' ? setCoverFrom(true) : setAdding(true))}>
+            {kind === 'cover' ? '+ New cover letter' : '+ Create new'}
+          </button>
+          <AccountButton />
+        </header>
+        <SaveToAccountBanner />
+
+        <div className="dash-bar">
+          <div className="tabs" role="group" aria-label="Document type">
             <button type="button" aria-pressed={kind === 'resume'} onClick={() => setKind('resume')}>
               Resumes <span className="count">{docs.filter((d) => d.kind === 'resume').length}</span>
             </button>
-            <button type="button" aria-pressed={kind === 'cover'} onClick={() => setKind('cover')}>
-              Cover letters <span className="count">{docs.filter((d) => d.kind === 'cover').length}</span>
-            </button>
+            {SHOW_COVER_LETTERS && (
+              <button type="button" aria-pressed={kind === 'cover'} onClick={() => setKind('cover')}>
+                Cover letters <span className="count">{docs.filter((d) => d.kind === 'cover').length}</span>
+              </button>
+            )}
           </div>
-        )}
-        <span className="spacer" />
-        <label className="sel">
-          Tag
-          <select value={tag} onChange={(e) => setTag(e.target.value)}>
-            {tags.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
-        <label className="sel">
-          Sort
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-            <option value="edited">Last edited</option>
-            <option value="created">Date created</option>
-            <option value="name">Name</option>
-          </select>
-        </label>
-      </div>
+          <span className="spacer" />
+          <label className="sel">
+            Tag
+            <select value={tag} onChange={(e) => setTag(e.target.value)}>
+              {tags.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          </label>
+          <label className="sel">
+            Sort
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+              <option value="edited">Last edited</option>
+              <option value="created">Date created</option>
+              <option value="name">Name</option>
+            </select>
+          </label>
+        </div>
 
-      <main className="docs">
-        {kind === 'cover' ? (
-          <button type="button" className="doc-card new" onClick={() => setCoverFrom(true)}>
-            <span className="plus">+</span>
-            <b>New cover letter</b>
-            <span>Matches your resume’s design and details</span>
-          </button>
-        ) : (
-          <button type="button" className="doc-card new" onClick={() => setAdding(true)}>
-            <span className="plus">+</span>
-            <b>New resume</b>
-            <span>Start from a template or a blank page</span>
-          </button>
+        <main className="docs">
+          {kind === 'cover' ? (
+            <button type="button" className="doc-card new" onClick={() => setCoverFrom(true)}>
+              <span className="plus">+</span>
+              <b>New cover letter</b>
+              <span>Matches your resume’s design and details</span>
+            </button>
+          ) : (
+            <button type="button" className="doc-card new" onClick={() => setAdding(true)}>
+              <span className="plus">+</span>
+              <b>New resume</b>
+              <span>Start from a template or a blank page</span>
+            </button>
+          )}
+          {shown.map((d) => (
+            <DocCard key={d.id} doc={d} onDelete={() => setConfirmDelete(d)} />
+          ))}
+          {!shown.length && kind === 'cover' && (
+            <p className="empty">Write a cover letter that matches your resume. Start one and AI can draft it from the job description.</p>
+          )}
+          {!docs.length && kind === 'resume' && (
+            <p className="empty">
+              {auth.status === 'in' && !auth.ready
+                ? 'Loading your documents…'
+                : auth.status === 'in'
+                  ? 'Your resumes are saved here and in your account. Create your first one to get started.'
+                  : 'Your resumes are saved here, in this browser. Create your first one to get started.'}
+            </p>
+          )}
+        </main>
+
+        {kind === 'resume' && (
+          <section className="dash-extras" aria-label="More ways to start">
+            <div className="extra">
+              <span className="extra-icon" aria-hidden="true">
+                ⇪
+              </span>
+              <div>
+                <h2>Already have a resume?</h2>
+                <p>Import a PDF or Word file. We pull your details into the editor so you can restyle it in minutes.</p>
+              </div>
+              <ImportButton />
+            </div>
+            <div className="extra">
+              <span className="extra-icon" aria-hidden="true">
+                ✓
+              </span>
+              <div>
+                <h2>Every template passes the ATS check</h2>
+                <p>Single column, standard headings and real text, so hiring software reads it top to bottom.</p>
+              </div>
+              <Link href="/templates" className="btn">
+                Browse templates
+              </Link>
+            </div>
+          </section>
         )}
-        {shown.map((d) => (
-          <DocCard key={d.id} doc={d} onDelete={() => setConfirmDelete(d)} />
-        ))}
-        {!shown.length && kind === 'cover' && (
-          <p className="empty">Write a cover letter that matches your resume. Start one and AI can draft it from the job description.</p>
-        )}
-        {!docs.length && kind === 'resume' && (
-          <p className="empty">
-            {auth.status === 'in' && !auth.ready
-              ? 'Loading your documents…'
-              : auth.status === 'in'
-                ? 'Your resumes are saved here and in your account. Create your first one to get started.'
-                : 'Your resumes are saved here, in this browser. Create your first one to get started.'}
-          </p>
-        )}
-      </main>
-      <p className="dash-note">
-        {auth.status === 'in'
-          ? 'Documents and purchases are saved to your account. Sign in on any device to open them.'
-          : 'Documents are saved in this browser. Clearing site data removes them; paid PDFs can be restored with your order id.'}
-      </p>
+
+        <p className="dash-note">
+          {auth.status === 'in'
+            ? 'Documents and purchases are saved to your account. Sign in on any device to open them.'
+            : 'Documents are saved in this browser. Clearing site data removes them; paid PDFs can be restored with your order id.'}
+        </p>
+      </div>
 
       {adding && (
         <Modal onClose={() => setAdding(false)} labelledBy="newdoc">

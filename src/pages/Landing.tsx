@@ -3,8 +3,9 @@ import { SiteFooter, SiteHeader } from '../components/Site';
 import { ResumeThumb } from '../components/ResumeThumb';
 import { TemplateGallery } from '../components/TemplateGallery';
 import { coverPriceLabel, priceLabel, SHOW_COVER_LETTERS } from '../config';
+import { useAuth } from '../cloud';
 import { Link, navigate } from '../router';
-import { SAMPLE } from '../shared/resume';
+import { SAMPLE, TEMPLATES } from '../shared/resume';
 import { useReveal } from '../useReveal';
 import '../landing.css';
 
@@ -14,8 +15,8 @@ const FAQ: [string, string][] = [
     'Most companies run applications through an applicant tracking system (ATS) that reads your resume as text. Every wemakesucess template is a single column with standard section headings and real, selectable text, so the system reads it in the right order. No tables, text boxes or images that scramble the result.',
   ],
   [
-    'Is it really free?',
-    `Building, editing and previewing are free: sign in with Google or email, no card needed. You pay ${priceLabel} once only when you want the PDF of a resume. After that, download it as many times as you like, including after edits and template changes.`,
+    'When do I pay?',
+    `Only when you want the PDF. Sign in with Google, build and preview your resume, then pay ${priceLabel} once to download it. After that, download it as many times as you like, including after edits and template changes.`,
   ],
   [
     'Is this a subscription?',
@@ -41,43 +42,47 @@ const d = (n: number, step = 0.09): CSSProperties => ({ '--d': `${n * step}s` })
 export function Landing() {
   const start = () => navigate('/new');
   const root = useRef<HTMLDivElement>(null);
+  const auth = useAuth();
+  const signedIn = auth.status === 'in' || auth.status === 'off';
   useReveal(root);
   return (
     <div className="site landing" ref={root}>
       <SiteHeader />
 
       <section className="hero">
+        <svg className="hero-swoosh" viewBox="0 0 1200 760" aria-hidden="true" preserveAspectRatio="none">
+          <path d="M-40 120C140 40 260 210 200 360S60 640 260 700s420-120 560-40 260 150 420 40" />
+          <path d="M1240 60c-120 70-260 10-300 120s90 220 20 330-230 110-260 220" />
+        </svg>
         <div className="hero-copy">
           <h1>
-            Get past the resume bots. <em>Get to the interview.</em>
+            Get past the resume bots.
+            <br />
+            <em>Get to the interview.</em>
           </h1>
           <p className="lead">
-            Build an ATS-friendly resume with guided steps, a live preview and a 10-point ATS check. Free to build. One
-            payment of {priceLabel} to download the PDF.
+            Build an ATS-friendly resume with guided steps, a live preview and a 10-point ATS check. Pay {priceLabel}{' '}
+            once, only when you download the PDF.
           </p>
           <div className="cta-row">
             <button className="btn primary big" type="button" onClick={start}>
-              Create my resume <span className="arrow">→</span>
+              + Create my resume
             </button>
-            <Link href="/templates" className="btn big">
-              Browse templates
-            </Link>
+            {signedIn ? (
+              <Link href="/app" className="btn soft big">
+                My Documents
+              </Link>
+            ) : (
+              <Link href="/login" className="btn soft big">
+                Log in
+              </Link>
+            )}
           </div>
-          <p className="muted small">Sign in free with Google or email. No card until you download.</p>
-          <ul className="facts">
-            <li>
-              <b>4</b> ATS-safe templates
-            </li>
-            <li>
-              <b>{priceLabel}</b> one-time, per resume
-            </li>
-            <li>
-              <b>0</b> subscriptions
-            </li>
-          </ul>
+          <p className="muted small">Sign in with Google. No subscription, nothing renews.</p>
         </div>
+
         <div className="hero-art" aria-hidden="true">
-          <ResumeThumb resume={SAMPLE} max={380} />
+          <DashboardMockup />
           <div className="float-card score-card">
             <span className="big-num">100</span>
             <span>
@@ -92,6 +97,21 @@ export function Landing() {
             <span>✓ Single column</span>
           </div>
         </div>
+
+        <ul className="facts">
+          <li data-reveal style={d(1)}>
+            <b>4</b> ATS-safe templates
+          </li>
+          <li data-reveal style={d(2)}>
+            <b>{priceLabel}</b> one-time, per resume
+          </li>
+          <li data-reveal style={d(3)}>
+            <b>10</b> point ATS check
+          </li>
+          <li data-reveal style={d(4)}>
+            <b>0</b> subscriptions
+          </li>
+        </ul>
       </section>
 
       <section className="band" id="templates">
@@ -200,6 +220,9 @@ Senior Software Engineer, Kiranakart
       </section>
 
       <section className="band cta-band">
+        <p className="eyebrow" data-reveal>
+          Ready when you are
+        </p>
         <h2 data-reveal>Your next interview starts with a resume that gets read.</h2>
         <div data-reveal style={d(1)}>
           <button className="btn primary big" type="button" onClick={start}>
@@ -223,6 +246,64 @@ export function TemplatesPage() {
         <TemplateGallery />
       </section>
       <SiteFooter />
+    </div>
+  );
+}
+
+/** A static, non-interactive picture of My Documents for the hero, drawn with real resume renders. */
+function DashboardMockup() {
+  const docs = TEMPLATES.map((t, n) => ({
+    t,
+    title: n === 0 ? 'Ananya’s resume' : n === 1 ? 'Product roles' : n === 2 ? 'One-page version' : 'Senior roles',
+    edited: ['today', 'yesterday', '3 days ago', 'last week'][n],
+    data: { ...SAMPLE, template: t.id, font: t.font },
+  }));
+  return (
+    <div className="browser">
+      <div className="browser-bar">
+        <span className="dots">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="url">wemakesucess.com/app</span>
+      </div>
+      <div className="mock">
+        <aside className="mock-side">
+          <span className="brand">
+            <span className="mark">w</span>
+            <span className="brand-name">wemakesucess</span>
+          </span>
+          <span className="mock-nav on">▦ My resumes</span>
+          <span className="mock-nav">❏ Templates</span>
+          <span className="mock-nav">✓ ATS check</span>
+        </aside>
+        <div className="mock-main">
+          <div className="mock-head">
+            <div>
+              <b>👋 Welcome, Ananya!</b>
+              <span>What do you want to create today?</span>
+            </div>
+            <span className="mock-btn">+ Create new</span>
+          </div>
+          <div className="mock-tabs">
+            <span className="on">Resumes</span>
+          </div>
+          <div className="mock-grid">
+            {docs.map((x) => (
+              <div className="mock-card" key={x.t.id}>
+                <div className="mock-thumb">
+                  <ResumeThumb resume={x.data} max={150} />
+                </div>
+                <b>{x.title}</b>
+                <span>
+                  {x.t.name} · Edited {x.edited}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
