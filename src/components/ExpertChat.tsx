@@ -26,6 +26,32 @@ function save(key: string, value: string) {
   }
 }
 
+let audio: AudioContext | null = null;
+
+/** Short two-note chime for a new bot message, made in the browser (no sound file to download). */
+export function chime() {
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') void audio.resume(); // browsers stay silent until the visitor has tapped the page
+    const now = audio.currentTime;
+    [880, 1320].forEach((freq, i) => {
+      const osc = audio!.createOscillator();
+      const gain = audio!.createGain();
+      const t = now + i * 0.09;
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.12, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      osc.connect(gain).connect(audio!.destination);
+      osc.start(t);
+      osc.stop(t + 0.25);
+    });
+  } catch {
+    /* no Web Audio: stay silent */
+  }
+}
+
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
@@ -65,8 +91,8 @@ export function ExpertChat() {
       setOpen(true);
     };
     addEventListener('wms-expert-chat', show);
-    // Say hello once per visitor, a few seconds after they arrive.
-    const t = load(SEEN_KEY) ? 0 : window.setTimeout(() => setTeaser(true), 4000);
+    // Say hello once per visitor, just after they arrive.
+    const t = load(SEEN_KEY) ? 0 : window.setTimeout(() => setTeaser(true), 1200);
     return () => {
       removeEventListener('wms-expert-chat', show);
       clearTimeout(t);
@@ -84,6 +110,15 @@ export function ExpertChat() {
   }, [open, msgs, step]);
 
   const say = (...m: Msg[]) => setMsgs((prev) => [...prev, ...m]);
+
+  // Chime when the bot speaks: the hello bubble, opening the chat, and each reply.
+  const lastFrom = msgs[msgs.length - 1]?.from;
+  useEffect(() => {
+    if (teaser) chime();
+  }, [teaser]);
+  useEffect(() => {
+    if (open && lastFrom === 'bot') chime();
+  }, [open, msgs.length, lastFrom]);
 
   const submitName = (e: FormEvent) => {
     e.preventDefault();
