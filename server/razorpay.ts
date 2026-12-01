@@ -10,6 +10,8 @@ export interface RazorpayOrder {
   status: 'created' | 'attempted' | 'paid';
   receipt: string | null;
   notes: Record<string, string> | [];
+  /** Unix seconds. */
+  created_at?: number;
 }
 
 function auth(env: Env) {
@@ -31,6 +33,14 @@ export async function fetchOrder(env: Env, orderId: string): Promise<RazorpayOrd
   if (res.status === 400 || res.status === 404) return null;
   if (!res.ok) throw new Error(`Razorpay fetch order failed: ${res.status}`);
   return (await res.json()) as RazorpayOrder;
+}
+
+/** One page of the account's orders, newest first (Razorpay allows up to 100 per page). */
+export async function listOrders(env: Env, skip: number, count = 100): Promise<RazorpayOrder[]> {
+  const res = await fetch(`${API}/orders?count=${count}&skip=${skip}`, { headers: { authorization: auth(env) } });
+  if (!res.ok) throw new Error(`Razorpay list orders failed: ${res.status}`);
+  const body = (await res.json()) as { items?: RazorpayOrder[] };
+  return Array.isArray(body.items) ? body.items : [];
 }
 
 export const orderRid = (o: RazorpayOrder) => (Array.isArray(o.notes) ? undefined : o.notes?.rid);

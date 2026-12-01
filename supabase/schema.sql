@@ -338,6 +338,40 @@ end $$;
 revoke execute on function public.admin_set_payment_status(bigint, text) from public, anon;
 grant execute on function public.admin_set_payment_status(bigint, text) to authenticated;
 
+-- Admin "Sync from Razorpay" (/api/razorpay-sync): the server re-reads each paid
+-- order from Razorpay and calls this with the admin's own sign-in. Adds the payment
+-- if it is missing, and puts the server-signed purchase on the buyer's document if
+-- it has none, so the buyer can download. Returns {added, doc}: doc is 'unlocked'
+-- (already had it), 'fixed' (just added) or 'missing' (not in their account).
+create or replace function public.admin_record_razorpay_payment(
+  p_user uuid, p_doc uuid, p_product text, p_amount integer, p_order text, p_at timestamptz default null, p_unlock jsonb default null
+) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  n integer;
+  doc text := 'missing';
+begin
+  perform public.assert_admin();
+  if p_order !~ '^order_[A-Za-z0-9]{6,40}$' or p_product not in ('resume', 'cover') then
+    raise exception 'bad order' using errcode = '22023';
+  end if;
+  insert into public.payments (user_id, doc_id, product, amount_paise, method, reference, status, created_at, reviewed_at)
+  values (p_user, p_doc, p_product, p_amount, 'razorpay', p_order, 'verified', coalesce(p_at, now()), now())
+  on conflict (method, reference, doc_id) do nothing;
+  get diagnostics n = row_count;
+  if p_user is not null then
+    if exists (select 1 from public.documents where user_id = p_user and id = p_doc and deleted_at is null and unlock is not null) then
+      doc := 'unlocked';
+    elsif p_unlock is not null then
+      update public.documents set unlock = p_unlock where user_id = p_user and id = p_doc and deleted_at is null and unlock is null;
+      if found then doc := 'fixed'; end if;
+    end if;
+  end if;
+  return jsonb_build_object('added', n > 0, 'doc', doc);
+end $$;
+revoke execute on function public.admin_record_razorpay_payment(uuid, uuid, text, integer, text, timestamptz, jsonb) from public, anon;
+grant execute on function public.admin_record_razorpay_payment(uuid, uuid, text, integer, text, timestamptz, jsonb) to authenticated;
+
 -- Recent documents across all accounts (titles and metadata only, not their contents).
 create or replace function public.admin_documents(p_limit integer default 50, p_offset integer default 0)
 returns table (

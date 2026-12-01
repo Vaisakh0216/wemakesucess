@@ -170,6 +170,40 @@ export const adminApi = {
   documents: (offset: number, limit = 50) => rpc<AdminDocument[]>('admin_documents', { p_limit: limit, p_offset: offset }),
 };
 
+export interface SyncResult {
+  scanned: number;
+  paid: number;
+  skipped: number;
+  orders: {
+    order: string;
+    at: string | null;
+    product: 'resume' | 'cover';
+    rupees: number;
+    added: boolean;
+    doc: 'missing' | 'unlocked' | 'fixed' | 'not_signed_in';
+    error?: string;
+  }[];
+  auto: { ok: boolean; problem?: string; detail?: string; webhook: boolean };
+}
+
+const SYNC_ERRORS: Record<string, string> = {
+  payments_not_configured: 'Razorpay keys are not set on the server.',
+  sign_in_not_configured: 'Sign-in is not switched on for this site.',
+  sign_in_required: 'Please sign in again.',
+  not_admin: 'This account is not a super admin.',
+  razorpay_unreachable: 'Could not reach Razorpay. Check the Razorpay keys in Vercel and try again.',
+};
+
+/** Pull every paid Razorpay order into the payments table (see /api/razorpay-sync). */
+export async function syncRazorpay(): Promise<SyncResult> {
+  const token = await accessToken();
+  if (!token) throw new NotAdminError('Please sign in.');
+  const res = await fetch('/api/razorpay-sync', { method: 'POST', headers: { authorization: `Bearer ${token}` } });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(SYNC_ERRORS[String(body?.error)] ?? `Sync failed (${res.status}).`);
+  return body as SyncResult;
+}
+
 /** ₹ from paise, Indian digit grouping, no decimals unless needed. */
 export const rupees = (paise: number) =>
   '₹' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: paise % 100 ? 2 : 0 });
