@@ -3,6 +3,7 @@ import { isPublicPath, requireSignIn, useAuth } from './cloud';
 import { SHOW_COVER_LETTERS } from './config';
 import { createDoc, getCover, getResume, listDocs, subscribeDocs } from './docs';
 import { SAMPLE, TEMPLATES } from './shared/resume';
+import { ExpertChat } from './components/ExpertChat';
 import { Documents } from './pages/Documents';
 import { CoverEditorPage } from './pages/CoverEditorPage';
 import { EditorPage } from './pages/EditorPage';
@@ -13,8 +14,20 @@ import { Link, navigate, usePath } from './router';
 // Only super admins open this, so it is a separate download.
 const AdminPage = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminPage })));
 
+/** Pages that show the expert writing chat. The editors are left out so it never covers the preview or toolbar. */
+const CHAT_PATHS = ['/', '/templates', '/app'];
+
 export default function App() {
   const path = usePath();
+  return (
+    <>
+      <Page path={path} />
+      {CHAT_PATHS.includes(path) && <ExpertChat />}
+    </>
+  );
+}
+
+function Page({ path }: { path: string }) {
   const auth = useAuth();
   // Re-render when documents arrive from the account, so a just-synced document opens.
   useSyncExternalStore(subscribeDocs, listDocs);
