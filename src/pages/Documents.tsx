@@ -5,6 +5,7 @@ import { Modal } from '../components/Modal';
 import { ResumeThumb } from '../components/ResumeThumb';
 import { ImportButton } from '../components/ImportButton';
 import { TemplateGallery } from '../components/TemplateGallery';
+import { SHOW_COVER_LETTERS } from '../config';
 import { blankResume, createCover, createDoc, deleteDoc, duplicateDoc, listDocs, saveDoc, subscribeDocs, type Doc, type ResumeDoc } from '../docs';
 import { loadUnlock } from '../payments';
 import { Link, navigate } from '../router';
@@ -20,7 +21,9 @@ export function Documents() {
   const [sort, setSort] = useState<Sort>('edited');
   const [tag, setTag] = useState('All');
   const [adding, setAdding] = useState(false);
-  const [kind, setKind] = useState<Doc['kind']>(() => (new URLSearchParams(location.search).get('tab') === 'cover' ? 'cover' : 'resume'));
+  const [kind, setKind] = useState<Doc['kind']>(() =>
+    SHOW_COVER_LETTERS && new URLSearchParams(location.search).get('tab') === 'cover' ? 'cover' : 'resume',
+  );
   const [coverFrom, setCoverFrom] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<Doc | null>(null);
 
@@ -55,14 +58,16 @@ export function Documents() {
       <SaveToAccountBanner />
 
       <div className="dash-bar">
-        <div className="seg" role="group" aria-label="Document type">
-          <button type="button" aria-pressed={kind === 'resume'} onClick={() => setKind('resume')}>
-            Resumes <span className="count">{docs.filter((d) => d.kind === 'resume').length}</span>
-          </button>
-          <button type="button" aria-pressed={kind === 'cover'} onClick={() => setKind('cover')}>
-            Cover letters <span className="count">{docs.filter((d) => d.kind === 'cover').length}</span>
-          </button>
-        </div>
+        {SHOW_COVER_LETTERS && (
+          <div className="seg" role="group" aria-label="Document type">
+            <button type="button" aria-pressed={kind === 'resume'} onClick={() => setKind('resume')}>
+              Resumes <span className="count">{docs.filter((d) => d.kind === 'resume').length}</span>
+            </button>
+            <button type="button" aria-pressed={kind === 'cover'} onClick={() => setKind('cover')}>
+              Cover letters <span className="count">{docs.filter((d) => d.kind === 'cover').length}</span>
+            </button>
+          </div>
+        )}
         <span className="spacer" />
         <label className="sel">
           Tag
@@ -294,7 +299,7 @@ function DocCard({ doc, onDelete }: { doc: Doc; onDelete: () => void }) {
               >
                 Duplicate
               </button>
-              {doc.kind === 'resume' && (
+              {SHOW_COVER_LETTERS && doc.kind === 'resume' && (
                 <button role="menuitem" type="button" onClick={() => navigate(`/cover/${createCover({ from: doc }).id}`)}>
                   Write a matching cover letter
                 </button>

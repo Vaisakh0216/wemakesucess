@@ -1,3 +1,5 @@
+import { SHOW_COVER_LETTERS } from '../src/shared/features.js';
+
 /** Server settings. Read from process.env on Vercel, from bindings on Cloudflare. */
 export interface Env {
   /** Razorpay key id (public). Test keys start with rzp_test_. */
@@ -51,6 +53,8 @@ export const PRICE_PAISE = 29900;
 export type Product = 'resume' | 'cover';
 export const PRICES: Record<Product, number> = { resume: PRICE_PAISE, cover: 9900 };
 export const product = (v: unknown): Product => (v === 'cover' ? 'cover' : 'resume');
+/** Products that can be bought right now. Cover letters are off until the feature is finished. */
+export const forSale = (p: Product) => p !== 'cover' || SHOW_COVER_LETTERS;
 export const CURRENCY = 'INR';
 
 export const paymentsConfigured = (env: Env) =>

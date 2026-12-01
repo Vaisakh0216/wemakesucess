@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { SHOW_COVER_LETTERS } from '../src/shared/features.js';
 import { fail, json, readJson, type Env } from './env.js';
 
 /**
@@ -82,6 +83,7 @@ export async function handleAi(request: Request, env: Env, client?: Pick<Anthrop
   const body = await readJson(request, 20_000);
   const kind = body?.kind as AiKind;
   if (!body || !AI_KINDS.includes(kind)) return fail(400, 'bad_request');
+  if (kind === 'cover' && !SHOW_COVER_LETTERS) return fail(404, 'product_unavailable');
   const ctx = (body.context && typeof body.context === 'object' ? body.context : {}) as Record<string, unknown>;
   const c = {
     title: clip(ctx.title, 120),

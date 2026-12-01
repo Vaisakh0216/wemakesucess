@@ -11,7 +11,7 @@ import { normalizeResume } from '../src/shared/resume.js';
 import { RESUME_CSS } from '../src/shared/resumeCss.js';
 import { refFor, UTR } from '../src/shared/upi.js';
 import { hmacHex, safeEqual, signUnlock, verifyRazorpaySignature, verifyUnlock } from './crypto.js';
-import { CURRENCY, fail, json, paymentsConfigured, PRICE_PAISE, PRICES, product, readJson, RID, upiSettings, type Env, type Product } from './env.js';
+import { CURRENCY, fail, forSale, json, paymentsConfigured, PRICE_PAISE, PRICES, product, readJson, RID, upiSettings, type Env, type Product } from './env.js';
 import { createOrder, fetchOrder, orderProduct, orderRid, orderUser, type RazorpayOrder } from './razorpay.js';
 
 /** Turns a full HTML document into PDF bytes with headless Chrome. */
@@ -63,6 +63,7 @@ export async function handleOrder(request: Request, env: Env): Promise<Response>
   const rid = body?.rid;
   if (typeof rid !== 'string' || !RID.test(rid)) return fail(400, 'bad_resume_id');
   const p = product(body?.product);
+  if (!forSale(p)) return fail(404, 'product_unavailable');
   // With sign-in on, the order names the buyer's account, so the payment is saved
   // to it even when it is recorded later by the webhook.
   const user = authConfigured(env) ? await supabaseUser(env, bearer(request)) : null;
@@ -195,6 +196,7 @@ export async function handleUpiClaim(request: Request, env: Env): Promise<Respon
   if (!RID.test(rid)) return fail(400, 'bad_resume_id');
   if (!UTR.test(utr)) return fail(400, 'bad_utr');
   const p = product(b?.product);
+  if (!forSale(p)) return fail(404, 'product_unavailable');
   // With sign-in switched on, only a signed-in user can unlock, and the claim names their account.
   const user = authConfigured(env) ? await supabaseUser(env, bearer(request)) : null;
   if (authConfigured(env) && !user) return fail(401, 'sign_in_required');
