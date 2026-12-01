@@ -126,6 +126,23 @@ How sync works (`src/cloud.ts`):
 - Deleting a document marks it deleted, so other devices remove it too.
 - Signing out saves pending changes, then clears that browser.
 
+## Drop-off analytics (`/admin` → Drop-off)
+
+Shows where visitors stop before paying and why, at no extra cost: events are stored in this project's own Supabase (`public.events`, kept 180 days).
+
+- **Setup:** run the latest `supabase/schema.sql` once in Supabase → SQL Editor. Nothing else.
+- **What is recorded:** page views, sign-in, editor opened, sections opened, edited / finished resume (ATS score only), Download clicks, checkout opened or closed, Pay clicked, Razorpay closed or failed, paid, PDF downloaded, Copy plain text. Never resume content. Each browser gets a random visitor id, so visitors are counted before they sign in. Super admin accounts are left out.
+- **Why they did not pay:** closing the checkout without paying asks one question, "what stopped you today?" (once per resume, at most once a week per browser).
+- **Admin view:** funnel with the biggest drop, a day-by-step heat map, reasons and comments, the last thing non-payers did, checkout outcomes and payment errors, device and source splits, and each visitor's journey.
+
+### Heatmaps and session recordings (Microsoft Clarity, optional, free)
+
+1. Create a project at clarity.microsoft.com and copy its project id (Settings → Overview, about 10 letters).
+2. In Clarity → Settings → Masking, choose **Strict**.
+3. Add `CLARITY_PROJECT_ID` in Vercel → Settings → Environment Variables, then redeploy.
+
+The site also masks all page text itself before Clarity loads, so recordings show clicks, scrolling and layout but never names, emails or resume text. `/admin` is never recorded. Recordings are tagged with the same events (e.g. `checkout_close`), and each one's custom user id is the visitor id shown in the admin journeys. Clarity sets cookies: mention it in the privacy policy before the legal pages go live. Remove the variable to switch it off.
+
 ## AI writing help (optional)
 
 The editor's AI buttons are **Generate with AI** and **Improve my summary** on the Summary step, **Suggest achievements** and **Improve these** on each job, and **Suggest skills** on the Skills step. They call `/api/ai` (`server/ai.ts`), which uses Claude with structured JSON output.

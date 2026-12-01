@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { markAsked, shouldAskWhy, track } from '../analytics';
 import { COVER_PRICE_INR, coverPriceLabel, PRICE_INR, priceLabel, SHOW_LEGAL } from '../config';
 import type { Unlock } from '../payments';
 import { Modal } from './Modal';
@@ -22,13 +23,45 @@ interface Props {
   onUpiClaim?: (utr: string) => Promise<void>;
 }
 
-export function Checkout({ live, testKeys, unlock, onClose, onPay, onRestore, onDownload, product = 'resume', upi, docId = '', onUpiClaim }: Props) {
+/** Answers to "what stopped you from paying?", shown when someone closes the checkout without paying. */
+export const WHY_NOT: { id: string; label: (price: string) => string }[] = [
+  { id: 'price', label: (p) => `${p} is too much for me` },
+  { id: 'not_ready', label: () => 'My resume is not finished yet' },
+  { id: 'see_pdf', label: () => 'I want to see the PDF before paying' },
+  { id: 'free', label: () => 'I expected it to be free' },
+  { id: 'payment', label: () => 'Payment did not work for me' },
+  { id: 'trust', label: () => 'Not sure about paying online here' },
+  { id: 'later', label: () => 'I will pay later' },
+  { id: 'other', label: () => 'Something else' },
+];
+
+export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRestore, onDownload, product = 'resume', upi, docId = '', onUpiClaim }: Props) {
   const price = product === 'cover' ? coverPriceLabel : priceLabel;
   const thing = product === 'cover' ? 'cover letter' : 'resume';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [orderId, setOrderId] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [why, setWhy] = useState('');
+  const [note, setNote] = useState('');
+
+  // Closing without paying: ask once what stopped them, then close.
+  const onClose = () => {
+    if (unlock) return close();
+    if (!asking && docId && shouldAskWhy(docId)) {
+      markAsked(docId);
+      setAsking(true);
+      return;
+    }
+    track('checkout_close', { product, asked: asking }, docId || undefined);
+    close();
+  };
+  const answer = (id: string, text = '') => {
+    track('exit_reason', { r: id, product, ...(text.trim() ? { t: text.trim().slice(0, 280) } : {}) }, docId || undefined);
+    track('checkout_close', { product, asked: true, answered: true }, docId || undefined);
+    close();
+  };
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -65,6 +98,55 @@ export function Checkout({ live, testKeys, unlock, onClose, onPay, onRestore, on
           </button>
           <button className="btn ghost small" type="button" onClick={onClose}>
             Keep editing
+          </button>
+        </div>
+      </Modal>
+    );
+  }
+
+  if (asking) {
+    return (
+      <Modal onClose={onClose} labelledBy="mt">
+        <div className="mh">
+          <div style={{ flex: 1 }}>
+            <h3 id="mt">Before you go: what stopped you today?</h3>
+            <p>One tap helps us make wemakesucess better. Your resume stays saved either way.</p>
+          </div>
+          <button className="icon-btn" type="button" aria-label="Close" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+        <div className="mb">
+          <div className="why-list" role="group" aria-label="Reasons">
+            {WHY_NOT.map((w) => (
+              <button
+                key={w.id}
+                type="button"
+                className={'why' + (why === w.id ? ' on' : '')}
+                aria-pressed={why === w.id}
+                onClick={() => (w.id === 'other' || w.id === 'payment' ? setWhy(w.id) : answer(w.id))}
+              >
+                {w.label(price)}
+              </button>
+            ))}
+          </div>
+          {(why === 'other' || why === 'payment') && (
+            <form
+              className="why-more"
+              onSubmit={(e) => {
+                e.preventDefault();
+                answer(why, note);
+              }}
+            >
+              <label htmlFor="whyNote">{why === 'payment' ? 'What went wrong? (optional)' : 'Tell us in a few words (optional)'}</label>
+              <textarea id="whyNote" rows={2} maxLength={280} value={note} onChange={(e) => setNote(e.target.value)} />
+              <button className="btn primary" type="submit">
+                Send
+              </button>
+            </form>
+          )}
+          <button className="btn ghost small" type="button" onClick={onClose}>
+            Skip
           </button>
         </div>
       </Modal>

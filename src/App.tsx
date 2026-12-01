@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useSyncExternalStore } from 'react';
+import { trackPage } from './analytics';
 import { isPublicPath, requireSignIn, useAuth } from './cloud';
 import { SHOW_COVER_LETTERS } from './config';
 import { createDoc, getCover, getResume, listDocs, subscribeDocs } from './docs';
@@ -19,6 +20,7 @@ const CHAT_PATHS = ['/', '/templates', '/app'];
 
 export default function App() {
   const path = usePath();
+  useEffect(() => trackPage(), [path]);
   return (
     <>
       <Page path={path} />
@@ -77,7 +79,7 @@ function Page({ path }: { path: string }) {
 /** /new starts a resume; /new?template=x starts from that template's example. */
 function newDocPath() {
   const tpl = TEMPLATES.find((t) => t.id === new URLSearchParams(location.search).get('template'));
-  return `/edit/${(tpl ? createDoc({ data: { ...SAMPLE, template: tpl.id, font: tpl.font } }) : createDoc()).id}`;
+  return `/edit/${(tpl ? createDoc({ data: { ...SAMPLE, template: tpl.id, font: tpl.font }, via: 'template' }) : createDoc({ via: 'new' })).id}`;
 }
 
 /** Signed out on a members-only page: go to sign-in, and come back here afterwards. */

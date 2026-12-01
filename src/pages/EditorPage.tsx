@@ -1,6 +1,7 @@
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccountButton } from '../components/Account';
+import { track } from '../analytics';
 import { SignInGate } from '../components/SignInGate';
 import { accessToken, useAuth } from '../cloud';
 import { AtsPanel, ScoreRing } from '../components/AtsPanel';
@@ -69,6 +70,25 @@ export function EditorPage({ docId }: { docId: string }) {
     update((r) => void Object.assign(r.layout, next));
   }, [fitting, measured, layoutKey, pages, resume.layout, update, say]);
 
+  // Drop-off analytics: what happened in the editor (never the resume's content).
+  const seen = useRef(new Set<string>());
+  const once = (key: string, fn: () => void) => {
+    if (seen.current.has(key)) return;
+    seen.current.add(key);
+    fn();
+  };
+  useEffect(() => {
+    once('open', () => track('editor_open', { paid: !!loadUnlock(rid), ats: pct }, rid));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rid]);
+  useEffect(() => once('step:' + step, () => track('step_view', { s: step }, rid)), [step, rid]);
+  const firstResume = useRef(resume);
+  useEffect(() => {
+    if (resume !== firstResume.current) once('edited', () => track('resume_edited', {}, rid));
+    const own = resume.contact.name.trim() && resume.contact.name.trim() !== SAMPLE.contact.name;
+    if (own && pct >= 70) once('complete', () => track('resume_complete', { ats: pct }, rid));
+  }, [resume, pct, rid]);
+
   useEffect(() => {
     fetchConfig().then(setCfg);
     if (new URLSearchParams(location.search).has('imported')) {
@@ -98,6 +118,7 @@ export function EditorPage({ docId }: { docId: string }) {
     say('Preparing your PDF…', 8000);
     try {
       const how = await downloadPdf(resume, unlock, cfg);
+      track('pdf_download', { how }, rid);
       say(how === 'file' ? 'PDF downloaded' : 'Choose “Save as PDF” in the print dialog.', 5000);
     } catch (e) {
       say(e instanceof Error ? e.message : 'Download failed. Please try again.', 6000);
@@ -106,27 +127,54 @@ export function EditorPage({ docId }: { docId: string }) {
 
   const pay = async () => {
     if (!cfg) return;
+    const method = cfg.payments ? 'razorpay' : 'demo';
+    track('pay_start', { method }, rid);
+    try {
+      await payNow();
+    } catch (e) {
+      const r = e instanceof Error ? e.message : String(e);
+      track(/^(Could not (start|load)|Please sign in)/.test(r) ? 'pay_error' : 'pay_failed', { method, r: r.slice(0, 140) }, rid);
+      throw e;
+    }
+  };
+
+  const payNow = async () => {
+    if (!cfg) return;
     if (!cfg.payments) {
       // Demo mode: no gateway configured on this server; simulate a payment.
       await new Promise((r) => setTimeout(r, 700));
       const u: Unlock = { rid, orderId: 'order_DEMO' + Math.random().toString(36).slice(2, 10).toUpperCase(), demo: true };
       saveUnlock(u);
       setPaid(u);
+      track('paid', { method: 'demo', product: 'resume' }, rid);
       return;
     }
     const c = resume.contact;
     const u = await payWithRazorpay(rid, { name: c.name, email: c.email, contact: c.phone.replace(/[^\d+]/g, '') }, 'resume', await accessToken());
-    if (u) setPaid(u);
+    if (u) {
+      setPaid(u);
+      track('paid', { method: 'razorpay', product: 'resume', amount: cfg.amount }, rid);
+    } else track('pay_dismiss', { method: 'razorpay' }, rid);
   };
 
   // With sign-in switched on, a PDF needs an account: the purchase is saved there.
   const needsSignIn = auth.status === 'out';
   const onDownload = () => {
     if (auth.status === 'loading') return say('Checking your account…');
-    if (needsSignIn) return setGateOpen(true);
+    track('download_click', { paid: !!paid, ats: pct, pages }, rid);
+    if (needsSignIn) {
+      track('signin_gate', {}, rid);
+      return setGateOpen(true);
+    }
     if (paid) download();
     else setCheckoutOpen(true);
   };
+
+  // The price was shown (once per opening of the checkout).
+  useEffect(() => {
+    if (checkoutOpen && cfg && !paid) track('checkout_open', { method: cfg.payments ? 'razorpay' : cfg.upi ? 'upi' : 'demo', ats: pct, pages }, rid);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkoutOpen, !!cfg]);
 
   // Back from signing in to buy: open the checkout (or download, if this document is already paid).
   const [wantsBuy, setWantsBuy] = useState(() => new URLSearchParams(location.search).get('buy') === '1');
@@ -143,6 +191,7 @@ export function EditorPage({ docId }: { docId: string }) {
     const t = plainText(resume);
     try {
       await navigator.clipboard.writeText(t);
+      track('copy_text', { paid: !!paid }, rid);
       say('Copied as plain text, ready to paste into job portals');
     } catch {
       say('Copy was blocked by the browser. Select the text and copy it manually.');
@@ -238,7 +287,10 @@ export function EditorPage({ docId }: { docId: string }) {
           onRestore={async (orderId) => setPaid(await restorePurchase(rid, orderId))}
           upi={cfg.payments ? null : cfg.upi}
           docId={rid}
-          onUpiClaim={async (utr) => setPaid(await claimUpi(rid, utr, 'resume', { name: resume.contact.name, email: resume.contact.email }, await accessToken()))}
+          onUpiClaim={async (utr) => {
+            setPaid(await claimUpi(rid, utr, 'resume', { name: resume.contact.name, email: resume.contact.email }, await accessToken()));
+            track('upi_claim', { product: 'resume' }, rid);
+          }}
           onDownload={() => download()}
         />
       )}

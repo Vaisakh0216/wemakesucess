@@ -16,6 +16,8 @@ export interface ServerConfig {
   auth?: { url: string; anonKey: string } | null;
   /** Pay by UPI QR code to this UPI ID. Only used when Razorpay keys are not set. */
   upi?: { id: string; name: string } | null;
+  /** Microsoft Clarity project id, when heatmaps and recordings are switched on. */
+  clarity?: string | null;
 }
 
 /** Saved proof of purchase for one resume. */

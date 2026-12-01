@@ -1,41 +1,23 @@
 import { ThemeToggle } from '../components/ThemeToggle';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { adminApi, day, NotAdminError, num, rupees, toCsv, when, type AdminDocument, type AdminPayment, type AdminUser, type Overview, type PaymentStatus } from '../admin/api';
 import { BarChart } from '../admin/BarChart';
+import { FunnelTab } from '../admin/Funnel';
+import { ErrorBox, Stat, useLoad } from '../admin/ui';
 import '../admin/admin.css';
 import { AccountButton } from '../components/Account';
 import { setAfterSignIn, useAuth } from '../cloud';
 import { Link, navigate } from '../router';
 import { TEMPLATES } from '../shared/resume';
 
-type Tab = 'overview' | 'payments' | 'users' | 'documents';
+type Tab = 'overview' | 'dropoff' | 'payments' | 'users' | 'documents';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
+  { id: 'dropoff', label: 'Drop-off' },
   { id: 'payments', label: 'Payments' },
   { id: 'users', label: 'Users' },
   { id: 'documents', label: 'Documents' },
 ];
-
-/** Load data with loading and error state; `reload` runs it again. */
-function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<Error | null>(null);
-  const [loading, setLoading] = useState(true);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const run = useCallback(fn, deps);
-  const reload = useCallback(() => {
-    let live = true;
-    setLoading(true);
-    setError(null);
-    run()
-      .then((d) => live && setData(d))
-      .catch((e: Error) => live && setError(e))
-      .finally(() => live && setLoading(false));
-    return () => void (live = false);
-  }, [run]);
-  useEffect(reload, [reload]);
-  return { data, error, loading, reload };
-}
 
 export function AdminPage() {
   const auth = useAuth();
@@ -102,6 +84,7 @@ export function AdminPage() {
           ))}
         </nav>
         {tab === 'overview' && <OverviewTab onError={onError} onOpen={pick} />}
+        {tab === 'dropoff' && <FunnelTab onError={onError} />}
         {tab === 'payments' && <PaymentsTab onError={onError} />}
         {tab === 'users' && <UsersTab onError={onError} />}
         {tab === 'documents' && <DocumentsTab onError={onError} />}
@@ -127,29 +110,6 @@ export function AdminPage() {
         <AccountButton />
       </header>
       <main className="adm-main">{body}</main>
-    </div>
-  );
-}
-
-function ErrorBox({ error, retry, onError }: { error: Error | null; retry: () => void; onError: (e: Error | null) => void }) {
-  useEffect(() => onError(error), [error, onError]);
-  if (!error || error instanceof NotAdminError) return null;
-  return (
-    <div className="adm-error" role="alert">
-      <span>{error.message}</span>
-      <button type="button" className="btn small" onClick={retry}>
-        Try again
-      </button>
-    </div>
-  );
-}
-
-function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'warn' }) {
-  return (
-    <div className={'adm-stat' + (tone ? ' ' + tone : '')}>
-      <span className="label">{label}</span>
-      <b>{value}</b>
-      {sub && <span className="sub">{sub}</span>}
     </div>
   );
 }

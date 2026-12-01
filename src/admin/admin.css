@@ -71,7 +71,34 @@
 .adm-empty h2{font-family:var(--f-display);margin:0 0 6px}
 .adm-empty pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto;font-size:12.5px}
 .adm-pager{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:14px}
+.adm-hbars.wide li{grid-template-columns:minmax(120px,42%) 1fr auto}
+.adm-sub{font-size:13px;margin:16px 0 8px}
+/* Drop-off funnel */
+.adm-funnel{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.adm-funnel li{display:grid;grid-template-columns:150px 1fr 96px 110px;gap:10px;align-items:center;font-size:13px;padding:4px 6px;border-radius:8px}
+.adm-funnel li.worst{background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.adm-funnel .track{height:16px;background:var(--accent-soft);border-radius:4px;overflow:hidden}
+.adm-funnel .fill{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.adm-funnel .n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.adm-funnel .lost{color:var(--bad);font-variant-numeric:tabular-nums;font-size:12.5px;white-space:nowrap}
+.adm-heat td,.adm-heat th{padding:7px 9px}
+.adm-heat td.n{min-width:52px;color:var(--fg)}
+.adm-heat td.dark{color:var(--accent-ink)}
+.adm-quotes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.adm-quotes li{display:flex;flex-direction:column;gap:2px;border-left:3px solid var(--line);padding-left:10px}
+.adm-journeys{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.adm-journeys > li{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.adm-journeys summary{cursor:pointer;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px}
+.adm-journeys .who{font-weight:600;overflow-wrap:anywhere}
+.adm-journeys details > :not(summary){margin:0 12px 12px}
+.adm-timeline{list-style:none;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px;border-left:2px solid var(--line);padding-left:12px !important}
+.adm-timeline li{display:flex;gap:10px}
+.adm-timeline time{color:var(--muted);font-variant-numeric:tabular-nums;min-width:64px}
 @media (max-width:640px){
+  .adm-funnel li{grid-template-columns:1fr auto;gap:4px 10px}
+  .adm-funnel .track{grid-column:1 / -1;grid-row:2}
+  .adm-funnel .lost{grid-column:1 / -1;grid-row:3}
+  .adm-funnel .lost:empty{display:none}
   .adm .dash-top{gap:10px}
   .adm .dash-top .btn:not(.primary){display:none}
   .adm .dash-top h1{font-size:18px}

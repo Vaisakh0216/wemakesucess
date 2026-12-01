@@ -14,4 +14,5 @@ export const env = (): Env => ({
   AI_DAILY_LIMIT: process.env.AI_DAILY_LIMIT,
   UPI_ID: process.env.UPI_ID,
   UPI_NAME: process.env.UPI_NAME,
+  CLARITY_PROJECT_ID: process.env.CLARITY_PROJECT_ID,
 });

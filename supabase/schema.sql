@@ -357,3 +357,232 @@ begin
 end $$;
 revoke execute on function public.admin_documents(integer, integer) from public, anon;
 grant execute on function public.admin_documents(integer, integer) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Drop-off analytics: where visitors stop before paying, and why.
+--
+-- The browser sends small events (page views, editor steps, Download clicks,
+-- checkout opened or closed, payment failed, the "what stopped you?" answer)
+-- through track_events below. Each browser gets a random id, so visitors are
+-- counted before they sign in too. No resume content is ever sent.
+-- Admin pages read it through admin_funnel and admin_journeys.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.events (
+  id         bigint generated always as identity primary key,
+  at         timestamptz not null default now(),
+  -- Random id kept in the visitor's browser.
+  anon_id    uuid        not null,
+  session_id uuid,
+  user_id    uuid        references auth.users (id) on delete set null,
+  name       text        not null check (name ~ '^[a-z_]{2,40}$'),
+  path       text        check (char_length(path) <= 200),
+  doc_id     uuid,
+  device     text        check (device in ('mobile', 'tablet', 'desktop')),
+  props      jsonb       not null default '{}' check (pg_column_size(props) < 2000)
+);
+create index if not exists events_at on public.events (at desc);
+create index if not exists events_anon on public.events (anon_id, at);
+create index if not exists events_user on public.events (user_id) where user_id is not null;
+
+alter table public.events enable row level security;
+-- No policies and no table grants: the browser writes only through track_events,
+-- and only admins read, through the admin_* functions.
+
+create or replace function public.track_events(p_anon uuid, p_session uuid, p_device text, p_events jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  uuid_re constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+begin
+  if p_anon is null or jsonb_typeof(p_events) is distinct from 'array' or jsonb_array_length(p_events) > 50 then
+    return;
+  end if;
+  -- A simple cap per browser, so one script cannot fill the database.
+  if (select count(*) from public.events where anon_id = p_anon and at > now() - interval '1 hour') >= 600 then
+    return;
+  end if;
+  insert into public.events (at, anon_id, session_id, user_id, name, path, doc_id, device, props)
+  select
+    -- The browser's own time keeps the order inside a batch; it can never be in the future or over an hour old.
+    case when e->>'t' ~ '^\d{12,14}$'
+         then least(now(), greatest(now() - interval '1 hour', to_timestamp((e->>'t')::double precision / 1000)))
+         else now() end,
+    p_anon, p_session, auth.uid(), e->>'n',
+    left(e->>'p', 200),
+    case when e->>'d' ~ uuid_re then (e->>'d')::uuid end,
+    case when p_device in ('mobile', 'tablet', 'desktop') then p_device end,
+    case when jsonb_typeof(e->'x') = 'object' and pg_column_size(e->'x') < 1500 then e->'x' else '{}'::jsonb end
+  from jsonb_array_elements(p_events) e
+  where jsonb_typeof(e) = 'object' and e->>'n' ~ '^[a-z_]{2,40}$';
+  -- Keep about six months, so the free database tier is never filled.
+  if random() < 0.002 then
+    delete from public.events where at < now() - interval '180 days';
+  end if;
+end $$;
+revoke execute on function public.track_events(uuid, uuid, text, jsonb) from public;
+grant execute on function public.track_events(uuid, uuid, text, jsonb) to anon, authenticated;
+
+-- How far along the path to paying an event shows the visitor got.
+--   0 visited · 1 went to sign in · 2 signed in · 3 opened the editor · 4 edited
+--   5 finished the resume · 6 clicked Download · 7 saw the price · 8 started paying · 9 paid
+create or replace function public.event_step(p_name text, p_path text, p_user uuid) returns integer
+language sql immutable set search_path = '' as $$
+  select case
+    when p_name in ('paid', 'upi_claim', 'pdf_download') then 9
+    when p_name in ('pay_start', 'pay_dismiss', 'pay_failed', 'pay_error') then 8
+    when p_name in ('checkout_open', 'checkout_close', 'exit_reason') then 7
+    when p_name in ('download_click', 'signin_gate') then 6
+    when p_name = 'resume_complete' then 5
+    when p_name in ('resume_edited', 'ai_used', 'copy_text') then 4
+    when p_name in ('editor_open', 'doc_created', 'step_view') then 3
+    when p_user is not null or p_name = 'signed_in' then 2
+    when p_name = 'signin_start' or p_path = '/login' then 1
+    else 0
+  end;
+$$;
+
+-- The funnel, where non-payers stopped, why, and splits by device and source.
+-- Visitors who ever signed in as a super admin are left out.
+create or replace function public.admin_funnel(p_days integer default 30) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  ist   constant text := 'Asia/Kolkata';
+  days  integer := least(greatest(coalesce(p_days, 30), 1), 365);
+  today date := (now() at time zone 'Asia/Kolkata')::date;
+  since date := today - (days - 1);
+  result jsonb;
+begin
+  perform public.assert_admin();
+  with adm as (
+    select distinct e.anon_id from public.events e join public.admins a on a.user_id = e.user_id
+  ),
+  ev as (
+    select e.*, public.event_step(e.name, e.path, e.user_id) step, (e.at at time zone ist)::date d
+    from public.events e
+    where (e.at at time zone ist)::date >= since and e.anon_id not in (select anon_id from adm)
+  ),
+  people as (
+    select anon_id,
+           max(step) furthest,
+           (array_agg(device order by at desc, id desc) filter (where device is not null))[1] device,
+           (array_agg(props->>'src' order by at, id) filter (where name = 'page_view' and props->>'src' is not null))[1] src,
+           (array_agg(name order by at desc, id desc) filter (where name not in ('page_view', 'exit_reason', 'checkout_close')))[1] last_action,
+           bool_or(name = 'copy_text') copied
+    from ev group by anon_id
+  ),
+  day_people as (
+    select d, anon_id, max(step) furthest from ev group by d, anon_id
+  )
+  select jsonb_build_object(
+    'generated_at', now(),
+    'days', days,
+    'events', (select count(*) from ev),
+    'steps', (select jsonb_agg((select count(*) from people where furthest >= k) order by k) from generate_series(0, 9) k),
+    'last_action', (
+      select coalesce(jsonb_agg(jsonb_build_object('name', last_action, 'people', n) order by n desc), '[]'::jsonb)
+      from (select coalesce(last_action, 'page_view') last_action, count(*) n from people
+            where furthest between 3 and 8 group by 1 order by 2 desc limit 12) x
+    ),
+    'reasons', (
+      select coalesce(jsonb_agg(jsonb_build_object('reason', r, 'people', n) order by n desc), '[]'::jsonb)
+      from (select props->>'r' r, count(distinct anon_id) n from ev where name = 'exit_reason' group by 1) x
+    ),
+    'comments', (
+      select coalesce(jsonb_agg(jsonb_build_object('at', at, 'reason', props->>'r', 'text', props->>'t') order by at desc, id desc), '[]'::jsonb)
+      from (select id, at, props from ev where name = 'exit_reason' and coalesce(props->>'t', '') <> '' order by at desc, id desc limit 30) x
+    ),
+    'checkout', (
+      select coalesce(jsonb_object_agg(name, jsonb_build_object('events', n, 'people', p)), '{}'::jsonb)
+      from (select name, count(*) n, count(distinct anon_id) p from ev
+            where name in ('download_click', 'signin_gate', 'checkout_open', 'pay_start', 'pay_dismiss', 'pay_failed',
+                           'pay_error', 'checkout_close', 'exit_reason', 'paid', 'upi_claim', 'pdf_download', 'copy_text')
+            group by name) x
+    ),
+    'failures', (
+      select coalesce(jsonb_agg(jsonb_build_object('reason', r, 'count', n) order by n desc), '[]'::jsonb)
+      from (select coalesce(nullif(props->>'r', ''), 'Unknown') r, count(*) n from ev
+            where name in ('pay_failed', 'pay_error') group by 1 order by 2 desc limit 10) x
+    ),
+    'editor_steps', (
+      select coalesce(jsonb_agg(jsonb_build_object('step', s, 'people', n) order by n desc), '[]'::jsonb)
+      from (select props->>'s' s, count(distinct anon_id) n from ev where name = 'step_view' and props->>'s' is not null group by 1) x
+    ),
+    'copied_unpaid', (select count(*) from people where copied and furthest < 9),
+    'devices', (
+      select coalesce(jsonb_agg(jsonb_build_object('key', k, 'people', n, 'editor', e, 'download', dl, 'paid', p) order by n desc), '[]'::jsonb)
+      from (select coalesce(device, 'unknown') k, count(*) n, count(*) filter (where furthest >= 3) e,
+                   count(*) filter (where furthest >= 6) dl, count(*) filter (where furthest = 9) p
+            from people group by 1) x
+    ),
+    'sources', (
+      select coalesce(jsonb_agg(jsonb_build_object('key', k, 'people', n, 'editor', e, 'download', dl, 'paid', p) order by n desc), '[]'::jsonb)
+      from (select coalesce(src, 'direct') k, count(*) n, count(*) filter (where furthest >= 3) e,
+                   count(*) filter (where furthest >= 6) dl, count(*) filter (where furthest = 9) p
+            from people group by 1 order by 2 desc limit 12) x
+    ),
+    'daily', (
+      select jsonb_agg(jsonb_build_object(
+        'day', g.d,
+        'steps', (select jsonb_agg((select count(*) from day_people dp where dp.d = g.d and dp.furthest >= k) order by k)
+                  from generate_series(0, 9) k)
+      ) order by g.d)
+      from (select gs::date d from generate_series(since, today, interval '1 day') gs) g
+    )
+  ) into result;
+  return result;
+end $$;
+revoke execute on function public.admin_funnel(integer) from public, anon;
+grant execute on function public.admin_funnel(integer) to authenticated;
+
+-- Recent visitors and what they did, newest first. p_filter:
+--   'checkout' clicked Download but did not pay · 'editor' opened the editor but did not pay
+--   'paid' paid · '' everyone
+create or replace function public.admin_journeys(p_days integer default 30, p_filter text default 'checkout', p_limit integer default 30, p_offset integer default 0)
+returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  since timestamptz := now() - make_interval(days => least(greatest(coalesce(p_days, 30), 1), 365));
+  result jsonb;
+begin
+  perform public.assert_admin();
+  with adm as (
+    select distinct e.anon_id from public.events e join public.admins a on a.user_id = e.user_id
+  ),
+  people as (
+    select e.anon_id,
+           max(public.event_step(e.name, e.path, e.user_id)) furthest,
+           min(e.at) first_at, max(e.at) last_at, count(*) n,
+           (array_agg(e.user_id order by e.at desc, e.id desc) filter (where e.user_id is not null))[1] user_id,
+           (array_agg(e.device order by e.at desc, e.id desc) filter (where e.device is not null))[1] device,
+           (array_agg(e.props->>'src' order by e.at, e.id) filter (where e.name = 'page_view' and e.props->>'src' is not null))[1] src
+    from public.events e
+    where e.at >= since and e.anon_id not in (select anon_id from adm)
+    group by e.anon_id
+  ),
+  picked as (
+    select p.*, count(*) over () total from people p
+    where case coalesce(p_filter, '')
+            when 'checkout' then p.furthest between 6 and 8
+            when 'editor'   then p.furthest between 3 and 8
+            when 'paid'     then p.furthest = 9
+            else true end
+    order by p.last_at desc
+    limit least(greatest(coalesce(p_limit, 30), 1), 100) offset greatest(coalesce(p_offset, 0), 0)
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'anon_id', pk.anon_id,
+    'email', (select au.email from auth.users au where au.id = pk.user_id),
+    'device', pk.device, 'source', coalesce(pk.src, 'direct'),
+    'first_at', pk.first_at, 'last_at', pk.last_at, 'furthest', pk.furthest, 'count', pk.n, 'total', pk.total,
+    'events', (
+      select jsonb_agg(jsonb_build_object('name', x.name, 'at', x.at, 'path', x.path, 'props', x.props) order by x.at, x.id)
+      from (select id, name, at, path, props from public.events
+            where anon_id = pk.anon_id and at >= since order by at desc, id desc limit 80) x
+    )
+  ) order by pk.last_at desc), '[]'::jsonb)
+  into result
+  from picked pk;
+  return result;
+end $$;
+revoke execute on function public.admin_journeys(integer, text, integer, integer) from public, anon;
+grant execute on function public.admin_journeys(integer, text, integer, integer) to authenticated;

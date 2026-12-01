@@ -30,7 +30,7 @@ export function ImportButton() {
           try {
             const data = parseResumeText(await fileToText(file));
             const title = file.name.replace(/\.[^.]+$/, '').slice(0, 80) || 'Imported resume';
-            navigate(`/edit/${createDoc({ data, title }).id}?imported=1`);
+            navigate(`/edit/${createDoc({ data, title, via: 'import' }).id}?imported=1`);
           } catch (x) {
             setErr(x instanceof Error ? x.message : 'That file could not be read.');
           } finally {
