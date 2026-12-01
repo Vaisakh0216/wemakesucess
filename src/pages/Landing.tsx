@@ -2,7 +2,8 @@ import { useRef, type CSSProperties } from 'react';
 import { SiteFooter, SiteHeader } from '../components/Site';
 import { HeroDemo } from '../components/HeroDemo';
 import { TemplateGallery } from '../components/TemplateGallery';
-import { coverPriceLabel, priceLabel, SHOW_COVER_LETTERS } from '../config';
+import { coverPriceLabel, expertPriceLabel, priceLabel, SHOW_COVER_LETTERS } from '../config';
+import { openExpertChat } from '../components/ExpertChat';
 import { useAuth } from '../cloud';
 import { Link, navigate } from '../router';
 import { useReveal } from '../useReveal';
@@ -28,6 +29,10 @@ const FAQ: [string, string][] = [
   [
     'Can I use it for Naukri, LinkedIn and company portals?',
     'Yes. Upload the PDF, or use “Copy plain text” to paste your resume into portal forms that ask you to type it in.',
+  ],
+  [
+    'Can someone write my resume for me?',
+    `Yes. Our experts write it for you for ${expertPriceLabel}. Tap the chat button at the bottom right, choose Yes, and we continue on WhatsApp.`,
   ],
   [
     'How do I pay?',
@@ -155,7 +160,7 @@ Senior Software Engineer, Kiranakart
 
       <section className="band alt" id="pricing">
         <h2 data-reveal>Simple pricing</h2>
-        <div className={SHOW_COVER_LETTERS ? 'plans' : 'plans single'}>
+        <div className={SHOW_COVER_LETTERS ? 'plans three' : 'plans'}>
           <div className="plan featured" data-reveal style={d(1)}>
             <h3>Resume</h3>
             <p className="price-big">
@@ -190,6 +195,21 @@ Senior Software Engineer, Kiranakart
               </button>
             </div>
           )}
+          <div className="plan" data-reveal style={d(SHOW_COVER_LETTERS ? 3 : 2)}>
+            <h3>Expert writing</h3>
+            <p className="price-big">
+              {expertPriceLabel} <small>we write it for you</small>
+            </p>
+            <ul>
+              <li>A resume expert writes your resume</li>
+              <li>Tailored to the jobs you want</li>
+              <li>ATS-friendly layout and wording</li>
+              <li>Chat with the expert on WhatsApp</li>
+            </ul>
+            <button className="btn big" type="button" onClick={openExpertChat}>
+              Talk to an expert
+            </button>
+          </div>
         </div>
       </section>
 

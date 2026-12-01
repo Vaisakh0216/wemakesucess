@@ -20,3 +20,14 @@ export { SHOW_COVER_LETTERS } from './shared/features';
 /** Cover letter price in rupees (server has its own copy). */
 export const COVER_PRICE_INR = 99;
 export const coverPriceLabel = `₹${COVER_PRICE_INR}`;
+
+/** Expert resume writing service: an expert writes the resume for the customer, arranged over WhatsApp. */
+export const EXPERT_PRICE_INR = 599;
+export const expertPriceLabel = `₹${EXPERT_PRICE_INR}`;
+
+/**
+ * WhatsApp number that receives expert writing requests from the chat widget.
+ * Digits only, with the country code and no "+" (for India: 91 followed by the 10-digit number).
+ * Left empty, the "Yes" button opens WhatsApp with the message ready and the customer picks the contact.
+ */
+export const WHATSAPP_NUMBER = '';
