@@ -1,3 +1,4 @@
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi, day, NotAdminError, num, rupees, toCsv, when, type AdminDocument, type AdminPayment, type AdminUser, type Overview, type PaymentStatus } from '../admin/api';
 import { BarChart } from '../admin/BarChart';
@@ -122,6 +123,7 @@ export function AdminPage() {
         <Link href="/app" className="btn">
           My Documents
         </Link>
+        <ThemeToggle />
         <AccountButton />
       </header>
       <main className="adm-main">{body}</main>

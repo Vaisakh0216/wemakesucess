@@ -1,3 +1,4 @@
+import { ThemeToggle } from '../components/ThemeToggle';
 import { SHOW_EMAIL_LOGIN, SHOW_LEGAL } from '../config';
 import { useEffect, useState } from 'react';
 import { signInWithEmail, signInWithGoogle, useAuth } from '../cloud';
@@ -32,6 +33,7 @@ export function LoginPage() {
 
   return (
     <div className="auth-page">
+      <ThemeToggle />
       <Link href="/" className="brand" aria-label="wemakesucess home">
         <span className="mark" aria-hidden="true">
           w

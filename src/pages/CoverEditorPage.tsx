@@ -1,3 +1,4 @@
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountButton } from '../components/Account';
 import { SignInGate } from '../components/SignInGate';
@@ -172,6 +173,7 @@ export function CoverEditorPage({ docId }: { docId: string }) {
         <button className="btn primary" type="button" onClick={onDownload}>
           Download PDF{!paid && <span className="price">· {coverPriceLabel}</span>}
         </button>
+        <ThemeToggle />
         <AccountButton />
       </header>
 

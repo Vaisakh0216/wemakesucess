@@ -1,10 +1,10 @@
 import { useRef, type CSSProperties } from 'react';
 import { SiteFooter, SiteHeader } from '../components/Site';
-import { ResumeThumb } from '../components/ResumeThumb';
+import { HeroDemo } from '../components/HeroDemo';
 import { TemplateGallery } from '../components/TemplateGallery';
 import { coverPriceLabel, priceLabel, SHOW_COVER_LETTERS } from '../config';
+import { useAuth } from '../cloud';
 import { Link, navigate } from '../router';
-import { SAMPLE } from '../shared/resume';
 import { useReveal } from '../useReveal';
 import '../landing.css';
 
@@ -14,8 +14,8 @@ const FAQ: [string, string][] = [
     'Most companies run applications through an applicant tracking system (ATS) that reads your resume as text. Every wemakesucess template is a single column with standard section headings and real, selectable text, so the system reads it in the right order. No tables, text boxes or images that scramble the result.',
   ],
   [
-    'Is it really free?',
-    `Building, editing and previewing are free: sign in with Google or email, no card needed. You pay ${priceLabel} once only when you want the PDF of a resume. After that, download it as many times as you like, including after edits and template changes.`,
+    'When do I pay?',
+    `Only when you want the PDF. Sign in with Google, build and preview your resume, then pay ${priceLabel} once to download it. After that, download it as many times as you like, including after edits and template changes.`,
   ],
   [
     'Is this a subscription?',
@@ -41,57 +41,63 @@ const d = (n: number, step = 0.09): CSSProperties => ({ '--d': `${n * step}s` })
 export function Landing() {
   const start = () => navigate('/new');
   const root = useRef<HTMLDivElement>(null);
+  const auth = useAuth();
+  const signedIn = auth.status === 'in' || auth.status === 'off';
   useReveal(root);
   return (
     <div className="site landing" ref={root}>
       <SiteHeader />
 
       <section className="hero">
+        <svg className="hero-swoosh" viewBox="0 0 1200 760" aria-hidden="true" preserveAspectRatio="none">
+          <path d="M-40 120C140 40 260 210 200 360S60 640 260 700s420-120 560-40 260 150 420 40" />
+          <path d="M1240 60c-120 70-260 10-300 120s90 220 20 330-230 110-260 220" />
+        </svg>
         <div className="hero-copy">
           <h1>
-            Get past the resume bots. <em>Get to the interview.</em>
+            Get past the resume bots.
+            <br />
+            <em>Get to the interview.</em>
           </h1>
           <p className="lead">
-            Build an ATS-friendly resume with guided steps, a live preview and a 10-point ATS check. Free to build. One
-            payment of {priceLabel} to download the PDF.
+            Build an ATS-friendly resume with guided steps, a live preview and a 10-point ATS check. Pay {priceLabel}{' '}
+            once, only when you download the PDF.
           </p>
           <div className="cta-row">
             <button className="btn primary big" type="button" onClick={start}>
-              Create my resume <span className="arrow">→</span>
+              + Create my resume
             </button>
-            <Link href="/templates" className="btn big">
-              Browse templates
-            </Link>
+            {signedIn ? (
+              <Link href="/app" className="btn soft big">
+                My Documents
+              </Link>
+            ) : (
+              <Link href="/login" className="btn soft big">
+                Log in
+              </Link>
+            )}
           </div>
-          <p className="muted small">Sign in free with Google or email. No card until you download.</p>
-          <ul className="facts">
-            <li>
-              <b>4</b> ATS-safe templates
-            </li>
-            <li>
-              <b>{priceLabel}</b> one-time, per resume
-            </li>
-            <li>
-              <b>0</b> subscriptions
-            </li>
-          </ul>
+          <p className="muted small">Sign in with Google. No subscription, nothing renews.</p>
         </div>
-        <div className="hero-art" aria-hidden="true">
-          <ResumeThumb resume={SAMPLE} max={380} />
-          <div className="float-card score-card">
-            <span className="big-num">100</span>
-            <span>
-              ATS check
-              <br />
-              <small>10 of 10 passed</small>
-            </span>
-          </div>
-          <div className="float-card tools-card">
-            <span>✓ Real, selectable text</span>
-            <span>✓ Standard headings</span>
-            <span>✓ Single column</span>
-          </div>
+
+        <div className="hero-art">
+          <HeroDemo />
         </div>
+
+        <ul className="facts">
+          <li data-reveal style={d(1)}>
+            <b>4</b> ATS-safe templates
+          </li>
+          <li data-reveal style={d(2)}>
+            <b>{priceLabel}</b> one-time, per resume
+          </li>
+          <li data-reveal style={d(3)}>
+            <b>10</b> point ATS check
+          </li>
+          <li data-reveal style={d(4)}>
+            <b>0</b> subscriptions
+          </li>
+        </ul>
       </section>
 
       <section className="band" id="templates">
@@ -200,6 +206,9 @@ Senior Software Engineer, Kiranakart
       </section>
 
       <section className="band cta-band">
+        <p className="eyebrow" data-reveal>
+          Ready when you are
+        </p>
         <h2 data-reveal>Your next interview starts with a resume that gets read.</h2>
         <div data-reveal style={d(1)}>
           <button className="btn primary big" type="button" onClick={start}>
@@ -226,3 +235,4 @@ export function TemplatesPage() {
     </div>
   );
 }
+

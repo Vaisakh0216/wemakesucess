@@ -14,7 +14,7 @@
 .landing .hero-copy>:nth-child(4){animation-delay:.24s}
 .landing .hero-copy>:nth-child(5){animation-delay:.3s}
 .landing .hero-copy>:nth-child(6){animation-delay:.36s}
-.landing .hero-art .rthumb{animation:lp-rise .9s .15s var(--ease-out) both}
+.landing .hero-art .browser{animation:lp-rise .9s .15s var(--ease-out) both}
 .landing .hero-art .float-card{animation:lp-pop .7s var(--ease-out) both,lp-float 6s ease-in-out infinite}
 .landing .score-card{animation-delay:.55s,1.3s}
 .landing .tools-card{animation-delay:.7s,2.4s}
