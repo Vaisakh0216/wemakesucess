@@ -11,6 +11,7 @@ export const env = (): Env => ({
   SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
   AI_MODEL: process.env.AI_MODEL,
+  AI_IMPORT_MODEL: process.env.AI_IMPORT_MODEL,
   AI_DAILY_LIMIT: process.env.AI_DAILY_LIMIT,
   UPI_ID: process.env.UPI_ID,
   UPI_NAME: process.env.UPI_NAME,

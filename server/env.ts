@@ -27,6 +27,8 @@ export interface Env {
   ANTHROPIC_API_KEY?: string;
   /** Optional model override for AI writing help. */
   AI_MODEL?: string;
+  /** Model for "Import my CV" (default claude-haiku-5-5). */
+  AI_IMPORT_MODEL?: string;
   /** AI generations per signed-in user per day (default 20). */
   AI_DAILY_LIMIT?: string;
   /** UPI ID that takes payment by QR code while Razorpay is not set up. "off" turns it off. */

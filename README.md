@@ -153,6 +153,7 @@ The editor's AI buttons are **Generate with AI** and **Improve my summary** on t
 - **Setup:** add `ANTHROPIC_API_KEY` in Vercel (console.anthropic.com → API keys). Set a monthly spend limit in the Anthropic Console as a hard cap.
 - **Cost:** the default model is `claude-opus-5-5` at low effort, about ₹1 per generation. Set `AI_MODEL=claude-haiku-5-5` to cut that to about a twentieth.
 - **No invented facts:** the prompt never invents employers, dates or numbers. It writes placeholders such as `[X%]` for the user to fill in.
+- **Import my CV:** on My Documents (and in New resume), users drop a PDF or Word CV and pick a template. The browser reads the text (the file is never uploaded or stored); `/api/ai` with `kind: "import"` (`server/importCv.ts`) maps it into the resume fields and tidies it for ATS in one call, counted as one AI use. It uses `claude-haiku-5-5` by default (well under ₹1 per CV); set `AI_IMPORT_MODEL` to change it. Without `ANTHROPIC_API_KEY`, over the daily limit, or on any AI error, the built-in reader (`src/shared/parse.ts`) fills the editor instead.
 
 ## Develop
 
