@@ -1,5 +1,6 @@
 import type { Resume, SectionKey } from './resume.js';
-import { csv, lines } from './text.js';
+import { plainItems, richPlain } from './rich.js';
+import { csv } from './text.js';
 
 export interface AtsCheck {
   ok: boolean;
@@ -17,8 +18,8 @@ const VERBS =
 export function atsChecks(r: Resume): AtsCheck[] {
   const c = r.contact;
   const jobs = r.experience.filter((e) => e.role || e.company);
-  const bullets = jobs.flatMap((e) => lines(e.bullets));
-  const words = r.summary.trim().split(/\s+/).filter(Boolean).length;
+  const bullets = jobs.flatMap((e) => plainItems(e.bullets));
+  const words = richPlain(r.summary).split(/\s+/).filter(Boolean).length;
   const share = (re: RegExp) => (bullets.length ? bullets.filter((b) => re.test(b)).length / bullets.length : 0);
   const skills = csv(r.skills).length;
   return [

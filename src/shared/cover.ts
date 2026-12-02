@@ -1,6 +1,7 @@
 /** Cover letter model and renderer. Uses the same designs, fonts and header as the resume. */
 import { headerHTML } from './render.js';
 import { ACCENTS, FONTS, LIMITS, TEMPLATES, type Contact, type FontId, type Resume, type TemplateId } from './resume.js';
+import { richHTML, richPlain } from './rich.js';
 import { esc } from './text.js';
 
 export interface Recipient {
@@ -92,13 +93,6 @@ export function normalizeCover(input: unknown): CoverLetter {
 }
 
 export function coverHTML(c: CoverLetter): string {
-  const para = (t: string) =>
-    t
-      .split(/\n\s*\n/)
-      .map((p) => p.trim())
-      .filter(Boolean)
-      .map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`)
-      .join('');
   const to = [c.recipient.name, c.recipient.title, c.recipient.company, ...c.recipient.address.split('\n')]
     .map((x) => x.trim())
     .filter(Boolean)
@@ -108,7 +102,7 @@ export function coverHTML(c: CoverLetter): string {
 ${headerHTML(c.contact)}
 <div class="letter">${c.date ? `<p class="date">${esc(c.date)}</p>` : ''}${to ? `<p class="to">${to}</p>` : ''}${
     c.subject ? `<p class="subject"><b>Re: ${esc(c.subject)}</b></p>` : ''
-  }${c.greeting ? `<p>${esc(c.greeting)}</p>` : ''}${para(c.body)}${c.closing ? `<p class="closing">${esc(c.closing)}</p>` : ''}${
+  }${c.greeting ? `<p>${esc(c.greeting)}</p>` : ''}${richHTML(c.body)}${c.closing ? `<p class="closing">${esc(c.closing)}</p>` : ''}${
     c.signature ? `<p class="signature">${esc(c.signature)}</p>` : ''
   }</div>
 </article>`;
@@ -122,7 +116,7 @@ export function coverFileName(c: CoverLetter): string {
 
 export function coverPlainText(c: CoverLetter): string {
   const to = [c.recipient.name, c.recipient.title, c.recipient.company, c.recipient.address].filter((x) => x.trim()).join('\n');
-  return [c.date, to, c.subject && `Re: ${c.subject}`, c.greeting, c.body.trim(), c.closing, c.signature]
+  return [c.date, to, c.subject && `Re: ${c.subject}`, c.greeting, richPlain(c.body), c.closing, c.signature]
     .filter(Boolean)
     .join('\n\n');
 }
