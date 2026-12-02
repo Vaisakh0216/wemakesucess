@@ -74,6 +74,7 @@ export function normalizeCover(input: unknown): CoverLetter {
       title: s(c.title, 120),
       email: s(c.email, 120),
       phone: s(c.phone, 40),
+      phone2: s(c.phone2, 40),
       location: s(c.location, 120),
       linkedin: s(c.linkedin, 200),
       website: s(c.website, 200),

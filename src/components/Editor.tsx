@@ -152,6 +152,7 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
           {f('contact.title', 'Target job title', { span: true, placeholder: 'e.g. Data Analyst' })}
           {f('contact.email', 'Email', { type: 'email' })}
           {f('contact.phone', 'Phone', { type: 'tel', placeholder: '+91 …' })}
+          {f('contact.phone2', 'Second phone (optional)', { type: 'tel', placeholder: 'Leave blank if none' })}
           {f('contact.location', 'City, State')}
           {f('contact.linkedin', 'LinkedIn')}
           {f('contact.website', 'Portfolio / GitHub', { span: true })}

@@ -12,7 +12,7 @@ const req = (text: string) =>
   });
 
 const reply = {
-  contact: { name: 'Rahul Menon', title: 'Sales Executive', email: 'rahul@example.com', phone: '+91 98765 43210', location: 'Kochi', linkedin: '', website: '' },
+  contact: { name: 'Rahul Menon', title: 'Sales Executive', email: 'rahul@example.com', phone: '+91 98765 43210', phone2: '', location: 'Kochi', linkedin: '', website: '' },
   summary: 'Sales executive in Kochi.',
   experience: [
     { role: 'Sales Executive', company: 'Acme Ltd', location: 'Kochi', start: '2020', end: 'Present', bullets: '• Handle key accounts\n\n- Grow repeat orders' },

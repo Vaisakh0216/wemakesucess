@@ -22,6 +22,15 @@ describe('resumeHTML', () => {
     expect(resumeHTML(SAMPLE)).not.toMatch(/<(table|img|svg|canvas)/);
   });
 
+  it('shows a second phone only when it is filled', () => {
+    const r = normalizeResume({ contact: { name: 'A', email: 'a@x.in', phone: '+91 90000 00001' } });
+    expect(resumeHTML(r)).toContain('a@x.in<span class="sep">|</span>+91 90000 00001</p>');
+    expect(plainText(r)).toMatch(/a@x\.in \| \+91 90000 00001$/m);
+    r.contact.phone2 = '+91 90000 00002';
+    for (const t of TEMPLATES) expect(resumeHTML({ ...r, template: t.id })).toContain('+91 90000 00001<span class="sep">|</span>+91 90000 00002');
+    expect(plainText(r)).toContain('+91 90000 00001 | +91 90000 00002');
+  });
+
   it('escapes user input', () => {
     const r = cloneResume(SAMPLE);
     r.contact.name = '<script>alert(1)</script>';

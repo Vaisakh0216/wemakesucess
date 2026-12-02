@@ -162,6 +162,12 @@ export function parseResumeText(text: string): Resume {
   const email = headText.match(EMAIL)?.[0] ?? text.match(EMAIL)?.[0] ?? '';
   const linkedin = (headText.match(LINKEDIN)?.[0] ?? text.match(LINKEDIN)?.[0] ?? '').replace(/^https?:\/\/(www\.)?/, '');
   const phone = clean(headText.replace(LINKEDIN, '').match(PHONE)?.[1] ?? '');
+  // A second number in the header (10 to 13 digits, so a year range is never taken for one).
+  const digits = (p: string) => p.replace(/\D/g, '');
+  const phone2 =
+    [...headText.replace(LINKEDIN, '').matchAll(new RegExp(PHONE.source, 'g'))]
+      .map((m) => clean(m[1]))
+      .find((p) => digits(p).length >= 10 && digits(p).length <= 13 && !digits(phone).endsWith(digits(p).slice(-10))) ?? '';
   const website = (headText.replace(LINKEDIN, '').replace(EMAIL, '').match(URL_RE)?.[0] ?? '').replace(/^https?:\/\/(www\.)?/, '');
   const plain = header.map(clean).filter((l) => !EMAIL.test(l) && !PHONE.test(l) && !LINKEDIN.test(l));
   const name = titleCase(plain.find((l) => l.split(' ').length <= 5 && !/\d/.test(l)) ?? '');
@@ -215,7 +221,7 @@ export function parseResumeText(text: string): Resume {
   const summary = [...get('summary'), ...(sections.has('summary') ? [] : leftover)].map(clean).join(' ');
 
   return normalizeResume({
-    contact: { name, title, email, phone, location, linkedin, website },
+    contact: { name, title, email, phone, phone2, location, linkedin, website },
     summary,
     experience: jobs('experience'),
     education,

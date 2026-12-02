@@ -63,6 +63,13 @@ describe('importing an existing resume', () => {
     expect(JSON.stringify(r)).not.toContain('hereby declare');
   });
 
+  it('picks up a second phone number from the header', () => {
+    const r = parseResumeText(INDIAN.replace('+91 98765 43210 |', '+91 98765 43210 | +91 99887 76655 |'));
+    expect(r.contact.phone).toBe('+91 98765 43210');
+    expect(r.contact.phone2).toBe('+91 99887 76655');
+    expect(parseResumeText(INDIAN).contact.phone2).toBe('');
+  });
+
   it('round-trips our own plain-text export closely', () => {
     const r = parseResumeText(plainText(SAMPLE));
     expect(r.contact.name).toBe(SAMPLE.contact.name);

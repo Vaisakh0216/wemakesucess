@@ -8,7 +8,7 @@ import { csv, esc, lines } from './text.js';
  */
 /** Name, headline and contact line: shared by resumes and cover letters. */
 export function headerHTML(c: Contact, photoUrl = ''): string {
-  const contact = [c.email, c.phone, c.location, c.linkedin, c.website]
+  const contact = [c.email, c.phone, c.phone2, c.location, c.linkedin, c.website]
     .filter(Boolean)
     .map(esc)
     .join('<span class="sep">|</span>');
@@ -101,7 +101,7 @@ export function plainText(r: Resume): string {
   const bullets = (title: string, items: string[]) => items.length && out.push(title, ...items.map((x) => '- ' + x), '');
   const inline = (title: string, items: string[]) => items.length && out.push(title, items.join(', '), '');
 
-  out.push(c.name, c.title, [c.email, c.phone, c.location, c.linkedin, c.website].filter(Boolean).join(' | '), '');
+  out.push(c.name, c.title, [c.email, c.phone, c.phone2, c.location, c.linkedin, c.website].filter(Boolean).join(' | '), '');
   const text: Record<SectionKey, () => void> = {
     summary: () => r.summary.trim() && out.push('SUMMARY', r.summary.trim(), ''),
     experience: () => jobs('EXPERIENCE', r.experience),
