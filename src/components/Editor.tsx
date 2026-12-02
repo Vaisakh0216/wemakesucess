@@ -3,6 +3,8 @@ import { ACCENTS, BLANK, FONTS, TEMPLATES, type ListKey, type Resume } from '../
 import { AiAssist, type AiContext } from './AiAssist';
 import { Field } from './Field';
 import { PhotoField } from './PhotoField';
+import { RichField } from './RichField';
+import { plainItems, richPlain } from '../shared/rich';
 import { Thumb } from './Thumb';
 
 export const STEPS = [
@@ -32,6 +34,11 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
   const f = (path: string, label: string, opts: Partial<Parameters<typeof Field>[0]> = {}) => {
     const value = path.split('.').reduce<any>((o, k) => o?.[k], r) ?? '';
     return <Field key={path} label={label} value={value} onChange={(v) => setPath(path, v)} {...opts} />;
+  };
+  // Multi-line text gets the rich editor (bold, italic, underline, lists, links).
+  const rich = (path: string, label: string, opts: Partial<Parameters<typeof RichField>[0]> = {}) => {
+    const value = path.split('.').reduce<any>((o, k) => o?.[k], r) ?? '';
+    return <RichField key={path} label={label} value={value} onChange={(v) => setPath(path, v)} {...opts} />;
   };
 
   const entryHead = (list: ListKey, i: number, title: string) => {
@@ -165,14 +172,14 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
       <>
         <h2>Professional summary</h2>
         <p className="hint">Two to four sentences: who you are, your strongest result, and the role you want.</p>
-        {f('summary', 'Summary', { area: true, rows: 7 })}
+        {rich('summary', 'Summary', { rows: 7 })}
         <div className="ai-row">
           <AiAssist kind="summary" label="Generate with AI" context={base} pickLabel="Use this" onPick={(s) => setPath('summary', s)} />
           {r.summary.trim() && (
             <AiAssist
               kind="improve"
               label="Improve my summary"
-              context={() => ({ ...base(), text: r.summary })}
+              context={() => ({ ...base(), text: richPlain(r.summary) })}
               pickLabel="Use this"
               onPick={(s) => setPath('summary', s)}
             />
@@ -197,19 +204,19 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
               {f(`experience.${i}.end`, 'End', { placeholder: 'Present' })}
               {f(`experience.${i}.location`, 'Location', { span: true })}
             </div>
-            {f(`experience.${i}.bullets`, 'Achievements (one per line)', { area: true, rows: 5 })}
+            {rich(`experience.${i}.bullets`, 'Achievements (one per line)', { list: true, rows: 5 })}
             <div className="ai-row">
               <AiAssist
                 kind="bullets"
                 label="Suggest achievements"
-                context={() => ({ ...base(), role: e.role, company: e.company, text: e.bullets })}
+                context={() => ({ ...base(), role: e.role, company: e.company, text: plainItems(e.bullets).join('\n') })}
                 onPick={(s) => appendLine(`experience.${i}.bullets`, r.experience[i]?.bullets ?? '', s)}
               />
               {e.bullets.trim() && (
                 <AiAssist
                   kind="improve"
                   label="Improve these"
-                  context={() => ({ ...base(), role: e.role, company: e.company, text: e.bullets })}
+                  context={() => ({ ...base(), role: e.role, company: e.company, text: plainItems(e.bullets).join('\n') })}
                   pickLabel="Add"
                   onPick={(s) => appendLine(`experience.${i}.bullets`, r.experience[i]?.bullets ?? '', s)}
                   onUseAll={(all) => setPath(`experience.${i}.bullets`, all.join('\n'))}
@@ -233,9 +240,9 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
             <div className="grid2">
               {f(`education.${i}.start`, 'Start')}
               {f(`education.${i}.end`, 'End')}
-              {f(`education.${i}.location`, 'Location')}
-              {f(`education.${i}.details`, 'CGPA / Percentage / Honours')}
+              {f(`education.${i}.location`, 'Location', { span: true })}
             </div>
+            {rich(`education.${i}.details`, 'CGPA / Percentage / Honours', { rows: 2 })}
           </div>
         ))}
         {addBtn('education', 'Add education')}
@@ -266,8 +273,8 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
       <>
         <h2>More sections</h2>
         <p className="hint">Optional. Empty sections are left out. Show, hide or reorder them under Layout.</p>
-        {f('certifications', 'Certifications (one per line)', { area: true, rows: 3 })}
-        {f('awards', 'Awards and achievements (one per line)', { area: true, rows: 3, placeholder: 'Employee of the Quarter, Q2 2024' })}
+        {rich('certifications', 'Certifications (one per line)', { list: true, rows: 3 })}
+        {rich('awards', 'Awards and achievements (one per line)', { list: true, rows: 3, placeholder: 'Employee of the Quarter, Q2 2024' })}
         <h3 className="sub">Volunteering</h3>
         {r.volunteering.map((e, i) => (
           <div className="entry" key={i}>
@@ -278,7 +285,7 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
               {f(`volunteering.${i}.start`, 'Start')}
               {f(`volunteering.${i}.end`, 'End')}
             </div>
-            {f(`volunteering.${i}.bullets`, 'What you did (one per line)', { area: true, rows: 3 })}
+            {rich(`volunteering.${i}.bullets`, 'What you did (one per line)', { list: true, rows: 3 })}
           </div>
         ))}
         {addBtn('volunteering', 'Add volunteering')}
@@ -289,7 +296,7 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
           <div className="entry" key={i}>
             {entryHead('custom', i, c.title)}
             {f(`custom.${i}.title`, 'Section title')}
-            {f(`custom.${i}.body`, 'Items (one per line)', { area: true, rows: 3 })}
+            {rich(`custom.${i}.body`, 'Items (one per line)', { list: true, rows: 3 })}
           </div>
         ))}
         {r.custom.length < 5 && addBtn('custom', 'Add a custom section')}
@@ -306,7 +313,7 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
               {f(`projects.${i}.name`, 'Project name')}
               {f(`projects.${i}.link`, 'Link')}
             </div>
-            {f(`projects.${i}.bullets`, 'What you did (one per line)', { area: true, rows: 3 })}
+            {rich(`projects.${i}.bullets`, 'What you did (one per line)', { list: true, rows: 3 })}
           </div>
         ))}
         {addBtn('projects', 'Add a project')}

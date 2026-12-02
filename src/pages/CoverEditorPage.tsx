@@ -6,6 +6,7 @@ import { accessToken, useAuth } from '../cloud';
 import { AiAssist } from '../components/AiAssist';
 import { Checkout } from '../components/Checkout';
 import { Field } from '../components/Field';
+import { RichField } from '../components/RichField';
 import { Preview } from '../components/Preview';
 import { Thumb } from '../components/Thumb';
 import { coverPriceLabel } from '../config';
@@ -13,7 +14,8 @@ import { getCover, getResume, saveDoc } from '../docs';
 import { adminUnlock, claimUpi, downloadPdf, fetchConfig, isPaid, loadUnlock, payWithRazorpay, restorePurchase, saveUnlock, type ServerConfig, type Unlock } from '../payments';
 import { Link } from '../router';
 import { coverPlainText, todayIN } from '../shared/cover';
-import { csv, lines } from '../shared/text';
+import { plainItems, richPlain } from '../shared/rich';
+import { csv } from '../shared/text';
 import { ACCENTS, FONTS, TEMPLATES } from '../shared/resume';
 import { useCover } from '../useResume';
 
@@ -120,8 +122,8 @@ export function CoverEditorPage({ docId }: { docId: string }) {
     const r = c.resumeId ? getResume(c.resumeId)?.data : null;
     const background = r
       ? [
-          r.summary,
-          ...r.experience.slice(0, 3).map((e) => `${e.role} at ${e.company}: ${lines(e.bullets).slice(0, 4).join('; ')}`),
+          richPlain(r.summary),
+          ...r.experience.slice(0, 3).map((e) => `${e.role} at ${e.company}: ${plainItems(e.bullets).slice(0, 4).join('; ')}`),
           r.education[0] ? `${r.education[0].degree}, ${r.education[0].school}` : '',
         ]
           .filter(Boolean)
@@ -134,7 +136,7 @@ export function CoverEditorPage({ docId }: { docId: string }) {
       skills: r ? csv(r.skills).slice(0, 20).join(', ') : '',
       background,
       jd,
-      text: c.body,
+      text: richPlain(c.body),
     };
   };
 
@@ -219,14 +221,14 @@ export function CoverEditorPage({ docId }: { docId: string }) {
             >
               Use today’s date
             </button>
-            {f('body', 'Body (leave a blank line between paragraphs)', { area: true, rows: 14 })}
+            <RichField label="Body (press Enter twice between paragraphs)" value={c.body} rows={14} onChange={(v) => setPath('body', v)} />
             <div className="ai-row">
               <AiAssist kind="cover" label="Write it with AI" context={aiContext} pickLabel="Use this" onPick={(s) => setPath('body', s)} />
               {c.body.trim() && (
                 <AiAssist
                   kind="improve"
                   label="Improve my letter"
-                  context={() => ({ ...aiContext(), text: c.body })}
+                  context={() => ({ ...aiContext(), text: richPlain(c.body) })}
                   pickLabel="Use this"
                   onPick={(s) => setPath('body', s)}
                 />

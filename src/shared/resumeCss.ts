@@ -22,8 +22,13 @@ export const RESUME_CSS = `.sheet{width:794px;min-height:1123px;background:#fff;
 .r .row .when{white-space:nowrap;font-size:calc(9.5pt*var(--fs,1));color:#444}
 .r .role{font-weight:700}
 .r .org{font-style:normal}
-.r ul{margin:4px 0 0;padding-left:16px}
+.r ul,.r ol{margin:4px 0 0;padding-left:16px}
+.r ol{padding-left:18px}
 .r li{margin:1px 0}
+.r p+p{margin-top:calc(5px*var(--sp,1))}
+.r p+ul,.r p+ol{margin-top:2px}
+.r a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.r strong{font-weight:700}
 .r .skills{margin:0}
 
 /* Classic: centred header, black rules */
@@ -62,6 +67,7 @@ export const RESUME_CSS = `.sheet{width:794px;min-height:1123px;background:#fff;
 /* Cover letter: same header as the resume, then a plain business letter. */
 .r.cover .letter{margin-top:calc(26px*var(--sp,1));font-size:calc(11pt*var(--fs,1));line-height:1.5}
 .r.cover .letter p{margin:0 0 12px}
+.r.cover .letter ul,.r.cover .letter ol{margin:0 0 12px}
 .r.cover .letter .date{margin-bottom:16px}
 .r.cover .letter .to{margin-bottom:16px}
 .r.cover .letter .closing{margin-top:20px;margin-bottom:28px}
