@@ -153,12 +153,9 @@ export function Documents() {
         {kind === 'resume' && (
           <section className="dash-extras" aria-label="More ways to start">
             <div className="extra">
-              <span className="extra-icon" aria-hidden="true">
-                ⇪
-              </span>
               <div>
-                <h2>Already have a resume?</h2>
-                <p>Import a PDF or Word file. We pull your details into the editor so you can restyle it in minutes.</p>
+                <h2>Already have a CV?</h2>
+                <p>Drop it here and we turn it into an ATS-friendly resume in the template you pick. Edit anything before you download.</p>
               </div>
               <ImportButton />
             </div>

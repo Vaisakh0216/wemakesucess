@@ -91,9 +91,16 @@ export function EditorPage({ docId }: { docId: string }) {
 
   useEffect(() => {
     fetchConfig().then(setCfg);
-    if (new URLSearchParams(location.search).has('imported')) {
+    const q = new URLSearchParams(location.search);
+    if (q.has('imported')) {
       history.replaceState(null, '', location.pathname);
-      say('Imported. Check each section: automatic reading is never perfect.', 7000);
+      say(
+        q.get('note') ||
+          (q.get('imported') === 'ai'
+            ? 'Your CV is now an ATS-friendly resume. Check each section, then pick a design you like.'
+            : 'Imported. Check each section: automatic reading is never perfect.'),
+        8000,
+      );
     }
   }, [say]);
 

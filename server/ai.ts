@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { SHOW_COVER_LETTERS } from '../src/shared/features.js';
 import { fail, json, readJson, type Env } from './env.js';
+import { handleImport } from './importCv.js';
 
 /**
  * "Generate with AI" for the editor: summaries, achievement bullets, skills, and
@@ -58,7 +59,7 @@ const SCHEMA = {
 };
 
 /** Count one use against today's limit. Returns credits left, -1 when used up, or null when the token is not valid. */
-async function useCredit(env: Env, token: string, limit: number): Promise<number | null> {
+export async function useCredit(env: Env, token: string, limit: number): Promise<number | null> {
   const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/use_ai_credit`, {
     method: 'POST',
     headers: {
@@ -80,7 +81,8 @@ export async function handleAi(request: Request, env: Env, client?: Pick<Anthrop
   if (!aiConfigured(env)) return fail(503, 'ai_not_configured');
   const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
   if (!token) return fail(401, 'sign_in_required');
-  const body = await readJson(request, 20_000);
+  const body = await readJson(request, 60_000);
+  if (body?.kind === 'import') return handleImport(body, token, env, client);
   const kind = body?.kind as AiKind;
   if (!body || !AI_KINDS.includes(kind)) return fail(400, 'bad_request');
   if (kind === 'cover' && !SHOW_COVER_LETTERS) return fail(404, 'product_unavailable');

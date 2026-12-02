@@ -148,7 +148,18 @@ a{color:inherit}
 .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .start-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
-.import{display:flex;flex-direction:column;gap:6px}
+.start-row .import{flex:1;min-width:260px}
+.import{display:flex;flex-direction:column;gap:10px;width:100%}
+.dropzone{border:2px dashed var(--line);border-radius:14px;padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;cursor:pointer;background:var(--panel);transition:border-color .15s,background .15s}
+.dropzone:hover,.dropzone:focus-visible,.dropzone.over{border-color:var(--accent);background:var(--accent-soft);outline:none}
+.dropzone.busy{cursor:progress;border-style:solid}
+.dropzone .muted{font-size:13px}
+.import.compact .dropzone{padding:14px 12px}
+.dz-icon{width:40px;height:40px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:18px}
+.dz-icon .spinner{width:18px;height:18px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:dzspin .8s linear infinite}
+@keyframes dzspin{to{transform:rotate(360deg)}}
+.dz-templates{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dz-templates .chip{padding:4px 12px}
 .pick-list{display:flex;flex-direction:column;gap:8px}
 .pick-list .btn{justify-content:space-between}
 .pick-list small{color:var(--muted);font-weight:500}

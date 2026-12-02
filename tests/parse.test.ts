@@ -103,3 +103,15 @@ Taught 500 students touch typing in their first language`);
     for (const t of ['', '\n\n', 'just one line', '•\n•\n2020 - 2021', 'EXPERIENCE\n- \n2020']) expect(() => parseResumeText(t)).not.toThrow();
   });
 });
+
+describe('letter-spaced headings', () => {
+  it('reads headings like "E X P E R I E N C E" from designed PDFs', () => {
+    const r = parseResumeText(
+      'Asha Nair\nasha@example.com\nS U M M A R Y\nAnalyst with 3 years in banking operations and reporting.\nE X P E R I E N C E\nAnalyst, HDFC Bank, Kochi   Jan 2021 – Present\n• Built weekly MIS reports\nE D U C AT I O N\nB.Com, St. Teresa’s College   2017 – 2020\nS K I L L S\nExcel, SQL, Power BI',
+    );
+    expect(r.summary).toBe('Analyst with 3 years in banking operations and reporting.');
+    expect(r.experience).toHaveLength(1);
+    expect(r.education).toHaveLength(1);
+    expect(r.skills).toContain('Power BI');
+  });
+});

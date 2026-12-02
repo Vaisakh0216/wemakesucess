@@ -38,10 +38,17 @@ const DEGREE = /\b(b\.?\s?tech|b\.?\s?e\b|bachelor|master|m\.?\s?tech|m\.?\s?sc|
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
 const headingKey = (line: string): Bucket | null => {
   const t = clean(line).replace(/[:：]$/, '').toLowerCase();
-  if (t.length > 40 || t.split(' ').length > 5) return null;
-  for (const [k, re] of HEADINGS) if (re.test(t)) return k;
+  if (t.length > 80) return null;
+  const words = t.split(' ');
+  if (t.length <= 40 && words.length <= 5) for (const [k, re] of HEADINGS) if (re.test(t)) return k;
+  // Letter-spaced headings ("E X P E R I E N C E", "E D U C AT I O N") from designed PDFs.
+  if (words.length >= 4 && words.filter((w) => w.length <= 2).length >= words.length * 0.7) {
+    const tight = t.replace(/ /g, '');
+    for (const [k, re] of TIGHT) if (re.test(tight)) return k;
+  }
   return null;
 };
+const TIGHT: [Bucket, RegExp][] = HEADINGS.map(([k, re]) => [k, new RegExp(re.source.replace(/ /g, ''))]);
 const split = (s: string) =>
   s
     .split(/\s*[,|•·;●▪]\s*|\s{3,}|\t/)

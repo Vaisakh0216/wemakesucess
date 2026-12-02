@@ -7,6 +7,9 @@
     "api/pdf.ts": {
       "memory": 1024,
       "maxDuration": 30
+    },
+    "api/ai.ts": {
+      "maxDuration": 60
     }
   },
   "headers": [
