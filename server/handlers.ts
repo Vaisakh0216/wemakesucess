@@ -380,3 +380,25 @@ export async function handlePdf(request: Request, env: Env, render: PdfRenderer 
     },
   });
 }
+
+/**
+ * Super admin: download any document free, skipping checkout. The account must be
+ * in public.admins (checked by the is_admin() SQL function with the admin's own
+ * sign-in, same check as /admin), so a normal user gets 403 and still pays.
+ * Nothing is saved as a payment, so revenue in /admin stays real.
+ * Returns a signed unlock token when UNLOCK_SECRET is set (needed for server PDFs).
+ */
+export async function handleAdminUnlock(request: Request, env: Env): Promise<Response> {
+  if (!authConfigured(env)) return fail(503, 'sign_in_not_configured');
+  const token = bearer(request);
+  if (!token) return fail(401, 'sign_in_required');
+  const b = await readJson(request, 2_000);
+  const rid = str(b?.rid);
+  if (!RID.test(rid)) return fail(400, 'bad_resume_id');
+  const p = product(b?.product);
+  const admin = await supabaseCall(env, 'is_admin', {}, { token });
+  if (!admin.ok || admin.body !== true) return fail(403, 'not_admin');
+  const oid = 'admin_free';
+  console.log(JSON.stringify({ event: 'admin_free_download', rid, product: p }));
+  return json({ orderId: oid, ...(env.UNLOCK_SECRET ? { token: await signUnlock(tokenFor(rid, oid, p), env.UNLOCK_SECRET) } : {}) });
+}
