@@ -8,6 +8,8 @@ export interface Contact {
   title: string;
   email: string;
   phone: string;
+  /** Optional second number, shown next to the first only when filled. */
+  phone2: string;
   location: string;
   linkedin: string;
   website: string;
@@ -157,6 +159,7 @@ export const SAMPLE: Resume = {
     phone: '+91 98450 12345',
     location: 'Bengaluru, Karnataka',
     linkedin: 'linkedin.com/in/ananya-k-example',
+    phone2: '',
     website: '',
   },
   summary:
@@ -238,6 +241,7 @@ export function normalizeResume(input: unknown): Resume {
       title: str(c.title, 200),
       email: str(c.email, 200),
       phone: str(c.phone, 50),
+      phone2: str(c.phone2, 50),
       location: str(c.location, 200),
       linkedin: str(c.linkedin, 300),
       website: str(c.website, 300),

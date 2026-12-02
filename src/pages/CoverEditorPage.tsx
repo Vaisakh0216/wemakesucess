@@ -231,6 +231,7 @@ export function CoverEditorPage({ docId }: { docId: string }) {
               {f('contact.title', 'Your job title', { span: true })}
               {f('contact.email', 'Email', { type: 'email' })}
               {f('contact.phone', 'Phone', { type: 'tel' })}
+              {f('contact.phone2', 'Second phone (optional)', { type: 'tel' })}
               {f('contact.location', 'City, State')}
               {f('contact.linkedin', 'LinkedIn')}
             </div>
