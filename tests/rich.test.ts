@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { fromEditorDOM, toEditorHTML } from '../src/richDom';
 import { coverHTML, coverFromResume } from '../src/shared/cover';
-import { plainItems, richHTML, richPlain } from '../src/shared/rich';
+import { commaHTML, commaItems, commaPlain, plainItems, richHTML, richPlain } from '../src/shared/rich';
 import { plainText, resumeHTML } from '../src/shared/render';
 import { atsChecks } from '../src/shared/ats';
 import { SAMPLE } from '../src/shared/resume';
@@ -44,6 +44,25 @@ describe('rich text markup', () => {
   it('strips markup for plain text, ATS checks and AI', () => {
     expect(richPlain('**Led** *a* __b__ [c](https://c.com) 5\\* \\_x')).toBe('Led a b c 5* _x');
     expect(plainItems('**Led** team\n1. *Cut* cost')).toEqual(['Led team', 'Cut cost']);
+  });
+});
+
+describe('skills', () => {
+  it('keeps a plain comma list exactly as before', () => {
+    expect(commaHTML('Java, Go\nPayments (UPI, cards)', 'skills')).toBe('<p class="skills">Java, Go, Payments (UPI, cards)</p>');
+    expect(commaItems('Java, Go\nPayments (UPI, cards)')).toEqual(['Java', 'Go', 'Payments (UPI, cards)']);
+  });
+  it('formats within the list, even across commas', () => {
+    expect(commaHTML('**Java, Go**, *SQL*')).toBe('<p><strong>Java, Go</strong>, <em>SQL</em></p>');
+    expect(commaItems('**Java, Go**, *SQL*')).toEqual(['Java', 'Go', 'SQL']);
+  });
+  it('keeps grouped lines and lists', () => {
+    const g = '**Languages:** Java, Go\n**Tools:** Docker';
+    expect(commaHTML(g)).toBe('<p><strong>Languages:</strong> Java, Go<br><strong>Tools:</strong> Docker</p>');
+    expect(commaPlain(g)).toBe('Languages: Java, Go\nTools: Docker');
+    expect(commaItems(g).length).toBe(3);
+    expect(commaHTML('- Java\n- Go')).toBe('<ul><li>Java</li><li>Go</li></ul>');
+    expect(commaItems('- Java\n- Go, SQL')).toEqual(['Java', 'Go', 'SQL']);
   });
 });
 

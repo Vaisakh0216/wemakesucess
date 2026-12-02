@@ -10,7 +10,7 @@
  *
  * Output is plain semantic HTML (strong, em, u, a, ul, ol, p) that every ATS reads as text.
  */
-import { esc } from './text.js';
+import { csv, esc } from './text.js';
 
 const PH = 0xe000; // private-use placeholders for escaped characters
 const BULLET = /^\s*(?:(?:[-•–]|\*(?=\s))\s*)+/;
@@ -178,3 +178,27 @@ export function richPlain(src: string | undefined, listMode = false): string {
 /** List items with markup removed, one per entry, for checks and prompts. */
 export const plainItems = (src: string | undefined): string[] =>
   blocks(src, true).flatMap((b) => (b.kind === 'p' ? b.lines : b.items)).map(plainInline).filter(Boolean);
+
+/**
+ * Comma-list fields (Skills). Normally one comma-separated line, as before. Bulleted or
+ * numbered lines render as a list, and grouped lines ("**Languages:** Java, Go") stay lines.
+ */
+const hasList = (src: string) => {
+  const bs = blocks(src);
+  if (bs.some((b) => b.kind !== 'p')) return true;
+  // Grouped lines such as "Languages: Java, Go" on each line stay as separate lines.
+  const ls = bs.flatMap((b) => (b.kind === 'p' ? b.lines : [])).map(plainInline);
+  return ls.length > 1 && ls.every((l) => /^[^,:]{1,40}:\s/.test(l));
+};
+export function commaHTML(src: string | undefined, cls = ''): string {
+  const s = String(src || '');
+  if (hasList(s)) return richHTML(s);
+  const items = csv(s);
+  return items.length ? `<p${cls ? ` class="${cls}"` : ''}>${inlineHTML(items.join(', '))}</p>` : '';
+}
+export function commaPlain(src: string | undefined): string {
+  const s = String(src || '');
+  return hasList(s) ? richPlain(s) : plainInline(csv(s).join(', '));
+}
+/** The separate items, markup removed, for counting and AI prompts. */
+export const commaItems = (src: string | undefined): string[] => csv(richPlain(src).replace(/^(?:- |\d+\. )/gm, ''));

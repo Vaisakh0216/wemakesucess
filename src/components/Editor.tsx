@@ -4,7 +4,7 @@ import { AiAssist, type AiContext } from './AiAssist';
 import { Field } from './Field';
 import { PhotoField } from './PhotoField';
 import { RichField } from './RichField';
-import { plainItems, richPlain } from '../shared/rich';
+import { commaItems, plainItems, richPlain } from '../shared/rich';
 import { Thumb } from './Thumb';
 
 export const STEPS = [
@@ -81,7 +81,7 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
       .filter((e) => e.role)
       .map((e) => [e.role, e.company].filter(Boolean).join(' at '))
       .join('; '),
-    skills: r.skills,
+    skills: commaItems(r.skills).join(', '),
   });
   const appendLine = (path: string, cur: string, line: string) => setPath(path, cur.trim() ? `${cur.replace(/\s+$/, '')}\n${line}` : line);
 
@@ -254,9 +254,9 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
         <h2>Skills</h2>
         <p className="hint">
           Separate with commas. Copy the exact wording from the job description, for example “Microsoft Excel” rather
-          than “spreadsheets”.
+          than “spreadsheets”. To group them, start each line with a bold label, like “Languages: Java, Go”.
         </p>
-        {f('skills', 'Skills', { area: true, rows: 5 })}
+        {rich('skills', 'Skills', { rows: 5 })}
         <div className="ai-row">
           <AiAssist
             kind="skills"
