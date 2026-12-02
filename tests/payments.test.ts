@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hmacHex, signUnlock, verifyRazorpaySignature, verifyUnlock } from '../server/crypto';
-import { handleConfig, handleOrder, handlePdf, handleRazorpaySync, handleRazorpayWebhook, handleRestore, handleUpiClaim, handleVerify } from '../server/handlers';
+import { handleAdminUnlock, handleConfig, handleOrder, handlePdf, handleRazorpaySync, handleRazorpayWebhook, handleRestore, handleUpiClaim, handleVerify } from '../server/handlers';
 import { refFor, upiLink } from '../src/shared/upi';
 
 // Cover letters are switched off on the site for now. These tests keep the
@@ -438,5 +438,44 @@ describe('Razorpay with sign-in and the payments table', () => {
       const missing = await (await handleRazorpaySync(req({}, { authorization: 'Bearer admin' }), live)).json();
       expect(missing.auto).toMatchObject({ ok: false, problem: 'function_missing' });
     });
+  });
+});
+
+describe('admin free download', () => {
+  const authEnv = { ...env, SUPABASE_URL: 'https://sb.supabase.co', SUPABASE_ANON_KEY: 'anon' };
+  const req = (body: unknown, token?: string) =>
+    new Request('https://x/api/admin-unlock', {
+      method: 'POST',
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+      body: JSON.stringify(body),
+    });
+  const mockIsAdmin = (yes: boolean) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        expect(String(url)).toBe('https://sb.supabase.co/rest/v1/rpc/is_admin');
+        return Response.json(yes);
+      }),
+    );
+
+  it('gives a super admin a signed unlock for the right product', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    mockIsAdmin(true);
+    const res = await handleAdminUnlock(req({ rid: RID }, 'admin-token'), authEnv);
+    expect(res.status).toBe(200);
+    const { token, orderId } = await res.json();
+    expect(orderId).toBe('admin_free');
+    expect(await verifyUnlock(token, 'unlock-secret')).toMatchObject({ rid: RID, oid: 'admin_free' });
+    const cover = await (await handleAdminUnlock(req({ rid: RID, product: 'cover' }, 'admin-token'), authEnv)).json();
+    expect((await verifyUnlock(cover.token, 'unlock-secret'))?.p).toBe('cover');
+    // The token is passed to Supabase as the user's own sign-in.
+    expect((fetch as any).mock.calls[0][1].headers.authorization).toBe('Bearer admin-token');
+  });
+
+  it('refuses normal users and signed-out requests', async () => {
+    mockIsAdmin(false);
+    expect((await handleAdminUnlock(req({ rid: RID }, 'user-token'), authEnv)).status).toBe(403);
+    expect((await handleAdminUnlock(req({ rid: RID }), authEnv)).status).toBe(401);
+    expect((await handleAdminUnlock(req({ rid: RID }, 't'), env)).status).toBe(503);
   });
 });

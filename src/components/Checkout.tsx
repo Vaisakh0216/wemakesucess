@@ -81,8 +81,10 @@ export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRest
         <div className="mb">
           <div className="success">
             <div className="big">✓</div>
-            <h3 id="mt">{unlock.demo ? 'Demo payment complete' : unlock.upi ? 'Thank you! PDF unlocked' : 'Payment successful'}</h3>
-            {unlock.upi ? (
+            <h3 id="mt">{unlock.admin ? 'Admin: free download' : unlock.demo ? 'Demo payment complete' : unlock.upi ? 'Thank you! PDF unlocked' : 'Payment successful'}</h3>
+            {unlock.admin ? (
+              <p>Your account is a super admin, so this PDF is free. Nothing is charged or recorded as a payment.</p>
+            ) : unlock.upi ? (
               <p>
                 UPI reference <span className="mono">{unlock.orderId.replace(/^upi_/, '')}</span>. We match every reference
                 with our bank statement.

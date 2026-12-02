@@ -10,7 +10,7 @@ import { Preview } from '../components/Preview';
 import { Thumb } from '../components/Thumb';
 import { coverPriceLabel } from '../config';
 import { getCover, getResume, saveDoc } from '../docs';
-import { claimUpi, downloadPdf, fetchConfig, isPaid, loadUnlock, payWithRazorpay, restorePurchase, saveUnlock, type ServerConfig, type Unlock } from '../payments';
+import { adminUnlock, claimUpi, downloadPdf, fetchConfig, isPaid, loadUnlock, payWithRazorpay, restorePurchase, saveUnlock, type ServerConfig, type Unlock } from '../payments';
 import { Link } from '../router';
 import { coverPlainText, todayIN } from '../shared/cover';
 import { csv, lines } from '../shared/text';
@@ -81,6 +81,19 @@ export function CoverEditorPage({ docId }: { docId: string }) {
     const u = await payWithRazorpay(docId, { name: c.contact.name, email: c.contact.email, contact: c.contact.phone.replace(/[^\d+]/g, '') }, 'cover', await accessToken());
     if (u) setPaid(u);
   };
+
+  // Super admins download free: the server checks the account and signs an unlock.
+  useEffect(() => {
+    if (paid || auth.status !== 'in') return;
+    let live = true;
+    accessToken()
+      .then((t) => adminUnlock(docId, 'cover', t))
+      .then((u) => live && u && setPaid(u));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.status, !!paid, docId]);
 
   // With sign-in switched on, a PDF needs an account: the purchase is saved there.
   const needsSignIn = auth.status === 'out';
@@ -155,7 +168,7 @@ export function CoverEditorPage({ docId }: { docId: string }) {
           </button>
         </div>
         <span className="spacer" />
-        <span className={'pill' + (paid ? ' paid' : '')}>{paid ? 'PDF unlocked' : 'Free preview'}</span>
+        <span className={'pill' + (paid ? ' paid' : '')}>{paid?.admin ? 'Admin: free download' : paid ? 'PDF unlocked' : 'Free preview'}</span>
         <button
           className="btn"
           type="button"

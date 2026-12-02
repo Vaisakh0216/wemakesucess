@@ -29,6 +29,8 @@ export interface Unlock {
   demo?: boolean;
   /** Paid by UPI QR; orderId is "upi_" + the 12-digit UPI reference. */
   upi?: boolean;
+  /** Free download for a super admin account. Kept in memory only, never saved as a purchase. */
+  admin?: boolean;
 }
 
 /** The unlock counts as paid on this server. Demo unlocks stop counting once any real payment method is on. */
@@ -211,6 +213,25 @@ export async function claimUpi(
   const u: Unlock = { rid, orderId, upi: true, ...(token ? { token } : {}) };
   saveUnlock(u);
   return u;
+}
+
+let notAdminFor: string | null = null;
+
+/**
+ * Super admins download free. The server checks the signed-in account is an admin
+ * and returns a signed unlock; anyone else gets null and goes through checkout.
+ * Not saved to the browser or the account, so it is never counted as a purchase.
+ */
+export async function adminUnlock(rid: string, product: 'resume' | 'cover', accessToken: string | null): Promise<Unlock | null> {
+  if (!accessToken || notAdminFor === accessToken) return null;
+  try {
+    const { orderId, token } = await post<{ orderId: string; token?: string }>('/api/admin-unlock', { rid, product }, accessToken);
+    return { rid, orderId, admin: true, ...(token ? { token } : {}) };
+  } catch {
+    // Not an admin (or the check failed): ask once per sign-in, then use the normal checkout.
+    notAdminFor = accessToken;
+    return null;
+  }
 }
 
 /** Recover an unlock from a paid Razorpay order id (shown on the receipt). */

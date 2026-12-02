@@ -11,7 +11,7 @@ import { DesignToolbar } from '../components/DesignToolbar';
 import { Preview, type Issue } from '../components/Preview';
 import { priceLabel } from '../config';
 import { getDoc, saveDoc } from '../docs';
-import { claimUpi, downloadPdf, fetchConfig, isPaid, loadUnlock, payWithRazorpay, restorePurchase, saveUnlock, type ServerConfig, type Unlock } from '../payments';
+import { adminUnlock, claimUpi, downloadPdf, fetchConfig, isPaid, loadUnlock, payWithRazorpay, restorePurchase, saveUnlock, type ServerConfig, type Unlock } from '../payments';
 import { Link } from '../router';
 import { atsChecks, atsScore } from '../shared/ats';
 import { plainText } from '../shared/render';
@@ -164,6 +164,19 @@ export function EditorPage({ docId }: { docId: string }) {
     } else track('pay_dismiss', { method: 'razorpay' }, rid);
   };
 
+  // Super admins download free: the server checks the account and signs an unlock.
+  useEffect(() => {
+    if (paid || auth.status !== 'in') return;
+    let live = true;
+    accessToken()
+      .then((t) => adminUnlock(rid, 'resume', t))
+      .then((u) => live && u && setPaid(u));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.status, !!paid, rid]);
+
   // With sign-in switched on, a PDF needs an account: the purchase is saved there.
   const needsSignIn = auth.status === 'out';
   const onDownload = () => {
@@ -235,7 +248,7 @@ export function EditorPage({ docId }: { docId: string }) {
           </button>
         </div>
         <span className="spacer" />
-        <span className={'pill' + (paid ? ' paid' : '')}>{paid ? 'PDF unlocked' : 'Free preview'}</span>
+        <span className={'pill' + (paid ? ' paid' : '')}>{paid?.admin ? 'Admin: free download' : paid ? 'PDF unlocked' : 'Free preview'}</span>
         <button className="btn" type="button" onClick={copyText}>
           Copy plain text
         </button>
