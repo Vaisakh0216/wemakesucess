@@ -1,5 +1,5 @@
 import type { Contact, Resume, SectionKey } from './resume.js';
-import { richHTML, richPlain } from './rich.js';
+import { commaHTML, commaPlain, richHTML, richPlain } from './rich.js';
 import { csv, esc } from './text.js';
 
 /**
@@ -57,7 +57,7 @@ export function resumeHTML(r: Resume): string {
     summary: () => sec('summary', 'Summary', richHTML(r.summary)),
     experience: () => sec('experience', 'Experience', exp),
     education: () => sec('education', 'Education', edu),
-    skills: () => sec('skills', 'Skills', inline(csv(r.skills), 'skills')),
+    skills: () => sec('skills', 'Skills', commaHTML(r.skills, 'skills')),
     projects: () => sec('projects', 'Projects', prj),
     certifications: () => sec('certifications', 'Certifications', ul(r.certifications)),
     awards: () => sec('awards', 'Awards', ul(r.awards)),
@@ -114,7 +114,7 @@ export function plainText(r: Resume): string {
       }
       out.push('');
     },
-    skills: () => inline('SKILLS', csv(r.skills)),
+    skills: () => r.skills.trim() && out.push('SKILLS', commaPlain(r.skills), ''),
     projects: () => {
       const prj = r.projects.filter((p) => p.name);
       if (!prj.length) return;

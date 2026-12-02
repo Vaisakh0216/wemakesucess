@@ -14,8 +14,7 @@ import { getCover, getResume, saveDoc } from '../docs';
 import { adminUnlock, claimUpi, downloadPdf, fetchConfig, isPaid, loadUnlock, payWithRazorpay, restorePurchase, saveUnlock, type ServerConfig, type Unlock } from '../payments';
 import { Link } from '../router';
 import { coverPlainText, todayIN } from '../shared/cover';
-import { plainItems, richPlain } from '../shared/rich';
-import { csv } from '../shared/text';
+import { commaItems, plainItems, richPlain } from '../shared/rich';
 import { ACCENTS, FONTS, TEMPLATES } from '../shared/resume';
 import { useCover } from '../useResume';
 
@@ -133,7 +132,7 @@ export function CoverEditorPage({ docId }: { docId: string }) {
       title: c.contact.title,
       role: c.subject,
       company: c.recipient.company,
-      skills: r ? csv(r.skills).slice(0, 20).join(', ') : '',
+      skills: r ? commaItems(r.skills).slice(0, 20).join(', ') : '',
       background,
       jd,
       text: richPlain(c.body),
