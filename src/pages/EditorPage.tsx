@@ -8,6 +8,7 @@ import { AtsPanel, ScoreRing } from '../components/AtsPanel';
 import { Checkout } from '../components/Checkout';
 import { Editor, type StepId } from '../components/Editor';
 import { DesignToolbar } from '../components/DesignToolbar';
+import { FinalPreview } from '../components/FinalPreview';
 import { Preview, type Issue } from '../components/Preview';
 import { priceLabel } from '../config';
 import { getDoc, saveDoc } from '../docs';
@@ -179,6 +180,7 @@ export function EditorPage({ docId }: { docId: string }) {
 
   // With sign-in switched on, a PDF needs an account: the purchase is saved there.
   const needsSignIn = auth.status === 'out';
+  const [previewOpen, setPreviewOpen] = useState(false);
   const onDownload = () => {
     if (auth.status === 'loading') return say('Checking your account…');
     track('download_click', { paid: !!paid, ats: pct, pages }, rid);
@@ -252,6 +254,10 @@ export function EditorPage({ docId }: { docId: string }) {
         <button className="btn" type="button" onClick={copyText}>
           Copy plain text
         </button>
+        <button className="btn preview-btn" type="button" onClick={() => setPreviewOpen(true)} title="See the finished pages before you download">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z" /><circle cx="8" cy="8" r="2" /></svg>
+          <span>Preview</span>
+        </button>
         <button className="btn primary" type="button" onClick={onDownload}>
           Download PDF{!paid && <span className="price">· {priceLabel}</span>}
         </button>
@@ -274,6 +280,7 @@ export function EditorPage({ docId }: { docId: string }) {
             say('Loaded the example resume. Undo to get yours back.');
           }}
           onDownload={onDownload}
+          onPreview={() => setPreviewOpen(true)}
           priceLabel={priceLabel}
         />
         <section className="stage" aria-label="Live preview">
@@ -312,6 +319,17 @@ export function EditorPage({ docId }: { docId: string }) {
             track('upi_claim', { product: 'resume' }, rid);
           }}
           onDownload={() => download()}
+        />
+      )}
+      {previewOpen && (
+        <FinalPreview
+          resume={resume}
+          downloadLabel={paid ? 'Download PDF' : `Download PDF · ${priceLabel}`}
+          onClose={() => setPreviewOpen(false)}
+          onDownload={() => {
+            setPreviewOpen(false);
+            onDownload();
+          }}
         />
       )}
       {toast && (

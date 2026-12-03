@@ -7,6 +7,7 @@ import { AiAssist } from '../components/AiAssist';
 import { Checkout } from '../components/Checkout';
 import { Field } from '../components/Field';
 import { RichField } from '../components/RichField';
+import { FinalPreview } from '../components/FinalPreview';
 import { Preview } from '../components/Preview';
 import { Thumb } from '../components/Thumb';
 import { coverPriceLabel } from '../config';
@@ -98,6 +99,7 @@ export function CoverEditorPage({ docId }: { docId: string }) {
 
   // With sign-in switched on, a PDF needs an account: the purchase is saved there.
   const needsSignIn = auth.status === 'out';
+  const [previewOpen, setPreviewOpen] = useState(false);
   const onDownload = () => {
     if (auth.status === 'loading') return say('Checking your account…');
     if (needsSignIn) return setGateOpen(true);
@@ -183,6 +185,10 @@ export function CoverEditorPage({ docId }: { docId: string }) {
           }}
         >
           Copy plain text
+        </button>
+        <button className="btn preview-btn" type="button" onClick={() => setPreviewOpen(true)} title="See the finished pages before you download">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z" /><circle cx="8" cy="8" r="2" /></svg>
+          <span>Preview</span>
         </button>
         <button className="btn primary" type="button" onClick={onDownload}>
           Download PDF{!paid && <span className="price">· {coverPriceLabel}</span>}
@@ -296,9 +302,14 @@ export function CoverEditorPage({ docId }: { docId: string }) {
                 ))}
               </div>
             </div>
-            <button className="btn primary" type="button" style={{ alignSelf: 'flex-start' }} onClick={onDownload}>
-              Download PDF{!paid && ` · ${coverPriceLabel}`}
-            </button>
+            <span className="nav-end" style={{ alignSelf: 'flex-start', justifyContent: 'flex-start' }}>
+              <button className="btn" type="button" onClick={() => setPreviewOpen(true)}>
+                Preview
+              </button>
+              <button className="btn primary" type="button" onClick={onDownload}>
+                Download PDF{!paid && ` · ${coverPriceLabel}`}
+              </button>
+            </span>
           </div>
         </section>
         <section className="stage" aria-label="Live preview">
@@ -323,6 +334,17 @@ export function CoverEditorPage({ docId }: { docId: string }) {
           docId={docId}
           onUpiClaim={async (utr) => setPaid(await claimUpi(docId, utr, 'cover', { name: c.contact.name, email: c.contact.email }, await accessToken()))}
           onDownload={() => download()}
+        />
+      )}
+      {previewOpen && (
+        <FinalPreview
+          cover={c}
+          downloadLabel={paid ? 'Download PDF' : `Download PDF · ${coverPriceLabel}`}
+          onClose={() => setPreviewOpen(false)}
+          onDownload={() => {
+            setPreviewOpen(false);
+            onDownload();
+          }}
         />
       )}
       {toast && (

@@ -27,10 +27,12 @@ interface Props {
   update: (fn: (r: Resume) => void) => void;
   onReset: () => void;
   onDownload: () => void;
+  /** Opens the finished-pages preview. */
+  onPreview?: () => void;
   priceLabel: string;
 }
 
-export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDownload, priceLabel }: Props) {
+export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDownload, onPreview, priceLabel }: Props) {
   const f = (path: string, label: string, opts: Partial<Parameters<typeof Field>[0]> = {}) => {
     const value = path.split('.').reduce<any>((o, k) => o?.[k], r) ?? '';
     return <Field key={path} label={label} value={value} onChange={(v) => setPath(path, v)} {...opts} />;
@@ -345,9 +347,16 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
               Next: {next.label} →
             </button>
           ) : (
-            <button className="btn primary" type="button" onClick={onDownload}>
-              Download PDF · {priceLabel}
-            </button>
+            <span className="nav-end">
+              {onPreview && (
+                <button className="btn" type="button" onClick={onPreview}>
+                  Preview
+                </button>
+              )}
+              <button className="btn primary" type="button" onClick={onDownload}>
+                Download PDF · {priceLabel}
+              </button>
+            </span>
           )}
         </div>
         {SHOW_LEGAL && (
