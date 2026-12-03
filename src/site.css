@@ -119,8 +119,6 @@ a{color:inherit}
 @media (max-width:560px){
   .foot-cols{grid-template-columns:1fr 1fr}
   .doc-title{width:120px}
-  .top .brand-name{display:none}
-  .dash-top .brand-name{display:none}
 }
 
 /* Account */
@@ -251,7 +249,6 @@ a{color:inherit}
   .dash{grid-template-columns:1fr}
   .dash-side{position:sticky;z-index:10;height:auto;flex-direction:row;align-items:center;gap:8px;padding:10px 16px;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto}
   .dash-side>.brand{margin:0 8px 0 0}
-  .dash-side .brand-name{display:none}
   .side-nav{flex-direction:row}
   .side-nav a,.side-nav button{padding:8px 10px;white-space:nowrap;font-size:13px}
   .side-card{display:none}
@@ -406,7 +403,8 @@ a{color:inherit}
 
 /* Phones: keep headers on one line and nothing wider than the screen. */
 @media (max-width:420px){
-  .site-top .brand-name{display:none}
+  .brand{font-size:17px;gap:7px}.brand .mark{width:24px;height:24px}
+  .site-top{gap:6px}.site-actions{gap:6px}.site-login{white-space:nowrap}
 }
 @media (max-width:560px){
   .side-nav span{display:none}
