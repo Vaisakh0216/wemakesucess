@@ -5,14 +5,15 @@ import { SHOW_COVER_LETTERS } from './config';
 import { createDoc, getCover, getResume, listDocs, subscribeDocs } from './docs';
 import { SAMPLE, TEMPLATES } from './shared/resume';
 import { ExpertChat } from './components/ExpertChat';
-import { Documents } from './pages/Documents';
-import { CoverEditorPage } from './pages/CoverEditorPage';
-import { EditorPage } from './pages/EditorPage';
 import { Landing, TemplatesPage } from './pages/Landing';
 import { LoginPage } from './pages/Login';
 import { Link, navigate, usePath } from './router';
 
 // Only super admins open this, so it is a separate download.
+// Signed-in pages load on demand, so the public home page downloads less and paints sooner.
+const Documents = lazy(() => import('./pages/Documents').then((m) => ({ default: m.Documents })));
+const EditorPage = lazy(() => import('./pages/EditorPage').then((m) => ({ default: m.EditorPage })));
+const CoverEditorPage = lazy(() => import('./pages/CoverEditorPage').then((m) => ({ default: m.CoverEditorPage })));
 const AdminPage = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminPage })));
 
 const HOME_TITLE = 'aiBuildCV: AI Resume Builder & ATS CV Maker | ₹299 once';
@@ -26,7 +27,9 @@ export default function App() {
   useEffect(() => trackPage(), [path]);
   return (
     <>
-      <Page path={path} />
+      <Suspense fallback={<Loading text="Loading…" />}>
+        <Page path={path} />
+      </Suspense>
       {CHAT_PATHS.includes(path) && <ExpertChat />}
     </>
   );
