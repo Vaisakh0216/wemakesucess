@@ -51,9 +51,17 @@ export function SiteFooter() {
       <div className="foot-cols">
         <div>
           <h4>Resume</h4>
-          <Link href="/templates">Resume templates</Link>
+          <a href="/resume-templates">Resume templates</a>
           <Link href="/app">My Documents</Link>
-          <a href="/#how">How to write a resume</a>
+        </div>
+        <div>
+          <h4>Guides</h4>
+          <a href="/ai-resume-builder">AI resume builder</a>
+          <a href="/ats-resume-checker">ATS resume checker</a>
+          <a href="/how-to-write-a-resume">How to write a resume</a>
+          <a href="/resume-format-for-freshers">Resume for freshers</a>
+          <a href="/resume-vs-cv">Resume vs CV</a>
+          <a href="/cv-maker">CV maker</a>
         </div>
         <div>
           <h4>Company</h4>

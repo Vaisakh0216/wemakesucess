@@ -62,7 +62,7 @@ a{color:inherit}
 .cta-band{text-align:center}
 .site-foot{border-top:1px solid var(--line);background:var(--panel);padding:36px 20px 20px;display:grid;grid-template-columns:1fr 2fr;gap:24px;max-width:none}
 .site-foot p{color:var(--muted);margin:8px 0 0}
-.foot-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.foot-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px}
 .foot-cols div{display:flex;flex-direction:column;gap:6px}
 .foot-cols h4{margin:0 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .foot-cols a{text-decoration:none;font-size:14px}
