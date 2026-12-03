@@ -124,8 +124,8 @@ export function EditorPage({ docId }: { docId: string }) {
     setCheckoutOpen(false);
     say('Preparing your PDF…', 8000);
     try {
-      const how = await downloadPdf(resume, unlock, cfg);
-      track('pdf_download', { how }, rid);
+      const { how, why } = await downloadPdf(resume, unlock, cfg, await accessToken());
+      track('pdf_download', { how, ...(why ? { why } : {}) }, rid);
       say(how === 'file' ? 'PDF downloaded' : 'Choose “Save as PDF” in the print dialog.', 5000);
     } catch (e) {
       say(e instanceof Error ? e.message : 'Download failed. Please try again.', 6000);
@@ -166,7 +166,7 @@ export function EditorPage({ docId }: { docId: string }) {
 
   // Super admins download free: the server checks the account and signs an unlock.
   useEffect(() => {
-    if (paid || auth.status !== 'in') return;
+    if (paid?.token || auth.status !== 'in') return;
     let live = true;
     accessToken()
       .then((t) => adminUnlock(rid, 'resume', t))
@@ -175,7 +175,7 @@ export function EditorPage({ docId }: { docId: string }) {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth.status, !!paid, rid]);
+  }, [auth.status, !!paid?.token, rid]);
 
   // With sign-in switched on, a PDF needs an account: the purchase is saved there.
   const needsSignIn = auth.status === 'out';

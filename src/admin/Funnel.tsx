@@ -4,6 +4,16 @@ import { priceLabel } from '../config';
 import { adminApi, day, num, when, type Funnel, type Journey, type JourneyEvent, type JourneyFilter, type Split } from './api';
 import { ErrorBox, Stat, useLoad } from './ui';
 
+/** Why a paid download fell back to the print dialog (see downloadPdf). */
+const WHY: Record<string, string> = {
+  server_pdf_off: 'server PDFs off (UNLOCK_SECRET not set?)',
+  no_token: 'purchase has no signed token',
+  network: 'PDF server unreachable',
+  http_500: 'PDF server error',
+  http_504: 'PDF server timed out',
+  http_413: 'resume too large',
+};
+
 /**
  * Drop-off: where visitors stop on the way to paying, and why.
  * Built from the site's own events (supabase/schema.sql → events, admin_funnel, admin_journeys).
@@ -457,7 +467,7 @@ function describe(e: JourneyEvent): string {
   if (typeof p.pages === 'number' && p.pages > 1) bits.push(`${p.pages} pages`);
   if (p.method) bits.push(String(p.method));
   if (p.r) bits.push(String(p.r));
-  if (p.how) bits.push(p.how === 'file' ? 'file' : 'print dialog');
+  if (p.how) bits.push(p.how === 'file' ? 'file' : `print dialog${p.why ? `: ${WHY[String(p.why)] ?? String(p.why)}` : ''}`);
   if (p.paid === true) bits.push('already paid');
   return eventLabel(e.name) + (bits.length ? ` (${bits.join(', ')})` : '');
 }
