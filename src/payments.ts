@@ -243,36 +243,66 @@ export async function restorePurchase(rid: string, orderId: string): Promise<Unl
 }
 
 /**
- * Download the PDF. Uses the server renderer when available; otherwise (demo mode,
- * or Browser Rendering not set up yet) falls back to the browser's Save as PDF.
- * Returns 'file' or 'print' so the UI can explain what happens.
+ * Download the PDF. Uses the server renderer when available, so the person gets a real
+ * file named after them. Only when that is impossible (demo mode, server PDFs off, a
+ * purchase without a signed token, or the renderer failing twice) does it fall back to
+ * the browser's Save as PDF, and it says why so the reason shows in analytics.
  */
 export type Printable = { kind: 'resume'; resume: Resume } | { kind: 'cover'; cover: CoverLetter };
+export interface DownloadResult {
+  how: 'file' | 'print';
+  /** Why it printed instead of downloading a file. */
+  why?: string;
+}
 
-export async function downloadPdf(doc: Resume | Printable, unlock: Unlock, cfg: ServerConfig): Promise<'file' | 'print'> {
+export async function downloadPdf(
+  doc: Resume | Printable,
+  unlock: Unlock,
+  cfg: ServerConfig,
+  accessToken?: string | null,
+): Promise<DownloadResult> {
   const d: Printable = 'kind' in doc ? doc : { kind: 'resume', resume: doc };
-  if (cfg.payments && !unlock.token && !unlock.upi) throw new Error('Please complete the payment to download.');
+  // A UPI purchase saved before server PDFs were switched on has no signed token. Claiming the
+  // same reference again is harmless (the server records it once) and returns a token.
+  if (cfg.serverPdf && !unlock.token && unlock.upi && /^upi_\d{12}$/.test(unlock.orderId)) {
+    unlock = await claimUpi(unlock.rid, unlock.orderId.slice(4), d.kind, {}, accessToken).catch(() => unlock);
+  }
+  if (cfg.payments && !unlock.token && !unlock.upi && !unlock.admin) throw new Error('Please complete the payment to download.');
   const name = d.kind === 'cover' ? coverFileName(d.cover) : fileName(d.resume);
-  if (unlock.token && cfg.serverPdf) {
-    const res = await fetch('/api/pdf', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ rid: unlock.rid, token: unlock.token, ...d }),
-    });
-    if (res.ok) {
-      const url = URL.createObjectURL(await res.blob());
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      return 'file';
+  let why = !cfg.serverPdf ? 'server_pdf_off' : !unlock.token ? 'no_token' : '';
+  if (!why) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch('/api/pdf', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ rid: unlock.rid, token: unlock.token, ...d }),
+        });
+        if (res.ok && res.headers.get('content-type')?.includes('pdf')) {
+          saveBlob(await res.blob(), name);
+          return { how: 'file' };
+        }
+        if (res.status === 402) throw new Error('This purchase could not be verified for this document.');
+        why = `http_${res.status}`;
+        if (res.status < 500 && res.status !== 408 && res.status !== 429) break;
+      } catch (e) {
+        if (e instanceof Error && e.message.startsWith('This purchase')) throw e;
+        why = 'network';
+      }
     }
-    if (res.status === 402) throw new Error('This purchase could not be verified for this document.');
   }
   if (d.kind === 'cover') printCover(d.cover);
   else printResume(d.resume);
-  return 'print';
+  return { how: 'print', why };
+}
+
+function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
