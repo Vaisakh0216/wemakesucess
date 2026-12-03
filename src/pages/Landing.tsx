@@ -40,7 +40,7 @@ const FAQ: [string, string][] = [
   ],
   [
     'Can I use it for Naukri, LinkedIn and company portals?',
-    'Yes. Upload the PDF, or use “Copy plain text” to paste your resume into portal forms that ask you to type it in.',
+    'Yes. Upload the PDF. Once you have bought it, you can also use “Copy plain text” to paste your resume into portal forms that ask you to type it in.',
   ],
   [
     'Can someone write my resume for me?',

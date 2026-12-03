@@ -15,6 +15,8 @@ interface Props {
   downloadLabel: string;
   onDownload: () => void;
   onClose: () => void;
+  /** Not paid yet: watermark the pages and stop text selection. */
+  watermark?: boolean;
 }
 
 /**
@@ -25,7 +27,7 @@ interface Props {
  * breaks honour the same rules as printing (an entry or heading is not split across
  * pages). Each page then shows its own column.
  */
-export function FinalPreview({ resume, cover, downloadLabel, onDownload, onClose }: Props) {
+export function FinalPreview({ resume, cover, downloadLabel, onDownload, onClose, watermark }: Props) {
   const html = useMemo(() => (cover ? coverHTML(cover) : resume ? resumeHTML(resume) : ''), [resume, cover]);
   const doc = cover ?? resume;
   const margin = doc?.layout.margin ?? 14;
@@ -84,7 +86,7 @@ export function FinalPreview({ resume, cover, downloadLabel, onDownload, onClose
           ← Back to editing
         </button>
         <span className="fp-info">
-          {pages} {pages === 1 ? 'page' : 'pages'} · A4 · exactly as the PDF
+          {pages} {pages === 1 ? 'page' : 'pages'} · A4 · exactly as the PDF{watermark && ', without the watermark'}
         </span>
         <button className="btn primary" type="button" onClick={onDownload}>
           {downloadLabel}
@@ -93,10 +95,11 @@ export function FinalPreview({ resume, cover, downloadLabel, onDownload, onClose
       <div className="fp-body" ref={body}>
         {Array.from({ length: pages }, (_, i) => (
           <div key={i} className="fp-slot" style={{ width: PAGE_W * scale, height: PAGE_H * scale }}>
-            <div className="fp-page" style={{ transform: `scale(${scale})` }} aria-label={`Page ${i + 1} of ${pages}`}>
+            <div className={'fp-page' + (watermark ? ' no-copy' : '')} style={{ transform: `scale(${scale})` }} aria-label={`Page ${i + 1} of ${pages}`}>
               <div className="fp-area" style={{ left: padX, top: padY, width: w, height: h }} aria-hidden={i > 0 || undefined}>
                 {columns(i === 0 ? flow : undefined, i)}
               </div>
+              {watermark && <div className="wm" aria-hidden="true" />}
             </div>
             {pages > 1 && <span className="fp-num">{i + 1} / {pages}</span>}
           </div>
