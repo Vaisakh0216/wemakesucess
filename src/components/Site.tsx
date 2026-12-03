@@ -9,11 +9,11 @@ export function SiteHeader() {
   const out = auth.status === 'out';
   return (
     <header className="site-top">
-      <Link href="/" className="brand" aria-label="wemakesucess home">
+      <Link href="/" className="brand" aria-label="aibuildcv home">
         <span className="mark" aria-hidden="true">
-          w
+          a
         </span>
-        <span className="brand-name">wemakesucess</span>
+        <span className="brand-name">aibuildcv</span>
       </Link>
       <nav className="site-nav" aria-label="Main">
         <Link href="/templates">Templates</Link>
@@ -51,9 +51,9 @@ export function SiteFooter() {
       <div className="foot-brand">
         <Link href="/" className="brand">
           <span className="mark" aria-hidden="true">
-            w
+            a
           </span>
-          <span className="brand-name">wemakesucess</span>
+          <span className="brand-name">aibuildcv</span>
         </Link>
         <p>ATS-friendly resumes that hiring software can read. ₹299 per resume, once.</p>
       </div>
@@ -80,7 +80,7 @@ export function SiteFooter() {
           </div>
         )}
       </div>
-      <p className="copy">© {new Date().getFullYear()} wemakesucess</p>
+      <p className="copy">© {new Date().getFullYear()} aibuildcv</p>
     </footer>
   );
 }

@@ -12,7 +12,7 @@ import '../landing.css';
 const FAQ: [string, string][] = [
   [
     'What does ATS-friendly mean?',
-    'Most companies run applications through an applicant tracking system (ATS) that reads your resume as text. Every wemakesucess template is a single column with standard section headings and real, selectable text, so the system reads it in the right order. No tables, text boxes or images that scramble the result.',
+    'Most companies run applications through an applicant tracking system (ATS) that reads your resume as text. Every aibuildcv template is a single column with standard section headings and real, selectable text, so the system reads it in the right order. No tables, text boxes or images that scramble the result.',
   ],
   [
     'When do I pay?',
@@ -147,7 +147,7 @@ Communication  ABC Pvt Ltd Pune
             <p>Two columns, tables and skill bars get read across the page and mixed together.</p>
           </div>
           <div className="cmp good" data-reveal style={d(3)}>
-            <h3>wemakesucess resume</h3>
+            <h3>aibuildcv resume</h3>
             <pre>{`ANANYA KRISHNAN
 Senior Software Engineer
 EXPERIENCE

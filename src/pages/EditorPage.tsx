@@ -223,11 +223,11 @@ export function EditorPage({ docId }: { docId: string }) {
   return (
     <>
       <header className="top">
-        <Link href="/" className="brand" aria-label="wemakesucess home">
+        <Link href="/" className="brand" aria-label="aibuildcv home">
           <span className="mark" aria-hidden="true">
-            w
+            a
           </span>
-          <span className="brand-name">wemakesucess</span>
+          <span className="brand-name">aibuildcv</span>
         </Link>
         <Link href="/app" className="btn ghost small">
           ← My Documents

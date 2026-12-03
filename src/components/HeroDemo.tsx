@@ -83,7 +83,7 @@ export function HeroDemo() {
             <i />
             <i />
           </span>
-          <span className="url">wemakesucess.com/edit</span>
+          <span className="url">aibuildcv.com/edit</span>
         </div>
         <div className={`demo scene-${scene}`} key={scene}>
           {scene === 0 && <AiScene t={t} />}
