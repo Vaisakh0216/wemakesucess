@@ -167,7 +167,7 @@ export async function payWithRazorpay(
       order_id: order.orderId,
       amount: order.amount,
       currency: order.currency,
-      name: 'aibuildcv',
+      name: 'aiBuildCV',
       description: product === 'cover' ? 'PDF download: one cover letter, unlimited downloads' : 'PDF download: one resume, unlimited downloads',
       prefill,
       theme: { color: '#d1202f' },

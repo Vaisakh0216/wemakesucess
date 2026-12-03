@@ -1,3 +1,4 @@
+import { Brand } from '../components/Brand';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { AccountButton, SaveToAccountBanner } from '../components/Account';
@@ -30,7 +31,7 @@ export function Documents() {
   const first = auth.status === 'in' && auth.user?.name && !auth.user.name.includes('@') ? auth.user.name.trim().split(/\s+/)[0] : '';
 
   useEffect(() => {
-    document.title = 'My Documents · aibuildcv';
+    document.title = 'My Documents · aiBuildCV';
   }, []);
 
   const tags = useMemo(() => ['All', ...new Set(docs.flatMap((d) => d.tags))], [docs]);
@@ -44,12 +45,7 @@ export function Documents() {
   return (
     <div className="dash">
       <aside className="dash-side">
-        <Link href="/" className="brand" aria-label="aibuildcv home">
-          <span className="mark" aria-hidden="true">
-            a
-          </span>
-          <span className="brand-name">aibuildcv</span>
-        </Link>
+        <Brand />
         <nav className="side-nav" aria-label="Dashboard">
           <button type="button" className={kind === 'resume' ? 'on' : ''} onClick={() => setKind('resume')}>
             <span aria-hidden="true">▦</span> My resumes

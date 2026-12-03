@@ -1,3 +1,4 @@
+import { Brand } from '../components/Brand';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useEffect, useState } from 'react';
 import { adminApi, day, syncRazorpay, type SyncResult, NotAdminError, num, rupees, toCsv, when, type AdminDocument, type AdminPayment, type AdminUser, type Overview, type PaymentStatus } from '../admin/api';
@@ -28,7 +29,7 @@ export function AdminPage() {
   const [denied, setDenied] = useState(false);
 
   useEffect(() => {
-    document.title = 'Admin · aibuildcv';
+    document.title = 'Admin · aiBuildCV';
   }, []);
 
   const pick = (t: Tab) => {
@@ -95,12 +96,7 @@ export function AdminPage() {
   return (
     <div className="adm">
       <header className="dash-top">
-        <Link href="/" className="brand" aria-label="aibuildcv home">
-          <span className="mark" aria-hidden="true">
-            a
-          </span>
-          <span className="brand-name">aibuildcv</span>
-        </Link>
+        <Brand />
         <h1>Admin</h1>
         <span className="spacer" />
         <Link href="/app" className="btn">

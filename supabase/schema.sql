@@ -1,4 +1,4 @@
--- aibuildcv: accounts and "My Documents" sync.
+-- aiBuildCV: accounts and "My Documents" sync.
 -- Run once in Supabase → SQL Editor. Safe to re-run.
 
 create table if not exists public.documents (

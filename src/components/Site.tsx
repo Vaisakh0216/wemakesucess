@@ -1,3 +1,4 @@
+import { Brand } from './Brand';
 import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from '../cloud';
 import { SHOW_LEGAL } from '../config';
@@ -9,12 +10,7 @@ export function SiteHeader() {
   const out = auth.status === 'out';
   return (
     <header className="site-top">
-      <Link href="/" className="brand" aria-label="aibuildcv home">
-        <span className="mark" aria-hidden="true">
-          a
-        </span>
-        <span className="brand-name">aibuildcv</span>
-      </Link>
+      <Brand />
       <nav className="site-nav" aria-label="Main">
         <Link href="/templates">Templates</Link>
         <a href="/#how">How it works</a>
@@ -49,12 +45,7 @@ export function SiteFooter() {
   return (
     <footer className="site-foot">
       <div className="foot-brand">
-        <Link href="/" className="brand">
-          <span className="mark" aria-hidden="true">
-            a
-          </span>
-          <span className="brand-name">aibuildcv</span>
-        </Link>
+        <Brand />
         <p>ATS-friendly resumes that hiring software can read. ₹299 per resume, once.</p>
       </div>
       <div className="foot-cols">
@@ -80,7 +71,7 @@ export function SiteFooter() {
           </div>
         )}
       </div>
-      <p className="copy">© {new Date().getFullYear()} aibuildcv</p>
+      <p className="copy">© {new Date().getFullYear()} aiBuildCV</p>
     </footer>
   );
 }
