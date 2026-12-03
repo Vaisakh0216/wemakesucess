@@ -1,4 +1,4 @@
-# aibuildcv
+# aiBuildCV
 
 ATS-friendly resume builder for India. Build and preview for free; download a text-based PDF for a one-time ₹299.
 
@@ -63,7 +63,7 @@ Redeploy. Checkout switches from the UPI QR to Razorpay on its own, and UPI unlo
 
 ## Pay by UPI QR (fallback when Razorpay is not set up)
 
-While the Razorpay keys are not set, checkout takes payment to a personal UPI ID: `UPI_ID` (defaults to the owner's ID in `server/env.ts`; set `UPI_ID=off` to turn it off) and `UPI_NAME` (the payee name, default "aibuildcv").
+While the Razorpay keys are not set, checkout takes payment to a personal UPI ID: `UPI_ID` (defaults to the owner's ID in `server/env.ts`; set `UPI_ID=off` to turn it off) and `UPI_NAME` (the payee name, default "aiBuildCV").
 
 1. The checkout shows a `upi://pay` QR code with the exact amount and a note like `WMS3F2B8C1E resume`, the document's short reference. On a phone there is also an "Open my UPI app" button. The QR is drawn in the browser, so it costs nothing.
 2. After paying, the customer types the 12-digit UPI reference (UTR) and the PDF unlocks at once.

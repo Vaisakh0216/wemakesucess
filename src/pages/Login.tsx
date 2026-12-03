@@ -1,3 +1,4 @@
+import { Brand } from '../components/Brand';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { SHOW_EMAIL_LOGIN, SHOW_LEGAL } from '../config';
 import { useEffect, useState } from 'react';
@@ -13,7 +14,7 @@ export function LoginPage() {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = 'Sign in · aibuildcv';
+    document.title = 'Sign in · aiBuildCV';
   }, []);
   useEffect(() => {
     if (auth.status === 'in') navigate('/app', true);
@@ -34,12 +35,7 @@ export function LoginPage() {
   return (
     <div className="auth-page">
       <ThemeToggle />
-      <Link href="/" className="brand" aria-label="aibuildcv home">
-        <span className="mark" aria-hidden="true">
-          a
-        </span>
-        <span className="brand-name">aibuildcv</span>
-      </Link>
+      <Brand />
       <div className="auth-card">
         {auth.status === 'off' ? (
           <>

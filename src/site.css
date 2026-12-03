@@ -178,6 +178,12 @@ a{color:inherit}
 .hero-copy{max-width:860px;margin:0 auto}
 .hero h1{font-family:var(--f-serif);font-weight:400;font-size:clamp(44px,7.4vw,88px);line-height:1;letter-spacing:-.015em;margin:0 0 22px}
 .hero h1 em{color:var(--accent)}
+.hero-kicker{display:block;margin:0 0 16px;font-family:var(--f-ui);font-weight:700;font-size:13px;line-height:1.3;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.feature-grid{list-style:none;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.feature-grid li{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.feature-grid h3{margin:0 0 6px;font-size:17px}.feature-grid p{margin:0;color:var(--muted)}
+@media (max-width:900px){.feature-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.feature-grid{grid-template-columns:1fr}}
 .hero .lead{margin:0 auto 30px;font-size:18px;max-width:62ch}
 .hero .cta-row{justify-content:center;margin-bottom:12px}
 .hero .cta-row .btn.big{padding:14px 26px;font-size:16px;border-radius:10px}

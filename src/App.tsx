@@ -15,6 +15,9 @@ import { Link, navigate, usePath } from './router';
 // Only super admins open this, so it is a separate download.
 const AdminPage = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminPage })));
 
+const HOME_TITLE = 'aiBuildCV: AI Resume Builder & ATS CV Maker | ₹299 once';
+const INDEX = 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1';
+
 /** Pages that show the expert writing chat. The editors are left out so it never covers the preview or toolbar. */
 const CHAT_PATHS = ['/', '/templates', '/app'];
 
@@ -36,7 +39,9 @@ function Page({ path }: { path: string }) {
   const locked = !isPublicPath(path) && (auth.status === 'loading' || auth.status === 'out');
 
   useEffect(() => {
-    if (!path.startsWith('/edit/') && !path.startsWith('/cover/') && path !== '/app' && path !== '/admin') document.title = 'aibuildcv · ATS resume builder';
+    if (!path.startsWith('/edit/') && !path.startsWith('/cover/') && path !== '/app' && path !== '/admin') document.title = HOME_TITLE;
+    // Only the home page is for search engines; the rest is behind sign-in.
+    document.querySelector('meta[name="robots"]')?.setAttribute('content', path === '/' ? INDEX : 'noindex,nofollow');
   }, [path]);
 
   if (path === '/') return <Landing />;

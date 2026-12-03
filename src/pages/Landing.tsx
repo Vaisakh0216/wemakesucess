@@ -11,8 +11,20 @@ import '../landing.css';
 
 const FAQ: [string, string][] = [
   [
+    'Is aiBuildCV an AI resume builder?',
+    'Yes. AI writing help turns rough notes into clear summary lines and achievement bullets, suggests skills for your role, and you can import an old CV from PDF or Word. You stay in control: every line is editable, and the ATS check flags anything a hiring system could misread.',
+  ],
+  [
+    'Resume or CV: which one do I need?',
+    'In India the words are used for the same thing: a one or two page summary of your education, skills and experience for a job application. aiBuildCV makes both. Use a short resume for most private sector jobs, and add sections like publications, certifications or projects when an employer or university asks for a detailed CV.',
+  ],
+  [
+    'Is there a resume format for freshers?',
+    'Yes. Freshers can lead with education, projects, internships, certifications and skills, and leave out work experience. Experienced professionals lead with experience and achievements. Every template works for both.',
+  ],
+  [
     'What does ATS-friendly mean?',
-    'Most companies run applications through an applicant tracking system (ATS) that reads your resume as text. Every aibuildcv template is a single column with standard section headings and real, selectable text, so the system reads it in the right order. No tables, text boxes or images that scramble the result.',
+    'Most companies run applications through an applicant tracking system (ATS) that reads your resume as text. Every aiBuildCV template is a single column with standard section headings and real, selectable text, so the system reads it in the right order. No tables, text boxes or images that scramble the result.',
   ],
   [
     'When do I pay?',
@@ -40,6 +52,21 @@ const FAQ: [string, string][] = [
   ],
 ];
 
+const faqJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+}).replace(/</g, '\\u003c');
+
+const FEATURES: [string, string][] = [
+  ['AI resume writer', 'Turn rough notes into strong summary lines and achievement bullets, written for the role you want.'],
+  ['ATS resume checker', 'A 10-point check for the things applicant tracking systems trip on, with the exact fix for each one.'],
+  ['ATS-friendly resume templates', 'Single-column, professional resume templates with standard headings and real, selectable text.'],
+  ['CV maker for every stage', 'Resume formats for freshers, experienced professionals and career changers. Switch layouts any time.'],
+  ['Import your old CV', 'Drop in a PDF or Word CV and get an editable, ATS-ready resume in seconds.'],
+  ['PDF for every job portal', 'A text-based PDF for Naukri, LinkedIn, Indeed and company career sites, plus plain text to paste into forms.'],
+];
+
 /** Stagger delay for the nth revealed item in a group. */
 const d = (n: number, step = 0.09): CSSProperties => ({ '--d': `${n * step}s` }) as CSSProperties;
 
@@ -60,6 +87,7 @@ export function Landing() {
         </svg>
         <div className="hero-copy">
           <h1>
+            <span className="hero-kicker">AI resume builder &amp; ATS-friendly CV maker</span>
             Get past the resume bots.
             <br />
             <em>Get to the interview.</em>
@@ -113,6 +141,21 @@ export function Landing() {
         </div>
       </section>
 
+      <section className="band" id="features">
+        <h2 data-reveal>An AI resume builder made for ATS</h2>
+        <p className="lead" data-reveal style={d(1)}>
+          Everything you need to write a resume or CV that hiring software can read and recruiters want to read.
+        </p>
+        <ul className="feature-grid">
+          {FEATURES.map(([t, body], n) => (
+            <li key={t} data-reveal style={d(n + 1, 0.06)}>
+              <h3>{t}</h3>
+              <p>{body}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className="band alt" id="how">
         <h2 data-reveal>Your resume in 3 steps</h2>
         <ol className="steps3">
@@ -147,7 +190,7 @@ Communication  ABC Pvt Ltd Pune
             <p>Two columns, tables and skill bars get read across the page and mixed together.</p>
           </div>
           <div className="cmp good" data-reveal style={d(3)}>
-            <h3>aibuildcv resume</h3>
+            <h3>aiBuildCV resume</h3>
             <pre>{`ANANYA KRISHNAN
 Senior Software Engineer
 EXPERIENCE
@@ -213,6 +256,7 @@ Senior Software Engineer, Kiranakart
         </div>
       </section>
 
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqJsonLd }} />
       <section className="band" id="faq">
         <h2 data-reveal>Questions</h2>
         <div className="faq">

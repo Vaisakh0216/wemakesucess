@@ -47,7 +47,7 @@ export function upiSettings(env: Env): { id: string; name: string } | null {
   if (paymentsConfigured(env)) return null;
   const id = (env.UPI_ID ?? DEFAULT_UPI_ID).trim();
   if (!id || id === 'off' || !/^[\w.-]{2,256}@[a-zA-Z]{2,64}$/.test(id)) return null;
-  return { id, name: (env.UPI_NAME || 'aibuildcv').slice(0, 50) };
+  return { id, name: (env.UPI_NAME || 'aiBuildCV').slice(0, 50) };
 }
 
 /** ₹299 in paise. The server is the only source of truth for the price. */

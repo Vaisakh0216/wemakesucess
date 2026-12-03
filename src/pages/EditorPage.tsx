@@ -1,3 +1,4 @@
+import { Brand } from '../components/Brand';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccountButton } from '../components/Account';
@@ -223,12 +224,7 @@ export function EditorPage({ docId }: { docId: string }) {
   return (
     <>
       <header className="top">
-        <Link href="/" className="brand" aria-label="aibuildcv home">
-          <span className="mark" aria-hidden="true">
-            a
-          </span>
-          <span className="brand-name">aibuildcv</span>
-        </Link>
+        <Brand />
         <Link href="/app" className="btn ghost small">
           ← My Documents
         </Link>

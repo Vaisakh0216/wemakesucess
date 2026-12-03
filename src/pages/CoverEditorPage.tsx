@@ -1,3 +1,4 @@
+import { Brand } from '../components/Brand';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountButton } from '../components/Account';
@@ -40,7 +41,7 @@ export function CoverEditorPage({ docId }: { docId: string }) {
 
   useEffect(() => {
     fetchConfig().then(setCfg);
-    document.title = 'Cover letter · aibuildcv';
+    document.title = 'Cover letter · aiBuildCV';
   }, []);
 
   useEffect(() => {
@@ -144,12 +145,7 @@ export function CoverEditorPage({ docId }: { docId: string }) {
   return (
     <>
       <header className="top">
-        <Link href="/" className="brand" aria-label="aibuildcv home">
-          <span className="mark" aria-hidden="true">
-            a
-          </span>
-          <span className="brand-name">aibuildcv</span>
-        </Link>
+        <Brand />
         <Link href="/app?tab=cover" className="btn ghost small">
           ← My Documents
         </Link>

@@ -1,18 +1,113 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>aibuildcv · ATS resume builder</title>
-    <meta name="description" content="Build an ATS-friendly resume for free. Download a text-based PDF for ₹299, one time." />
+    <title>aiBuildCV: AI Resume Builder &amp; ATS CV Maker | ₹299 once</title>
+    <meta
+      name="description"
+      content="Build an ATS-friendly resume or CV with AI writing help, a live preview and a 10-point ATS check. Pick a professional resume template and download a text-based PDF for ₹299, once."
+    />
+    <meta
+      name="keywords"
+      content="resume builder, AI resume builder, CV maker, AI CV maker, online resume maker, ATS resume, ATS friendly resume, ATS resume checker, ATS CV, resume templates, CV templates, professional resume, resume format, CV format, resume for freshers, fresher resume format, resume for experienced, AI resume writer, resume writing, CV builder, curriculum vitae, resume maker India, resume for Naukri, resume PDF download, job resume, cover letter builder, aiBuildCV"
+    />
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
+    <meta name="author" content="aiBuildCV" />
+    <meta name="application-name" content="aiBuildCV" />
+    <meta name="apple-mobile-web-app-title" content="aiBuildCV" />
+    <meta name="format-detection" content="telephone=no" />
     <meta name="theme-color" content="#d1202f" />
+    <link rel="canonical" href="https://www.aibuildcv.com/" />
+    <link rel="alternate" hreflang="en-IN" href="https://www.aibuildcv.com/" />
+    <link rel="alternate" hreflang="x-default" href="https://www.aibuildcv.com/" />
+
+    <!-- Link previews: WhatsApp, LinkedIn, Facebook, X -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="aiBuildCV" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:url" content="https://www.aibuildcv.com/" />
+    <meta property="og:title" content="aiBuildCV: AI Resume Builder &amp; ATS CV Maker" />
+    <meta
+      property="og:description"
+      content="Write an ATS-friendly resume or CV with AI help, check it against 10 ATS rules, and download a clean PDF. ₹299 once, no subscription."
+    />
+    <meta property="og:image" content="https://www.aibuildcv.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="aiBuildCV: AI resume builder that gets past the ATS" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="aiBuildCV: AI Resume Builder &amp; ATS CV Maker" />
+    <meta
+      name="twitter:description"
+      content="Write an ATS-friendly resume or CV with AI help, check it against 10 ATS rules, and download a clean PDF. ₹299 once."
+    />
+    <meta name="twitter:image" content="https://www.aibuildcv.com/og-image.png" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.aibuildcv.com/#org",
+            "name": "aiBuildCV",
+            "url": "https://www.aibuildcv.com/",
+            "logo": { "@type": "ImageObject", "url": "https://www.aibuildcv.com/icon-512.png", "width": 512, "height": 512 }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.aibuildcv.com/#website",
+            "name": "aiBuildCV",
+            "alternateName": ["AI Build CV", "aibuildcv.com"],
+            "url": "https://www.aibuildcv.com/",
+            "inLanguage": "en-IN",
+            "publisher": { "@id": "https://www.aibuildcv.com/#org" }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://www.aibuildcv.com/#app",
+            "name": "aiBuildCV AI Resume Builder",
+            "url": "https://www.aibuildcv.com/",
+            "applicationCategory": "BusinessApplication",
+            "applicationSubCategory": "Resume builder",
+            "operatingSystem": "Any (web browser)",
+            "browserRequirements": "Requires JavaScript",
+            "inLanguage": "en-IN",
+            "image": "https://www.aibuildcv.com/og-image.png",
+            "description": "Online AI resume builder and CV maker with ATS-friendly templates, AI writing help, a 10-point ATS check and text-based PDF download.",
+            "featureList": [
+              "ATS-friendly resume templates",
+              "AI writing help for summaries and achievements",
+              "10-point ATS resume check",
+              "Live A4 resume preview",
+              "Import an existing CV from PDF or Word",
+              "Text-based PDF download",
+              "Copy plain text for job portals"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "299",
+              "priceCurrency": "INR",
+              "description": "One resume, unlimited PDF downloads, no subscription"
+            },
+            "publisher": { "@id": "https://www.aibuildcv.com/#org" }
+          }
+        ]
+      }
+    </script>
+
     <script>
       try {
         var t = localStorage.getItem('wms-theme');
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
       } catch (e) {}
     </script>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -21,7 +116,27 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Plain content for crawlers and link previews that do not run JavaScript. The app replaces it on load. -->
+    <div id="root">
+      <main style="max-width:760px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;line-height:1.5">
+        <h1>aiBuildCV: AI resume builder and ATS-friendly CV maker</h1>
+        <p>
+          Build a professional resume or CV online with AI writing help, ATS-friendly resume templates, a live preview and a
+          10-point ATS resume check. Download a text-based PDF that applicant tracking systems can read, for ₹299 once. No
+          subscription.
+        </p>
+        <h2>Why aiBuildCV</h2>
+        <ul>
+          <li>ATS-friendly resume templates: single column, standard headings, real text</li>
+          <li>AI resume writer for your summary, experience and achievements</li>
+          <li>ATS resume checker that tells you exactly what to fix</li>
+          <li>Resume formats for freshers and experienced professionals</li>
+          <li>Import your old CV from PDF or Word</li>
+          <li>PDF ready for Naukri, LinkedIn and company job portals</li>
+        </ul>
+        <p><a href="/login">Create my resume</a></p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

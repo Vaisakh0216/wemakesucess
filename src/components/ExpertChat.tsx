@@ -59,7 +59,7 @@ function greeting() {
 
 /** wa.me link with the request already typed in. */
 export function whatsappLink(name: string) {
-  const text = `Hi, I'm ${name}. I'd like the expert resume writing service (${expertPriceLabel}) from aibuildcv.`;
+  const text = `Hi, I'm ${name}. I'd like the expert resume writing service (${expertPriceLabel}) from aiBuildCV.`;
   return `https://wa.me/${WHATSAPP_NUMBER.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
 }
 
@@ -76,9 +76,9 @@ export function ExpertChat() {
   const [step, setStep] = useState<Step>(known ? 'offer' : 'name');
   const [msgs, setMsgs] = useState<Msg[]>(() =>
     known
-      ? [{ from: 'bot', text: `${greeting()}, ${known}! Welcome back to aibuildcv.` }, { from: 'bot', text: offerText(known) }]
+      ? [{ from: 'bot', text: `${greeting()}, ${known}! Welcome back to aiBuildCV.` }, { from: 'bot', text: offerText(known) }]
       : [
-          { from: 'bot', text: `${greeting()}! 👋 Welcome to aibuildcv.` },
+          { from: 'bot', text: `${greeting()}! 👋 Welcome to aiBuildCV.` },
           { from: 'bot', text: "I'm here to help. What's your name?" },
         ],
   );
@@ -156,11 +156,11 @@ export function ExpertChat() {
   return (
     <div className="xchat">
       {open && (
-        <section className="xchat-panel" role="dialog" aria-label="Chat with aibuildcv">
+        <section className="xchat-panel" role="dialog" aria-label="Chat with aiBuildCV">
           <header className="xchat-head">
             <span className="xchat-avatar" aria-hidden="true">w</span>
             <div>
-              <strong>aibuildcv</strong>
+              <strong>aiBuildCV</strong>
               <small>Expert resume writing</small>
             </div>
             <button type="button" className="xchat-x" aria-label="Close chat" onClick={() => setOpen(false)}>

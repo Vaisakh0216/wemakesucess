@@ -25,12 +25,43 @@
           "value": "*"
         }
       ]
+    },
+    {
+      "source": "/(app|admin|new|login|templates|edit/.*|cover/.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/(og-image.png|icon-.*\\.png|apple-touch-icon.png|favicon.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
     }
   ],
   "rewrites": [
     {
       "source": "/((?!api/|assets/|fonts/).*)",
       "destination": "/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/:path((?!api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "wemakesucess.vercel.app"
+        }
+      ],
+      "destination": "https://www.aibuildcv.com/:path",
+      "permanent": true
     }
   ]
 }

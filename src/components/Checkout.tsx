@@ -112,7 +112,7 @@ export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRest
         <div className="mh">
           <div style={{ flex: 1 }}>
             <h3 id="mt">Before you go: what stopped you today?</h3>
-            <p>One tap helps us make aibuildcv better. Your resume stays saved either way.</p>
+            <p>One tap helps us make aiBuildCV better. Your resume stays saved either way.</p>
           </div>
           <button className="icon-btn" type="button" aria-label="Close" onClick={onClose}>
             ✕
@@ -168,7 +168,7 @@ export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRest
       </div>
       <div className="mb">
         <div className="amount">
-          <span>aibuildcv PDF pass</span>
+          <span>aiBuildCV PDF pass</span>
           <b>{price}</b>
         </div>
         <ul className="perks">
