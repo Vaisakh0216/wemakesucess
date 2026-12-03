@@ -57,3 +57,11 @@ describe('guide pages for search', () => {
     expect(sitemapXML()).toContain('<loc>https://www.aibuildcv.com/</loc>');
   });
 });
+
+describe('vercel routing', () => {
+  it('sends app routes to the app without a .html destination, which cleanUrls breaks', () => {
+    const cfg = JSON.parse(readFileSync('vercel.json', 'utf8'));
+    for (const r of cfg.rewrites) expect(r.destination).not.toMatch(/\.html$/);
+    expect(cfg.rewrites.some((r: { destination: string }) => r.destination === '/')).toBe(true);
+  });
+});
