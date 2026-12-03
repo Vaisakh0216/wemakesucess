@@ -65,3 +65,17 @@ export async function supabaseCall(env: Env, fn: string, args: Record<string, un
     body: res.ok ? body : null,
   };
 }
+
+/**
+ * Read rows from a Supabase table as the signed-in user, so row-level security limits
+ * the result to their own rows. Returns null when the read could not be made.
+ */
+export async function supabaseSelect<T>(env: Env, query: string, token: string): Promise<T[] | null> {
+  if (!authConfigured(env) || !token) return null;
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${query}`, {
+    headers: { apikey: env.SUPABASE_ANON_KEY!, authorization: `Bearer ${token}` },
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  const rows = await res.json().catch(() => null);
+  return Array.isArray(rows) ? (rows as T[]) : null;
+}

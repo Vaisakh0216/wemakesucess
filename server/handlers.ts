@@ -1,5 +1,5 @@
 import { aiConfigured } from './ai.js';
-import { authConfigured, bearer, supabaseCall, supabaseRpc, supabaseUser } from './auth.js';
+import { authConfigured, bearer, supabaseCall, supabaseRpc, supabaseSelect, supabaseUser } from './auth.js';
 /**
  * Platform-neutral API handlers (Web Request in, Response out).
  * Thin adapters in api/ (Vercel) and functions/api/ (Cloudflare Pages) call these.
@@ -309,7 +309,7 @@ export async function handleRestore(request: Request, env: Env): Promise<Respons
  */
 export async function handleUpiClaim(request: Request, env: Env): Promise<Response> {
   const upi = upiSettings(env);
-  if (!upi) return fail(503, 'upi_not_available');
+  if (!upi) return reissueUpiToken(request, env);
   const b = await readJson(request, 2_000);
   const rid = str(b?.rid);
   const utr = str(b?.utr, 40).replace(/\s+/g, '');
@@ -344,6 +344,31 @@ export async function handleUpiClaim(request: Request, env: Env): Promise<Respon
   );
   const unlock = env.UNLOCK_SECRET ? await signUnlock(tokenFor(rid, oid, p), env.UNLOCK_SECRET) : undefined;
   return json({ orderId: oid, token: unlock });
+}
+
+/**
+ * Once UPI checkout is switched off (Razorpay is on), customers who paid by UPI earlier
+ * still hold unlocks saved without a download token, so they could only print. This
+ * signs a token again for a UPI claim already recorded on their own account (read with
+ * their sign-in, so row-level security keeps it to their rows). It never accepts a new claim.
+ */
+async function reissueUpiToken(request: Request, env: Env): Promise<Response> {
+  const b = await readJson(request, 2_000);
+  const rid = str(b?.rid);
+  const utr = str(b?.utr, 40).replace(/\s+/g, '');
+  if (!RID.test(rid) || !UTR.test(utr) || !env.UNLOCK_SECRET) return fail(503, 'upi_not_available');
+  const token = bearer(request);
+  if (!token || !(await supabaseUser(env, token))) return fail(503, 'upi_not_available');
+  const rows = await supabaseSelect<{ product: string; status: string }>(
+    env,
+    `payments?select=product,status&method=eq.upi&reference=eq.${utr}&doc_id=eq.${rid}`,
+    token,
+  );
+  const row = rows?.find((r) => r.status !== 'rejected');
+  if (!row) return fail(503, 'upi_not_available');
+  const p = product(row.product);
+  const unlock = await signUnlock(tokenFor(rid, `upi_${utr}`, p), env.UNLOCK_SECRET);
+  return json({ orderId: `upi_${utr}`, token: unlock });
 }
 
 /**
