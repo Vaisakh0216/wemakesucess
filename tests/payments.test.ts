@@ -192,13 +192,13 @@ describe('cover letters (₹99)', () => {
 describe('pay by UPI QR (until Razorpay is set up)', () => {
   const upiReq = (body: unknown) => new Request('https://x/api/upi', { method: 'POST', body: JSON.stringify(body) });
   it('offers UPI only while Razorpay is not configured, and can be turned off', async () => {
-    expect((await (await config({ env: {} })).json()).upi).toEqual({ id: '8921630688@pthdfc', name: 'wemakesucess' });
+    expect((await (await config({ env: {} })).json()).upi).toEqual({ id: '8921630688@pthdfc', name: 'aibuildcv' });
     expect((await (await config({ env })).json()).upi).toBeNull();
     expect((await (await config({ env: { UPI_ID: 'off' } })).json()).upi).toBeNull();
   });
   it('builds a upi://pay link with the amount and a reference to the document', () => {
-    const link = upiLink({ id: '8921630688@pthdfc', name: 'wemakesucess', rupees: 299, note: `${refFor(RID)} resume` });
-    expect(link).toBe('upi://pay?pa=8921630688%40pthdfc&pn=wemakesucess&am=299.00&cu=INR&tn=WMS3F2B8C1E%20resume');
+    const link = upiLink({ id: '8921630688@pthdfc', name: 'aibuildcv', rupees: 299, note: `${refFor(RID)} resume` });
+    expect(link).toBe('upi://pay?pa=8921630688%40pthdfc&pn=aibuildcv&am=299.00&cu=INR&tn=WMS3F2B8C1E%20resume');
   });
   it('unlocks with a 12-digit UPI reference, logs it, and signs a token of the right product', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -243,6 +243,36 @@ describe('pay by UPI QR (until Razorpay is set up)', () => {
     expect(ok.status).toBe(200);
     expect(String(log.mock.calls.at(-1)?.[0])).toContain('"account":"asha@example.com"');
     log.mockRestore();
+  });
+
+  it('with UPI off, re-signs a token only for a claim already on the signed-in account', async () => {
+    const e = { ...env, SUPABASE_URL: 'https://sb.example', SUPABASE_ANON_KEY: 'anon' };
+    const rows: Record<string, unknown[]> = { '433512345678': [{ product: 'resume', status: 'pending' }], '999912345678': [{ product: 'resume', status: 'rejected' }] };
+    const seen: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const u = String(url);
+        seen.push(u);
+        if (new Headers(init?.headers).get('authorization') !== 'Bearer good') return new Response('{}', { status: 401 });
+        if (u.endsWith('/auth/v1/user')) return Response.json({ id: 'user-1', email: 'asha@example.com' });
+        const utr = u.match(/reference=eq\.(\d+)/)?.[1] ?? '';
+        return Response.json(rows[utr] ?? []);
+      }),
+    );
+    const req = (utr: string, token = 'good') =>
+      new Request('https://x/api/upi', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ rid: RID, utr }) });
+    const ok = await handleUpiClaim(req('433512345678'), e);
+    expect(ok.status).toBe(200);
+    const { orderId, token } = await ok.json();
+    expect(orderId).toBe('upi_433512345678');
+    expect(await verifyUnlock(token, 'unlock-secret')).toMatchObject({ rid: RID, oid: orderId });
+    expect(seen.some((u) => u.includes('/rest/v1/payments?') && u.includes(`doc_id=eq.${RID}`) && u.includes('method=eq.upi'))).toBe(true);
+    // Unknown, rejected, or someone else's reference: no token, and nothing is recorded.
+    expect((await handleUpiClaim(req('111112345678'), e)).status).toBe(503);
+    expect((await handleUpiClaim(req('999912345678'), e)).status).toBe(503);
+    expect((await handleUpiClaim(req('433512345678', 'forged'), e)).status).toBe(503);
+    expect(seen.some((u) => u.includes('record_upi_claim'))).toBe(false);
   });
 
   it('records the claim as pending in the payments table, as the signed-in user', async () => {

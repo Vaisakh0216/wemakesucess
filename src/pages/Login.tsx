@@ -13,7 +13,7 @@ export function LoginPage() {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = 'Sign in · wemakesucess';
+    document.title = 'Sign in · aibuildcv';
   }, []);
   useEffect(() => {
     if (auth.status === 'in') navigate('/app', true);
@@ -34,11 +34,11 @@ export function LoginPage() {
   return (
     <div className="auth-page">
       <ThemeToggle />
-      <Link href="/" className="brand" aria-label="wemakesucess home">
+      <Link href="/" className="brand" aria-label="aibuildcv home">
         <span className="mark" aria-hidden="true">
-          w
+          a
         </span>
-        <span className="brand-name">wemakesucess</span>
+        <span className="brand-name">aibuildcv</span>
       </Link>
       <div className="auth-card">
         {auth.status === 'off' ? (

@@ -36,7 +36,7 @@ function Page({ path }: { path: string }) {
   const locked = !isPublicPath(path) && (auth.status === 'loading' || auth.status === 'out');
 
   useEffect(() => {
-    if (!path.startsWith('/edit/') && !path.startsWith('/cover/') && path !== '/app' && path !== '/admin') document.title = 'wemakesucess · ATS resume builder';
+    if (!path.startsWith('/edit/') && !path.startsWith('/cover/') && path !== '/app' && path !== '/admin') document.title = 'aibuildcv · ATS resume builder';
   }, [path]);
 
   if (path === '/') return <Landing />;
