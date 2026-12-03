@@ -168,20 +168,22 @@ export function CoverEditorPage({ docId }: { docId: string }) {
         </div>
         <span className="spacer" />
         <span className={'pill' + (paid ? ' paid' : '')}>{paid?.admin ? 'Admin: free download' : paid ? 'PDF unlocked' : 'Free preview'}</span>
-        <button
-          className="btn"
-          type="button"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(coverPlainText(c));
-              say('Copied as plain text, ready to paste into an email or job portal');
-            } catch {
-              say('Copy was blocked by the browser.');
-            }
-          }}
-        >
-          Copy plain text
-        </button>
+        {paid && (
+          <button
+            className="btn"
+            type="button"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(coverPlainText(c));
+                say('Copied as plain text, ready to paste into an email or job portal');
+              } catch {
+                say('Copy was blocked by the browser.');
+              }
+            }}
+          >
+            Copy plain text
+          </button>
+        )}
         <button className="btn preview-btn" type="button" onClick={() => setPreviewOpen(true)} title="See the finished pages before you download">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z" /><circle cx="8" cy="8" r="2" /></svg>
           <span>Preview</span>
@@ -312,7 +314,7 @@ export function CoverEditorPage({ docId }: { docId: string }) {
           <div className="toolbar">
             <span className="pages">Cover letter · A4</span>
           </div>
-          <Preview cover={c} />
+          <Preview cover={c} watermark={!paid} />
         </section>
       </main>
 
@@ -335,6 +337,7 @@ export function CoverEditorPage({ docId }: { docId: string }) {
       {previewOpen && (
         <FinalPreview
           cover={c}
+          watermark={!paid}
           downloadLabel={paid ? 'Download PDF' : `Download PDF · ${coverPriceLabel}`}
           onClose={() => setPreviewOpen(false)}
           onDownload={() => {

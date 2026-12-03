@@ -18,13 +18,15 @@ interface Props {
   issues?: Issue[];
   onIssue?: (section: Issue['section']) => void;
   onPages?: (pages: number) => void;
+  /** Not paid yet: draw the "aiBuildCV preview" watermark and stop text selection. Never part of the PDF. */
+  watermark?: boolean;
 }
 
 /**
  * Live A4 preview, scaled to fit. Shows where pages break (as the PDF will, using
  * the chosen margins) and pins ATS issues next to the section they belong to.
  */
-export function Preview({ resume, cover, issues = [], onIssue, onPages }: Props) {
+export function Preview({ resume, cover, issues = [], onIssue, onPages, watermark }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -68,10 +70,11 @@ export function Preview({ resume, cover, issues = [], onIssue, onPages }: Props)
     <div className="paper-wrap" ref={wrap}>
       <div className="paper-scale" style={{ width: PAGE_W * scale, height: h * scale }}>
         <div
-          className="sheet shadow"
+          className={'sheet shadow' + (watermark ? ' no-copy' : '')}
           style={{ transform: `scale(${scale})`, minHeight: h, padding: `${padY}px ${padX}px` }}
         >
           <div ref={content} dangerouslySetInnerHTML={{ __html: html }} />
+          {watermark && <div className="wm" aria-hidden="true" />}
           {Array.from({ length: pages - 1 }, (_, i) => (
             <div key={i} className="pb" style={{ top: padY + (i + 1) * usable }}>
               <span>Page {i + 2}</span>
