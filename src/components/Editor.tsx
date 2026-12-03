@@ -7,6 +7,14 @@ import { RichField } from './RichField';
 import { commaItems, plainItems, richPlain } from '../shared/rich';
 import { Thumb } from './Thumb';
 
+/** Scrolls the section tabs sideways so the chosen one is visible (phones show only a few at a time). */
+function keepInView(tab: HTMLButtonElement | null) {
+  const bar = tab?.parentElement;
+  if (!tab || !bar || bar.scrollWidth <= bar.clientWidth) return;
+  const left = tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2;
+  bar.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+}
+
 export const STEPS = [
   { id: 'design', label: 'Design' },
   { id: 'contact', label: 'Contact' },
@@ -327,7 +335,15 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
     <aside className="editor">
       <nav className="steps" role="tablist" aria-label="Resume sections">
         {STEPS.map((s) => (
-          <button key={s.id} className="step" role="tab" type="button" aria-selected={s.id === step} onClick={() => onStep(s.id)}>
+          <button
+            key={s.id}
+            className="step"
+            role="tab"
+            type="button"
+            aria-selected={s.id === step}
+            ref={s.id === step ? keepInView : undefined}
+            onClick={() => onStep(s.id)}
+          >
             {s.label}
           </button>
         ))}
