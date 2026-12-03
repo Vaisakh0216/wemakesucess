@@ -420,3 +420,33 @@ a{color:inherit}
   .top .doc-title{flex:1 1 110px;min-width:110px;width:auto}
   .top>.btn.primary{flex:1;justify-content:center}
 }
+
+/* ---------- Phones and touch screens (2026-12-03) ---------- */
+@media (max-width:860px){
+  /* The Resumes / Cover letters tabs below already switch type; keep the top bar to links so it fits. */
+  .side-nav .side-kind{display:none}
+}
+@media (max-width:560px){
+  .xchat-fab{width:50px;height:50px}
+  .xchat-fab svg{width:23px;height:23px}
+  .xchat-teaser{max-width:min(250px,calc(100vw - 32px))}
+  .xchat-teaser-body{font-size:13px}
+  /* Two templates per row instead of one huge card each. */
+  .tgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .tcard b{font-size:14px}.tcard>span{font-size:12px}
+  .tcard-img{padding:8px}
+  .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .facts li{min-width:0;padding:12px}
+}
+/* No hover on touch screens: show what tapping a template does. */
+@media (hover:none){
+  .ats-badge{top:8px;bottom:auto;left:8px}
+  .tcard-img .tcard-cta,.landing .tcard-img .tcard-cta{opacity:1;top:auto;bottom:10px;transform:translateX(-50%);padding:7px 12px;font-size:12.5px;white-space:nowrap}
+}
+@media (pointer:coarse){
+  .icon-btn{width:36px;height:36px}
+  .rte-btn{width:36px;height:34px}
+  .chip{padding:8px 14px}
+  .foot-cols a{padding:4px 0}
+  .side-nav a,.side-nav button{min-height:40px}
+}

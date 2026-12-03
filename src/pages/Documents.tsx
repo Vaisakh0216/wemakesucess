@@ -47,11 +47,11 @@ export function Documents() {
       <aside className="dash-side">
         <Brand />
         <nav className="side-nav" aria-label="Dashboard">
-          <button type="button" className={kind === 'resume' ? 'on' : ''} onClick={() => setKind('resume')}>
+          <button type="button" className={'side-kind' + (kind === 'resume' ? ' on' : '')} onClick={() => setKind('resume')}>
             <span aria-hidden="true">▦</span> My resumes
           </button>
           {SHOW_COVER_LETTERS && (
-            <button type="button" className={kind === 'cover' ? 'on' : ''} onClick={() => setKind('cover')}>
+            <button type="button" className={'side-kind' + (kind === 'cover' ? ' on' : '')} onClick={() => setKind('cover')}>
               <span aria-hidden="true">✉</span> Cover letters
             </button>
           )}

@@ -267,7 +267,7 @@ export function EditorPage({ docId }: { docId: string }) {
           step={step}
           onStep={(s) => {
             setStep(s);
-            document.getElementById('form')?.scrollTo(0, 0);
+            showFormTop();
           }}
           setPath={setPath}
           update={update}
@@ -293,7 +293,7 @@ export function EditorPage({ docId }: { docId: string }) {
             onPages={(n) => setMeasured({ pages: n, key: layoutKey })}
             onIssue={(sec) => {
               setStep(STEP_FOR[sec] ?? 'more');
-              document.getElementById('form')?.scrollTo(0, 0);
+              showFormTop();
             }}
           />
         </section>
@@ -335,6 +335,19 @@ export function EditorPage({ docId }: { docId: string }) {
       )}
     </>
   );
+}
+
+/**
+ * Shows the top of the newly chosen section. On desktop the form scrolls on its own; on phones the page scrolls,
+ * so bring the form's top just under the sticky section tabs instead of leaving the reader at the bottom.
+ */
+function showFormTop() {
+  const form = document.getElementById('form');
+  if (!form) return;
+  form.scrollTo(0, 0);
+  const tabs = form.previousElementSibling as HTMLElement | null;
+  const gap = form.getBoundingClientRect().top - (tabs?.offsetHeight ?? 0);
+  if (gap < 0) window.scrollBy({ top: gap, behavior: 'smooth' });
 }
 
 const STEP_FOR: Partial<Record<Issue['section'], StepId>> = {

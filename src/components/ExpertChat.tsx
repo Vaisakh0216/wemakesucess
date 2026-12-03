@@ -93,9 +93,13 @@ export function ExpertChat() {
     addEventListener('wms-expert-chat', show);
     // Say hello once per visitor, just after they arrive.
     const t = load(SEEN_KEY) ? 0 : window.setTimeout(() => setTeaser(true), 1200);
+    // On a phone the hello bubble covers the page, so it tucks itself away after a few seconds (the chat button stays).
+    const phone = typeof matchMedia === 'function' && matchMedia('(max-width:560px)').matches;
+    const hide = t && phone ? window.setTimeout(() => setTeaser(false), 9000) : 0;
     return () => {
       removeEventListener('wms-expert-chat', show);
       clearTimeout(t);
+      clearTimeout(hide);
     };
   }, []);
 
