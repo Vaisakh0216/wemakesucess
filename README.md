@@ -1,4 +1,4 @@
-# wemakesucess
+# aibuildcv
 
 ATS-friendly resume builder for India. Build and preview for free; download a text-based PDF for a one-time ₹299.
 
@@ -63,7 +63,7 @@ Redeploy. Checkout switches from the UPI QR to Razorpay on its own, and UPI unlo
 
 ## Pay by UPI QR (fallback when Razorpay is not set up)
 
-While the Razorpay keys are not set, checkout takes payment to a personal UPI ID: `UPI_ID` (defaults to the owner's ID in `server/env.ts`; set `UPI_ID=off` to turn it off) and `UPI_NAME` (the payee name, default "wemakesucess").
+While the Razorpay keys are not set, checkout takes payment to a personal UPI ID: `UPI_ID` (defaults to the owner's ID in `server/env.ts`; set `UPI_ID=off` to turn it off) and `UPI_NAME` (the payee name, default "aibuildcv").
 
 1. The checkout shows a `upi://pay` QR code with the exact amount and a note like `WMS3F2B8C1E resume`, the document's short reference. On a phone there is also an "Open my UPI app" button. The QR is drawn in the browser, so it costs nothing.
 2. After paying, the customer types the 12-digit UPI reference (UTR) and the PDF unlocks at once.
@@ -96,7 +96,7 @@ Without these settings the app works as before: documents live in the browser an
 
 1. Create a free project at [supabase.com](https://supabase.com) (region: Mumbai).
 2. **SQL Editor:** run `supabase/schema.sql`. It creates the `documents` table with row-level security, so each user can read and write only their own rows.
-3. **Authentication → URL Configuration:** set Site URL to your site (for example `https://wemakesucess.vercel.app`) and add `https://*.vercel.app/app` and `http://localhost:5173/app` to Redirect URLs.
+3. **Authentication → URL Configuration:** set Site URL to your site (for example `https://www.aibuildcv.com`) and add `https://www.aibuildcv.com/app`, `https://*.vercel.app/app` and `http://localhost:5173/app` to Redirect URLs.
 4. **Email sign-in** works out of the box. The built-in mailer is rate-limited, so before launch add your own SMTP under Authentication → Emails. Resend's free tier is enough.
 5. **Google:** create an OAuth client (Web application) in Google Cloud Console → APIs & Services → Credentials. Add the callback URL that Supabase shows under Authentication → Providers → Google, then paste the client id and secret there.
 6. **Vercel → Settings → Environment Variables:** add `SUPABASE_URL` and `SUPABASE_ANON_KEY` from Supabase → Project Settings → API. Both are public; the table's security policy protects the data.

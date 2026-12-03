@@ -192,13 +192,13 @@ describe('cover letters (₹99)', () => {
 describe('pay by UPI QR (until Razorpay is set up)', () => {
   const upiReq = (body: unknown) => new Request('https://x/api/upi', { method: 'POST', body: JSON.stringify(body) });
   it('offers UPI only while Razorpay is not configured, and can be turned off', async () => {
-    expect((await (await config({ env: {} })).json()).upi).toEqual({ id: '8921630688@pthdfc', name: 'wemakesucess' });
+    expect((await (await config({ env: {} })).json()).upi).toEqual({ id: '8921630688@pthdfc', name: 'aibuildcv' });
     expect((await (await config({ env })).json()).upi).toBeNull();
     expect((await (await config({ env: { UPI_ID: 'off' } })).json()).upi).toBeNull();
   });
   it('builds a upi://pay link with the amount and a reference to the document', () => {
-    const link = upiLink({ id: '8921630688@pthdfc', name: 'wemakesucess', rupees: 299, note: `${refFor(RID)} resume` });
-    expect(link).toBe('upi://pay?pa=8921630688%40pthdfc&pn=wemakesucess&am=299.00&cu=INR&tn=WMS3F2B8C1E%20resume');
+    const link = upiLink({ id: '8921630688@pthdfc', name: 'aibuildcv', rupees: 299, note: `${refFor(RID)} resume` });
+    expect(link).toBe('upi://pay?pa=8921630688%40pthdfc&pn=aibuildcv&am=299.00&cu=INR&tn=WMS3F2B8C1E%20resume');
   });
   it('unlocks with a 12-digit UPI reference, logs it, and signs a token of the right product', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});

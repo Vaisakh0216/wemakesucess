@@ -40,7 +40,7 @@ export function CoverEditorPage({ docId }: { docId: string }) {
 
   useEffect(() => {
     fetchConfig().then(setCfg);
-    document.title = 'Cover letter · wemakesucess';
+    document.title = 'Cover letter · aibuildcv';
   }, []);
 
   useEffect(() => {
@@ -144,11 +144,11 @@ export function CoverEditorPage({ docId }: { docId: string }) {
   return (
     <>
       <header className="top">
-        <Link href="/" className="brand" aria-label="wemakesucess home">
+        <Link href="/" className="brand" aria-label="aibuildcv home">
           <span className="mark" aria-hidden="true">
-            w
+            a
           </span>
-          <span className="brand-name">wemakesucess</span>
+          <span className="brand-name">aibuildcv</span>
         </Link>
         <Link href="/app?tab=cover" className="btn ghost small">
           ← My Documents

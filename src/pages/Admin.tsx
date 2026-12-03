@@ -28,7 +28,7 @@ export function AdminPage() {
   const [denied, setDenied] = useState(false);
 
   useEffect(() => {
-    document.title = 'Admin · wemakesucess';
+    document.title = 'Admin · aibuildcv';
   }, []);
 
   const pick = (t: Tab) => {
@@ -95,11 +95,11 @@ export function AdminPage() {
   return (
     <div className="adm">
       <header className="dash-top">
-        <Link href="/" className="brand" aria-label="wemakesucess home">
+        <Link href="/" className="brand" aria-label="aibuildcv home">
           <span className="mark" aria-hidden="true">
-            w
+            a
           </span>
-          <span className="brand-name">wemakesucess</span>
+          <span className="brand-name">aibuildcv</span>
         </Link>
         <h1>Admin</h1>
         <span className="spacer" />
