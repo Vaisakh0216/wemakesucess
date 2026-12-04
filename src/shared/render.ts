@@ -1,4 +1,4 @@
-import type { Contact, Resume, SectionKey } from './resume.js';
+import type { Contact, PhotoShape, Resume, SectionKey } from './resume.js';
 import { commaHTML, commaPlain, richHTML, richPlain } from './rich.js';
 import { csv, esc } from './text.js';
 
@@ -8,12 +8,13 @@ import { csv, esc } from './text.js';
  * name, headline, contact line, then each standard section heading and its content.
  */
 /** Name, headline and contact line: shared by resumes and cover letters. */
-export function headerHTML(c: Contact, photoUrl = ''): string {
+export function headerHTML(c: Contact, photoUrl = '', look?: { shape: PhotoShape; size: number }): string {
   const contact = [c.email, c.phone, c.phone2, c.location, c.linkedin, c.website]
     .filter(Boolean)
     .map(esc)
     .join('<span class="sep">|</span>');
-  const photo = photoUrl ? `<img class="photo" src="${esc(photoUrl)}" alt="">` : '';
+  const style = look ? ` style="width:${Math.round(look.size)}px;height:${Math.round(look.size)}px"` : '';
+  const photo = photoUrl ? `<img class="photo ph-${look?.shape ?? 'circle'}" src="${esc(photoUrl)}" alt=""${style}>` : '';
   return `<header>${photo}<div class="hd"><h1>${esc(c.name) || 'Your Name'}</h1>${c.title ? `<p class="headline">${esc(c.title)}</p>` : ''}${
     contact ? `<p class="contact">${contact}</p>` : ''
   }</div></header>`;
@@ -75,7 +76,7 @@ export function resumeHTML(r: Resume): string {
   const vars = `--rc:${esc(r.accent)};--fs:${L.fontScale};--sp:${L.spacing}`;
 
   return `<article class="r t-${r.template} f-${r.font}${r.photo ? ' has-photo' : ''}" style="${vars}">
-${headerHTML(r.contact, r.photo)}
+${headerHTML(r.contact, r.photo, { shape: L.photoShape, size: L.photoSize })}
 ${sections}
 </article>`;
 }

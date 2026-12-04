@@ -1,42 +1,83 @@
-import { useRef, useState } from 'react';
-import { MAX_PHOTO } from '../shared/resume';
+import { useEffect, useRef, useState } from 'react';
+import { PHOTO_SHAPES, PHOTO_SIZES, type PhotoShape } from '../shared/resume';
+import { NO_CROP, PhotoCropper, type Crop } from './PhotoCropper';
 
-/** Downscale to a 240px square JPEG so the photo stays small in storage and the PDF. */
-async function toSquareJpeg(file: File): Promise<string> {
-  const bmp = await createImageBitmap(file);
-  const side = Math.min(bmp.width, bmp.height);
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 240;
-  canvas.getContext('2d')!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 240, 240);
-  bmp.close();
-  for (const q of [0.85, 0.7, 0.55]) {
-    const url = canvas.toDataURL('image/jpeg', q);
-    if (url.length <= MAX_PHOTO) return url;
-  }
-  throw new Error('That photo is too large.');
+interface Props {
+  photo: string;
+  shape: PhotoShape;
+  size: number;
+  onChange: (photo: string) => void;
+  onShape: (s: PhotoShape) => void;
+  onSize: (px: number) => void;
 }
 
-export function PhotoField({ photo, onChange }: { photo: string; onChange: (v: string) => void }) {
+export function PhotoField({ photo, shape, size, onChange, onShape, onSize }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState<string | null>(null);
+  // The original picture stays in memory for this visit, so "Adjust" can zoom back out past the last crop.
+  const [source, setSource] = useState<{ url: string; crop: Crop } | null>(null);
+  const [editing, setEditing] = useState<{ url: string; crop: Crop } | null>(null);
+
+  const sourceUrl = source?.url;
+  useEffect(() => () => {
+    if (sourceUrl?.startsWith('blob:')) URL.revokeObjectURL(sourceUrl);
+  }, [sourceUrl]);
+
+  const adjust = () => setEditing(source ?? (photo ? { url: photo, crop: NO_CROP } : null));
+
   return (
     <div className="photo-field">
-      {photo ? <img src={photo} alt="Your photo" /> : <span className="photo-empty" aria-hidden="true">👤</span>}
-      <div>
+      <button
+        type="button"
+        className={`photo-thumb sh-${shape}`}
+        onClick={() => (photo ? adjust() : input.current?.click())}
+        aria-label={photo ? 'Adjust photo' : 'Add photo'}
+      >
+        {photo ? <img src={photo} alt="" /> : <span aria-hidden="true">👤</span>}
+      </button>
+      <div className="photo-body">
         <b>Photo (optional)</b>
-        <p className="hint">
-          Many Indian employers like one; ATS ignore it, and some international recruiters prefer none.
-        </p>
+        <p className="hint">Many Indian employers like one; ATS ignore it, and some international recruiters prefer none.</p>
         <div className="row-btns">
           <button className="btn small" type="button" onClick={() => input.current?.click()}>
             {photo ? 'Change photo' : 'Add photo'}
           </button>
           {photo && (
-            <button className="btn ghost small" type="button" onClick={() => onChange('')}>
-              Remove
-            </button>
+            <>
+              <button className="btn small" type="button" onClick={adjust}>
+                Adjust
+              </button>
+              <button
+                className="btn ghost small"
+                type="button"
+                onClick={() => {
+                  onChange('');
+                  setSource(null);
+                }}
+              >
+                Remove
+              </button>
+            </>
           )}
         </div>
+        {photo && (
+          <div className="photo-opts">
+            <div className="seg" role="group" aria-label="Photo shape">
+              {PHOTO_SHAPES.map((s) => (
+                <button key={s.id} type="button" aria-pressed={shape === s.id} onClick={() => onShape(s.id)}>
+                  {s.name}
+                </button>
+              ))}
+            </div>
+            <div className="seg" role="group" aria-label="Photo size">
+              {PHOTO_SIZES.map((s) => (
+                <button key={s.px} type="button" aria-pressed={size === s.px} onClick={() => onSize(s.px)}>
+                  {s.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {err && <p className="err">{err}</p>}
       </div>
       <input
@@ -44,18 +85,32 @@ export function PhotoField({ photo, onChange }: { photo: string; onChange: (v: s
         type="file"
         accept="image/jpeg,image/png,image/webp"
         hidden
-        onChange={async (e) => {
+        onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = '';
           if (!file) return;
+          if (!file.type.startsWith('image/')) return setErr('Choose a JPG, PNG or WebP picture.');
           setErr(null);
-          try {
-            onChange(await toSquareJpeg(file));
-          } catch (x) {
-            setErr(x instanceof Error ? x.message : 'Could not read that image.');
-          }
+          setEditing({ url: URL.createObjectURL(file), crop: NO_CROP });
         }}
       />
+      {editing && (
+        <PhotoCropper
+          src={editing.url}
+          start={editing.crop}
+          shape={shape}
+          onShape={onShape}
+          onCancel={() => {
+            if (editing.url !== source?.url && editing.url.startsWith('blob:')) URL.revokeObjectURL(editing.url);
+            setEditing(null);
+          }}
+          onSave={(out, crop) => {
+            onChange(out);
+            if (editing.url.startsWith('blob:')) setSource({ url: editing.url, crop });
+            setEditing(null);
+          }}
+        />
+      )}
     </div>
   );
 }

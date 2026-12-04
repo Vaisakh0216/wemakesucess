@@ -80,7 +80,23 @@ export interface Layout {
   spacing: number;
   /** Multiplier for all font sizes. */
   fontScale: number;
+  /** Shape of the optional photo. */
+  photoShape: PhotoShape;
+  /** Photo width and height in CSS px on the A4 page. */
+  photoSize: number;
 }
+
+export type PhotoShape = 'circle' | 'rounded' | 'square';
+export const PHOTO_SHAPES: { id: PhotoShape; name: string }[] = [
+  { id: 'circle', name: 'Circle' },
+  { id: 'rounded', name: 'Rounded' },
+  { id: 'square', name: 'Square' },
+];
+export const PHOTO_SIZES: { px: number; name: string }[] = [
+  { px: 68, name: 'Small' },
+  { px: 84, name: 'Medium' },
+  { px: 104, name: 'Large' },
+];
 
 export const DEFAULT_LAYOUT: Layout = {
   order: SECTIONS.map((x) => x.key),
@@ -88,11 +104,14 @@ export const DEFAULT_LAYOUT: Layout = {
   margin: 14,
   spacing: 1,
   fontScale: 1,
+  photoShape: 'circle',
+  photoSize: 84,
 };
 export const LIMITS = {
   margin: [8, 22] as const,
   spacing: [0.6, 1.4] as const,
   fontScale: [0.85, 1.15] as const,
+  photoSize: [56, 120] as const,
 };
 
 export interface Resume {
@@ -281,5 +300,7 @@ export function normalizeLayout(input: unknown): Layout {
     margin: clamp(l.margin, LIMITS.margin, DEFAULT_LAYOUT.margin),
     spacing: clamp(l.spacing, LIMITS.spacing, DEFAULT_LAYOUT.spacing),
     fontScale: clamp(l.fontScale, LIMITS.fontScale, DEFAULT_LAYOUT.fontScale),
+    photoShape: PHOTO_SHAPES.some((s) => s.id === l.photoShape) ? (l.photoShape as PhotoShape) : DEFAULT_LAYOUT.photoShape,
+    photoSize: Math.round(clamp(l.photoSize, LIMITS.photoSize, DEFAULT_LAYOUT.photoSize)),
   };
 }
