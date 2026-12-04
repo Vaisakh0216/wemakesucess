@@ -174,7 +174,14 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
           {f('contact.linkedin', 'LinkedIn')}
           {f('contact.website', 'Portfolio / GitHub', { span: true })}
         </div>
-        <PhotoField photo={r.photo} onChange={(v) => setPath('photo', v)} />
+        <PhotoField
+          photo={r.photo}
+          shape={r.layout.photoShape}
+          size={r.layout.photoSize}
+          onChange={(v) => setPath('photo', v)}
+          onShape={(v) => setPath('layout.photoShape', v)}
+          onSize={(v) => setPath('layout.photoSize', v)}
+        />
       </>
     );
   } else if (step === 'summary') {

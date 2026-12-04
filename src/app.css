@@ -211,7 +211,6 @@ button,input,textarea,select{font:inherit;color:inherit}
 
 /* Editor extras */
 .photo-field{display:flex;align-items:center;gap:14px}
-.photo-field img,.photo-field .photo-empty{display:grid;place-items:center;font-size:26px;width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--bg);border:1px solid var(--line);flex:none}
 .row-btns{display:flex;gap:8px;flex-wrap:wrap}
 h3.sub{margin:8px 0 0;font-size:15px;font-family:var(--f-display)}
 @media (max-width:900px){.toolbar{padding-left:16px}.pop{left:16px}}
@@ -253,3 +252,28 @@ h3.sub{margin:8px 0 0;font-size:15px;font-family:var(--f-display)}
 /* Unpaid previews: a light repeating "aiBuildCV preview" mark over the page, and no text selection. Screen only; the PDF never has it. */
 .wm{position:absolute;inset:0;z-index:2;pointer-events:none;background-repeat:repeat;background-size:360px 250px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='250'%3E%3Ctext x='180' y='125' transform='rotate(-28 180 125)' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-size='28' font-weight='700' fill='%23d1202f' fill-opacity='0.11'%3EaiBuildCV preview%3C/text%3E%3C/svg%3E")}
 .no-copy{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* Photo field and photo editor (PhotoField.tsx, PhotoCropper.tsx) */
+.photo-field{align-items:flex-start}
+.photo-thumb{flex:none;width:64px;height:64px;padding:0;border:1px solid var(--line);background:var(--bg);border-radius:50%;overflow:hidden;cursor:pointer;display:grid;place-items:center;font-size:26px}
+.photo-thumb img{width:100%;height:100%;object-fit:cover;display:block;border:0;border-radius:0}
+.photo-thumb.sh-rounded{border-radius:14%}.photo-thumb.sh-square{border-radius:4px}
+.photo-thumb:hover{border-color:var(--accent)}
+.photo-body{flex:1;min-width:0}
+.photo-opts{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-width:300px}
+.crop-modal{width:min(400px,100%)}
+.crop-head{padding:18px 20px 10px}
+.crop-head h2{margin:0;font-family:var(--f-display);font-size:19px}
+.crop-head .hint{margin:4px 0 0}
+.crop-frame{position:relative;width:min(300px,calc(100vw - 80px));aspect-ratio:1;margin:6px auto 0;overflow:hidden;background:#1b1d22;border-radius:12px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.crop-frame:active{cursor:grabbing}
+.crop-frame:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.crop-frame img{position:absolute;max-width:none;transform-origin:center;pointer-events:none}
+.crop-mask{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(10,12,18,.55);outline:2px solid rgba(255,255,255,.9);outline-offset:-2px;pointer-events:none}
+.crop-frame.sh-rounded .crop-mask{border-radius:14%}
+.crop-frame.sh-square .crop-mask{border-radius:0}
+.crop-tools{display:flex;flex-direction:column;gap:12px;padding:16px 20px}
+.crop-zoom{display:flex;align-items:center;gap:10px}
+.crop-zoom input{flex:1;accent-color:var(--accent)}
+.crop-tools .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.crop-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 18px;border-top:1px solid var(--line)}

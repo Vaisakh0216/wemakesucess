@@ -62,6 +62,8 @@ export const RESUME_CSS = `.sheet{width:794px;min-height:1123px;background:#fff;
 .r header{display:flex;gap:16px;align-items:center}
 .r header .hd{flex:1;min-width:0}
 .r .photo{width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none}
+.r .photo.ph-rounded{border-radius:14%}
+.r .photo.ph-square{border-radius:0}
 .r.t-classic header{justify-content:center}
 .r.t-classic header .hd{flex:0 1 auto}
 /* Cover letter: same header as the resume, then a plain business letter. */
