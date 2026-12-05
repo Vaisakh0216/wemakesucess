@@ -369,37 +369,6 @@ a{color:inherit}
   .site-login{font-size:13px}
 }
 
-/* Expert writing chat widget (scripted, no AI). Uses the site tokens, so it follows light/dark. */
-.xchat{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none}
-.xchat>*{pointer-events:auto}
-.xchat-fab{width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow);transition:transform .15s}
-.xchat-fab:hover{transform:scale(1.06)}
-.xchat-fab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.xchat-panel{width:min(360px,calc(100vw - 32px));max-height:min(540px,calc(100dvh - 110px));display:flex;flex-direction:column;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;animation:xchat-in .2s ease-out both}
-@keyframes xchat-in{from{opacity:0;transform:translateY(10px)}}
-.xchat-head{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;background:var(--accent);color:var(--accent-ink)}
-.xchat-head div{flex:1;display:flex;flex-direction:column;line-height:1.25}
-.xchat-head strong{font-family:var(--f-display);font-size:15px}
-.xchat-head small{opacity:.85;font-size:12px}
-.xchat-avatar{width:32px;height:32px;border-radius:50%;background:var(--accent-ink);color:var(--accent);display:grid;place-items:center;font-weight:700;font-family:var(--f-display)}
-.xchat-x{border:0;background:none;color:inherit;font-size:22px;line-height:1;width:32px;height:32px;border-radius:8px;cursor:pointer;opacity:.85}
-.xchat-x:hover{opacity:1;background:color-mix(in srgb,currentColor 12%,transparent)}
-.xchat-log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
-.xchat-msg{margin:0;max-width:85%;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.45;animation:xchat-in .2s ease-out both}
-.xchat-msg.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px}
-.xchat-msg.me{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:4px}
-.xchat-foot{padding:12px;border-top:1px solid var(--line);background:var(--panel)}
-.xchat-form{display:flex;gap:8px}
-.xchat-form input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:8px 10px}
-.xchat-form input:focus{border-color:var(--accent);outline:none}
-.xchat-form .btn:disabled{opacity:.5;cursor:default}
-.xchat-choices{display:flex;gap:8px;flex-wrap:wrap}
-.xchat-choices .btn{flex:1;justify-content:center;text-decoration:none}
-.xchat-teaser{display:flex;align-items:flex-start;gap:2px;max-width:min(280px,calc(100vw - 32px));background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:4px;animation:xchat-in .25s ease-out both}
-.xchat-teaser-body{border:0;background:none;text-align:left;padding:8px 6px 8px 10px;cursor:pointer;font-size:13.5px;font-weight:500}
-.xchat-teaser .xchat-x{color:var(--muted);font-size:18px;width:28px;height:28px}
-@media (prefers-reduced-motion:reduce){.xchat *{animation:none!important}}
-@media print{.xchat{display:none}}
 
 /* Phones: keep headers on one line and nothing wider than the screen. */
 @media (max-width:420px){
@@ -427,10 +396,6 @@ a{color:inherit}
   .side-nav .side-kind{display:none}
 }
 @media (max-width:560px){
-  .xchat-fab{width:50px;height:50px}
-  .xchat-fab svg{width:23px;height:23px}
-  .xchat-teaser{max-width:min(250px,calc(100vw - 32px))}
-  .xchat-teaser-body{font-size:13px}
   /* Two templates per row instead of one huge card each. */
   .tgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   .tcard b{font-size:14px}.tcard>span{font-size:12px}
@@ -450,3 +415,11 @@ a{color:inherit}
   .foot-cols a{padding:4px 0}
   .side-nav a,.side-nav button{min-height:40px}
 }
+
+/* Floating WhatsApp button (ExpertChat.tsx). WhatsApp green so people recognise it. */
+.wa-fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:60;width:56px;height:56px;border-radius:50%;background:#25d366;color:#fff;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.22);transition:transform .15s}
+.wa-fab:hover{transform:scale(1.06)}
+.wa-fab:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wa-fab svg{width:32px;height:32px}
+@media (max-width:560px){.wa-fab{width:52px;height:52px}.wa-fab svg{width:29px;height:29px}}
+@media print{.wa-fab{display:none}}

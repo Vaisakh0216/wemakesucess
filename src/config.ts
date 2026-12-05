@@ -26,8 +26,7 @@ export const EXPERT_PRICE_INR = 599;
 export const expertPriceLabel = `₹${EXPERT_PRICE_INR}`;
 
 /**
- * WhatsApp number that receives expert writing requests from the chat widget.
+ * Business WhatsApp number behind the floating WhatsApp button and "Talk to an expert".
  * Digits only, with the country code and no "+" (for India: 91 followed by the 10-digit number).
- * Left empty, the "Yes" button opens WhatsApp with the message ready and the customer picks the contact.
  */
-export const WHATSAPP_NUMBER = '';
+export const WHATSAPP_NUMBER = '919847557668';

@@ -245,7 +245,7 @@ h3.sub{margin:8px 0 0;font-size:15px;font-family:var(--f-display)}
 
 /* Phones: 16px text in fields so iOS doesn't zoom the page on focus, and section tabs that stay in reach. */
 @media (max-width:900px){
-  .field input,.field textarea,.field select,.rte-input,.doc-title,.xchat-form input{font-size:16px}
+  .field input,.field textarea,.field select,.rte-input,.doc-title{font-size:16px}
   .steps{position:sticky;top:0;z-index:5;background:var(--panel)}
 }
 
