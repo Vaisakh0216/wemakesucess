@@ -44,7 +44,7 @@ const FAQ: [string, string][] = [
   ],
   [
     'Can someone write my resume for me?',
-    `Yes. Our experts write it for you for ${expertPriceLabel}. Tap the chat button at the bottom right, choose Yes, and we continue on WhatsApp.`,
+    `Yes. Our experts write it for you for ${expertPriceLabel}. Tap the green WhatsApp button at the bottom right to chat with us.`,
   ],
   [
     'How do I pay?',
