@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { setAfterSignIn, signInWithGoogle } from '../cloud';
+import { SHOW_EMAIL_LOGIN } from '../config';
 import { navigate } from '../router';
 import { Modal } from './Modal';
+import { OpenInBrowser } from './OpenInBrowser';
+import { inAppBrowser } from '../carry';
+import type { Resume } from '../shared/resume';
 
 export function GoogleLogo() {
   return (
@@ -18,7 +22,19 @@ export function GoogleLogo() {
  * Shown when someone who is not signed in asks for a PDF. After signing in they
  * come straight back to this document with the checkout open (?buy=1).
  */
-export function SignInGate({ thing, onClose }: { thing: 'resume' | 'cover letter'; onClose: () => void }) {
+export function SignInGate({
+  thing,
+  onClose,
+  doc,
+  docId,
+}: {
+  thing: 'resume' | 'cover letter';
+  onClose: () => void;
+  /** The resume, so an in-app browser can carry it to Chrome or Safari. */
+  doc?: { title: string; data: Resume };
+  docId?: string;
+}) {
+  const inApp = !!inAppBrowser();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const back = () => setAfterSignIn(location.pathname + '?buy=1');
@@ -35,9 +51,10 @@ export function SignInGate({ thing, onClose }: { thing: 'resume' | 'cover letter
         </button>
       </div>
       <div className="mb">
+        {inApp && <OpenInBrowser doc={doc} docId={docId} buy />}
         <button
           type="button"
-          className="btn wide google"
+          className={'btn wide google' + (inApp ? ' ghost small' : '')}
           disabled={busy}
           onClick={async () => {
             setBusy(true);
@@ -52,8 +69,9 @@ export function SignInGate({ thing, onClose }: { thing: 'resume' | 'cover letter
           }}
         >
           <GoogleLogo />
-          Continue with Google
+          {inApp ? 'Try Google sign-in here anyway' : 'Continue with Google'}
         </button>
+        {SHOW_EMAIL_LOGIN && (
         <button
           type="button"
           className="btn wide"
@@ -64,6 +82,7 @@ export function SignInGate({ thing, onClose }: { thing: 'resume' | 'cover letter
         >
           Sign in with email
         </button>
+        )}
         {err && (
           <p className="err" role="alert">
             {err}

@@ -136,3 +136,9 @@
 .adm-sync-warn{color:var(--warn);font-weight:600}
 .adm-sync ul{margin:8px 0 0;padding-left:18px;overflow-wrap:anywhere}
 .adm-sync li{margin:2px 0}
+.adm-remind .adm-bar{flex-wrap:wrap;gap:8px;align-items:center}
+.adm-remind .adm-bar label{display:flex;gap:6px;align-items:center;font-size:13px}
+.adm-remind .btn.disabled{opacity:.5;pointer-events:none}
+.adm-remind-list{list-style:none;margin:10px 0 0;padding:0;max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.adm-remind-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:6px 0;border-top:1px solid var(--line)}
+.adm-remind-list li span:first-child{overflow-wrap:anywhere}

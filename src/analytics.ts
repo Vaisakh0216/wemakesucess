@@ -33,7 +33,8 @@ export type EventName =
   | 'upi_claim'
   | 'checkout_close'
   | 'exit_reason'
-  | 'pdf_download';
+  | 'pdf_download'
+  | 'open_in_browser';
 
 type Props = Record<string, string | number | boolean | null | undefined>;
 
@@ -66,6 +67,30 @@ function stored(storage: () => Storage, key: string, make: () => string): string
   } catch {
     return make();
   }
+}
+
+/**
+ * A resume carried from an in-app browser into Chrome (/carry?a=…&s=…) keeps the same visitor
+ * id and source, so the journey stays one person in /admin.
+ */
+function adoptCarried() {
+  try {
+    if (location.pathname !== '/carry') return;
+    const q = new URLSearchParams(location.search);
+    const a = q.get('a') ?? '';
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a)) localStorage.setItem(AID_KEY, a);
+    const s = q.get('s');
+    if (s && /^[a-z0-9._-]{1,40}$/i.test(s)) localStorage.setItem(SRC_KEY, s);
+  } catch {
+    /* ignore */
+  }
+}
+
+if (typeof window !== 'undefined') adoptCarried();
+
+/** This browser's visitor id and first source, to hand over when the visitor moves to another browser. */
+export function visitorIds(): { a: string; s: string } {
+  return { a: getIds().anon, s: firstSource() };
 }
 
 let ids: { anon: string; session: string } | null = null;

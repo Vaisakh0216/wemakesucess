@@ -3,6 +3,7 @@ import { WHY_NOT } from '../components/Checkout';
 import { priceLabel } from '../config';
 import { adminApi, day, num, when, type Funnel, type Journey, type JourneyEvent, type JourneyFilter, type Split } from './api';
 import { ErrorBox, Stat, useLoad } from './ui';
+import { Reminders } from './Reminders';
 
 /** Why a paid download fell back to the print dialog (see downloadPdf). */
 const WHY: Record<string, string> = {
@@ -99,6 +100,7 @@ export function FunnelTab({ onError }: { onError: (e: Error | null) => void }) {
       </div>
       <ErrorBox error={error} retry={reload} onError={onError} />
       {f && (f.events ? <FunnelBody f={f} /> : <NoEvents />)}
+      {f && <Reminders days={days} onError={onError} />}
       {f && <Journeys days={days} onError={onError} />}
     </section>
   );

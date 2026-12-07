@@ -28,7 +28,7 @@ const FAQ: [string, string][] = [
   ],
   [
     'When do I pay?',
-    `Only when you want the PDF. Sign in with Google, build and preview your resume, then pay ${priceLabel} once to download it. After that, download it as many times as you like, including after edits and template changes.`,
+    `Only when you want the PDF. Build and preview your resume for free, no sign-up needed. Sign in with Google and pay ${priceLabel} once to download it. After that, download it as many times as you like, including after edits and template changes.`,
   ],
   [
     'Is this a subscription?',
@@ -110,7 +110,7 @@ export function Landing() {
               </Link>
             )}
           </div>
-          <p className="muted small">Sign in with Google. No subscription, nothing renews.</p>
+          <p className="muted small">No sign-up to start. No subscription, nothing renews.</p>
         </div>
 
         <div className="hero-art">

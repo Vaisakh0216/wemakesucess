@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useRef, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { trackPage } from './analytics';
-import { isPublicPath, requireSignIn, useAuth } from './cloud';
+import { isPublicPath, useAuth } from './cloud';
+import { takeCarried } from './carry';
 import { SHOW_COVER_LETTERS } from './config';
 import { createDoc, getCover, getResume, listDocs, subscribeDocs } from './docs';
 import { SAMPLE, TEMPLATES } from './shared/resume';
@@ -40,7 +41,7 @@ function Page({ path }: { path: string }) {
   const auth = useAuth();
   // Re-render when documents arrive from the account, so a just-synced document opens.
   useSyncExternalStore(subscribeDocs, listDocs);
-  const locked = !isPublicPath(path) && (auth.status === 'loading' || auth.status === 'out');
+  const waiting = !isPublicPath(path) && auth.status === 'loading';
 
   useEffect(() => {
     if (!path.startsWith('/edit/') && !path.startsWith('/cover/') && path !== '/app' && path !== '/admin') document.title = HOME_TITLE;
@@ -50,9 +51,10 @@ function Page({ path }: { path: string }) {
 
   if (path === '/') return <Landing />;
   if (path === '/login') return <LoginPage />;
-  // Everything else is for signed-in users. (With sign-in switched off, as in local dev, it stays open.)
-  if (auth.status === 'out') return <SignInFirst />;
-  if (locked) return <Loading text="Checking your sign-in…" />;
+  // Anyone can build without an account; sign-in is asked for at Download (SignInGate),
+  // where the purchase needs an account to be saved to. /admin checks for itself.
+  if (waiting) return <Loading text="Checking your sign-in…" />;
+  if (path === '/carry') return <Carried />;
   // Just signed in on this device: wait for the account's documents before saying one is missing.
   const syncing = auth.status === 'in' && !auth.ready;
   if (path === '/templates') return <TemplatesPage />;
@@ -102,15 +104,19 @@ function NewResume() {
   return <Loading text="Starting your resume…" />;
 }
 
-/** Signed out on a members-only page: go to sign-in, and come back here afterwards. */
-function SignInFirst() {
+/** /carry?d=…: a resume brought over from an in-app browser (Instagram, Facebook) into Chrome or Safari. */
+function Carried() {
   const done = useRef(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (done.current) return;
     done.current = true;
-    requireSignIn(location.pathname + location.search);
+    takeCarried(new URLSearchParams(location.search).get('d') ?? '').then(
+      (doc) => (doc ? navigate(`/edit/${doc.id}${new URLSearchParams(location.search).has('buy') ? '?buy=1' : ''}`, true) : setFailed(true)),
+      () => setFailed(true),
+    );
   }, []);
-  return <Loading text="Taking you to sign in…" />;
+  return failed ? <NotFound what="This link did not carry a resume. Start a new one from My Documents." /> : <Loading text="Opening your resume…" />;
 }
 
 function Loading({ text }: { text: string }) {
