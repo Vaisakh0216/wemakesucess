@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { markAsked, shouldAskWhy, track } from '../analytics';
-import { COVER_PRICE_INR, coverPriceLabel, PRICE_INR, priceLabel, SHOW_LEGAL } from '../config';
+import { COVER_PRICE_INR, coverPriceLabel, PRICE_INR, priceLabel, REFUND_DAYS, SHOW_LEGAL, WHATSAPP_NUMBER } from '../config';
 import type { Unlock } from '../payments';
 import { Modal } from './Modal';
 import { UpiPay } from './UpiPay';
@@ -21,7 +21,18 @@ interface Props {
   upi?: { id: string; name: string } | null;
   docId?: string;
   onUpiClaim?: (utr: string) => Promise<void>;
+  /** The candidate's name and ATS score, so the checkout talks about their resume. */
+  who?: string;
+  ats?: number;
+  /** Opens the free full-page preview (the checkout closes first). */
+  onPreview?: () => void;
 }
+
+/** First name, when the resume has a real one. */
+const first = (name?: string) => {
+  const n = (name ?? '').trim().split(/\s+/)[0] ?? '';
+  return n && n.length <= 20 ? n : '';
+};
 
 /** Answers to "what stopped you from paying?", shown when someone closes the checkout without paying. */
 export const WHY_NOT: { id: string; label: (price: string) => string }[] = [
@@ -35,7 +46,7 @@ export const WHY_NOT: { id: string; label: (price: string) => string }[] = [
   { id: 'other', label: () => 'Something else' },
 ];
 
-export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRestore, onDownload, product = 'resume', upi, docId = '', onUpiClaim }: Props) {
+export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRestore, onDownload, product = 'resume', upi, docId = '', onUpiClaim, who, ats, onPreview }: Props) {
   const price = product === 'cover' ? coverPriceLabel : priceLabel;
   const thing = product === 'cover' ? 'cover letter' : 'resume';
   const [busy, setBusy] = useState(false);
@@ -159,8 +170,10 @@ export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRest
     <Modal onClose={onClose} labelledBy="mt">
       <div className="mh">
         <div style={{ flex: 1 }}>
-          <h3 id="mt">Unlock your PDF</h3>
-          <p>One-time payment. No subscription, no auto-renewal.</p>
+          <h3 id="mt">{first(who) ? `${first(who)}, your ${thing} is ready` : `Your ${thing} is ready`}</h3>
+          <p>
+            {ats != null && ats >= 70 ? `ATS score ${ats}%. ` : ''}Pay once to download the clean PDF, without the preview watermark. No subscription.
+          </p>
         </div>
         <button className="icon-btn" type="button" aria-label="Close" onClick={onClose}>
           ✕
@@ -193,6 +206,19 @@ export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRest
             {error}
           </p>
         )}
+        {onPreview && (
+          <button
+            className="btn ghost small see-free"
+            type="button"
+            onClick={() => {
+              track('checkout_preview', { product }, docId || undefined);
+              close();
+              onPreview();
+            }}
+          >
+            See every page free before you pay →
+          </button>
+        )}
         {upi && !live && onUpiClaim ? (
           <UpiPay
             upi={upi}
@@ -204,9 +230,19 @@ export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRest
           />
         ) : (
           <button className="btn primary wide" type="button" disabled={busy} onClick={() => run(onPay)}>
-            {busy ? 'Please wait…' : `Pay ${price}`}
+            {busy ? 'Please wait…' : `Pay ${price} & download`}
           </button>
         )}
+        {REFUND_DAYS > 0 && (
+          <p className="refund-line">Not happy with your PDF? Full refund within {REFUND_DAYS} days, no questions asked.</p>
+        )}
+        <div className="trust" aria-label="Payment security">
+          <span>🔒 Secure payment by Razorpay</span>
+          <span>UPI · GPay · PhonePe · Paytm · Cards</span>
+          <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hi, I have a question about paying for my resume on aiBuildCV.')}`} target="_blank" rel="noopener noreferrer">
+            Questions? Chat on WhatsApp
+          </a>
+        </div>
         {SHOW_LEGAL && (
           <p className="fine">
             By paying you agree to the <a href="/legal/terms.html" target="_blank">Terms</a> and{' '}

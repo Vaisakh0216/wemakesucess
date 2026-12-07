@@ -15,6 +15,9 @@ export const SHOW_EMAIL_LOGIN = false;
 export const PRICE_INR = 299;
 export const priceLabel = `₹${PRICE_INR}`;
 
+/** Money-back promise shown at checkout, in days. 0 hides it. Refunds are made by hand in Razorpay. */
+export const REFUND_DAYS = 0;
+
 export { SHOW_COVER_LETTERS } from './shared/features';
 
 /** Cover letter price in rupees (server has its own copy). */
