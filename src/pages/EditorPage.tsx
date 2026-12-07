@@ -33,6 +33,8 @@ export function EditorPage({ docId }: { docId: string }) {
   const [unlock, setPaid] = useState<Unlock | null>(() => loadUnlock(rid));
   const [cfg, setCfg] = useState<ServerConfig | null>(null);
   const paid = isPaid(unlock, cfg);
+  // A bought resume belongs to the person named on it: their name can't be swapped for someone else's.
+  const nameLocked = !!paid && !unlock?.admin && !unlock?.demo && !!resume.contact.name.trim();
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
 
@@ -274,12 +276,13 @@ export function EditorPage({ docId }: { docId: string }) {
           setPath={setPath}
           update={update}
           onReset={() => {
-            replace(SAMPLE);
+            replace(nameLocked ? { ...SAMPLE, contact: { ...SAMPLE.contact, name: resume.contact.name } } : SAMPLE);
             say('Loaded the example resume. Undo to get yours back.');
           }}
           onDownload={onDownload}
           onPreview={() => setPreviewOpen(true)}
           priceLabel={priceLabel}
+          nameLocked={nameLocked}
         />
         <section className="stage" aria-label="Live preview">
           <DesignToolbar resume={resume} update={update} setPath={setPath} pages={pages} onFitOnePage={() => setFitting(true)}>

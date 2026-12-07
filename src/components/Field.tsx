@@ -9,9 +9,11 @@ interface Props {
   area?: boolean;
   rows?: number;
   span?: boolean;
+  /** Shown but not editable, with this note under it. */
+  locked?: string;
 }
 
-export function Field({ label, value, onChange, placeholder, type, area, rows = 4, span }: Props) {
+export function Field({ label, value, onChange, placeholder, type, area, rows = 4, span, locked }: Props) {
   const id = useId();
   return (
     <div className="field" style={span ? { gridColumn: '1 / -1' } : undefined}>
@@ -24,9 +26,12 @@ export function Field({ label, value, onChange, placeholder, type, area, rows = 
           type={type}
           value={value}
           placeholder={placeholder}
+          readOnly={!!locked}
+          aria-readonly={!!locked || undefined}
           onChange={(e) => onChange(e.target.value)}
         />
       )}
+      {locked && <small className="field-lock">🔒 {locked}</small>}
     </div>
   );
 }

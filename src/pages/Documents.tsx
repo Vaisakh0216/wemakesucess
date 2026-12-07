@@ -10,6 +10,7 @@ import { TemplateGallery } from '../components/TemplateGallery';
 import { priceLabel, SHOW_COVER_LETTERS } from '../config';
 import { blankResume, createCover, createDoc, deleteDoc, duplicateDoc, listDocs, saveDoc, subscribeDocs, type Doc, type ResumeDoc } from '../docs';
 import { loadUnlock } from '../payments';
+import { resumeBlocker, unpaidResume } from '../limit';
 import { Link, navigate } from '../router';
 import { TEMPLATES } from '../shared/resume';
 
@@ -28,6 +29,22 @@ export function Documents() {
   );
   const [coverFrom, setCoverFrom] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<Doc | null>(null);
+  // One unpaid resume at a time: set when someone tries to start another (here, or sent from /new or an import).
+  const [limit, setLimit] = useState<ResumeDoc | null>(() => {
+    const id = new URLSearchParams(location.search).get('limit');
+    if (!id) return null;
+    const d = listDocs().find((x) => x.id === id);
+    return d?.kind === 'resume' ? d : unpaidResume();
+  });
+  const startResume = async (go: () => void) => {
+    const blocker = await resumeBlocker();
+    if (blocker) setLimit(blocker);
+    else go();
+  };
+  const closeLimit = () => {
+    setLimit(null);
+    if (location.search.includes('limit=')) history.replaceState(history.state, '', '/app');
+  };
   const first = auth.status === 'in' && auth.user?.name && !auth.user.name.includes('@') ? auth.user.name.trim().split(/\s+/)[0] : '';
 
   useEffect(() => {
@@ -77,7 +94,7 @@ export function Documents() {
             <p>What do you want to create today?</p>
           </div>
           <span className="spacer" />
-          <button className="btn primary" type="button" onClick={() => (kind === 'cover' ? setCoverFrom(true) : setAdding(true))}>
+          <button className="btn primary" type="button" onClick={() => (kind === 'cover' ? setCoverFrom(true) : startResume(() => setAdding(true)))}>
             {kind === 'cover' ? '+ New cover letter' : '+ Create new'}
           </button>
           <ThemeToggle />
@@ -123,14 +140,14 @@ export function Documents() {
               <span>Matches your resume’s design and details</span>
             </button>
           ) : (
-            <button type="button" className="doc-card new" onClick={() => setAdding(true)}>
+            <button type="button" className="doc-card new" onClick={() => startResume(() => setAdding(true))}>
               <span className="plus">+</span>
               <b>New resume</b>
               <span>Start from a template or a blank page</span>
             </button>
           )}
           {shown.map((d) => (
-            <DocCard key={d.id} doc={d} onDelete={() => setConfirmDelete(d)} />
+            <DocCard key={d.id} doc={d} onDelete={() => setConfirmDelete(d)} onDuplicate={() => startResume(() => duplicateDoc(d.id))} />
           ))}
           {!shown.length && kind === 'cover' && (
             <p className="empty">Write a cover letter that matches your resume. Start one and AI can draft it from the job description.</p>
@@ -229,6 +246,28 @@ export function Documents() {
         </Modal>
       )}
 
+      {limit && (
+        <Modal onClose={closeLimit} labelledBy="limit">
+          <div className="mb limit-modal">
+            <span className="extra-icon" aria-hidden="true">1</span>
+            <h3 id="limit">Finish your resume first</h3>
+            <p className="muted">
+              You can work on one resume at a time. Download <b>“{limit.title}”</b> for {priceLabel}, then start your next one. A resume you
+              have bought stays in your account, and you can edit and download it again any time.
+            </p>
+            <div className="limit-actions">
+              <button className="btn primary" type="button" onClick={() => navigate(`/edit/${limit.id}?buy=1`)}>
+                Download it · {priceLabel}
+              </button>
+              <button className="btn" type="button" onClick={() => navigate(`/edit/${limit.id}`)}>
+                Keep editing
+              </button>
+            </div>
+            <p className="hint">Want to start over instead? Delete it from its ⋯ menu, then create a new one.</p>
+          </div>
+        </Modal>
+      )}
+
       {confirmDelete && (
         <Modal onClose={() => setConfirmDelete(null)} labelledBy="del">
           <div className="mb">
@@ -259,7 +298,7 @@ export function Documents() {
   );
 }
 
-function DocCard({ doc, onDelete }: { doc: Doc; onDelete: () => void }) {
+function DocCard({ doc, onDelete, onDuplicate }: { doc: Doc; onDelete: () => void; onDuplicate: () => void }) {
   const [menu, setMenu] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [tagInput, setTagInput] = useState<string | null>(null);
@@ -347,7 +386,7 @@ function DocCard({ doc, onDelete }: { doc: Doc; onDelete: () => void }) {
                 role="menuitem"
                 type="button"
                 onClick={() => {
-                  duplicateDoc(doc.id);
+                  onDuplicate();
                   setMenu(false);
                 }}
               >
