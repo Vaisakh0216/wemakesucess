@@ -1,0 +1,68 @@
+/*
+ * Instagram and Facebook open ad links in their own in-app browser, where Google
+ * refuses to sign anyone in. A resume built there lives only in that browser, so
+ * "Open in Chrome" carries it along inside the link (/carry?d=…), compressed.
+ */
+import { visitorIds } from './analytics';
+import { createDoc, type ResumeDoc } from './docs';
+import { normalizeResume, type Resume } from './shared/resume';
+
+export type InApp = 'instagram' | 'facebook' | 'other';
+
+/** Which in-app browser this is, or null in a normal browser. */
+export function inAppBrowser(ua = typeof navigator === 'undefined' ? '' : navigator.userAgent): InApp | null {
+  if (/Instagram/i.test(ua)) return 'instagram';
+  if (/FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger/i.test(ua)) return 'facebook';
+  if (/\bLine\/|Snapchat|LinkedInApp|Threads|; wv\)/i.test(ua)) return 'other';
+  return null;
+}
+
+export const isAndroid = (ua = typeof navigator === 'undefined' ? '' : navigator.userAgent) => /Android/i.test(ua);
+
+/** A link that opens `url` in Chrome on Android, falling back to the same page if Chrome is missing. */
+export function chromeIntent(url: string): string {
+  const u = new URL(url);
+  return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`;
+}
+
+/** Links longer than this drop the photo, so they still open everywhere. */
+const MAX_LINK = 60_000;
+
+const b64url = (bytes: Uint8Array) => {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+const unb64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+
+async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+  const out = new Response(bytes as BodyInit).body!.pipeThrough(stream);
+  return new Uint8Array(await new Response(out).arrayBuffer());
+}
+
+async function pack(payload: { t: string; r: Resume }): Promise<string> {
+  return b64url(await pipe(new TextEncoder().encode(JSON.stringify(payload)), new CompressionStream('deflate-raw')));
+}
+
+/** The full https link that reopens this resume in another browser. `buy` opens the checkout there. */
+export async function carryLink(doc: { title: string; data: Resume }, buy = false): Promise<{ url: string; photoDropped: boolean }> {
+  const { a, s } = visitorIds();
+  const base = `${location.origin}/carry?a=${a}&s=${encodeURIComponent(s)}${buy ? '&buy=1' : ''}&d=`;
+  let d = await pack({ t: doc.title, r: doc.data });
+  let photoDropped = false;
+  if (base.length + d.length > MAX_LINK && doc.data.photo) {
+    d = await pack({ t: doc.title, r: { ...doc.data, photo: '' } });
+    photoDropped = true;
+  }
+  return { url: base + d, photoDropped };
+}
+
+/** Read a carried resume and save it as a new document here. */
+export async function takeCarried(d: string): Promise<ResumeDoc | null> {
+  if (!d) return null;
+  const json = new TextDecoder().decode(await pipe(unb64url(d), new DecompressionStream('deflate-raw')));
+  const x = JSON.parse(json) as { t?: unknown; r?: unknown };
+  if (!x || typeof x !== 'object' || !x.r) return null;
+  const title = typeof x.t === 'string' && x.t.trim() ? x.t.slice(0, 80) : 'My Resume';
+  return createDoc({ data: normalizeResume(x.r), title, via: 'carry' });
+}

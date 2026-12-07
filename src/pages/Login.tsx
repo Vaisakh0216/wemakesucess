@@ -4,6 +4,7 @@ import { SHOW_EMAIL_LOGIN, SHOW_LEGAL } from '../config';
 import { useEffect, useState } from 'react';
 import { signInWithEmail, signInWithGoogle, useAuth } from '../cloud';
 import { GoogleLogo } from '../components/SignInGate';
+import { OpenInBrowser } from '../components/OpenInBrowser';
 import { Link, navigate } from '../router';
 
 export function LoginPage() {
@@ -59,12 +60,13 @@ export function LoginPage() {
         ) : (
           <>
             <h1>Sign in or create an account</h1>
-            <p className="muted">Sign in to create resumes, browse templates and open My Documents. Your resumes and purchases stay in your account on any device.{SHOW_EMAIL_LOGIN && ' No password needed.'}</p>
+            <p className="muted">Sign in to download your PDF and keep your resumes and purchases in your account on any device.{SHOW_EMAIL_LOGIN && ' No password needed.'}</p>
             {auth.error && !err && (
               <p className="err" role="alert">
                 {auth.error}
               </p>
             )}
+            <OpenInBrowser />
             <button type="button" className="btn wide google" disabled={busy} onClick={() => run(signInWithGoogle)}>
               <GoogleLogo />
               Continue with Google

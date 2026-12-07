@@ -184,9 +184,13 @@ export function EditorPage({ docId }: { docId: string }) {
   // With sign-in switched on, a PDF needs an account: the purchase is saved there.
   const needsSignIn = auth.status === 'out';
   const [previewOpen, setPreviewOpen] = useState(false);
-  const onDownload = () => {
+  // Finished but not bought: a bar that says so and leads to Download (85 of 115 finishers never clicked it).
+  const ownName = !!resume.contact.name.trim() && resume.contact.name.trim() !== SAMPLE.contact.name;
+  const [readyHidden, setReadyHidden] = useState(() => sessionStorage.getItem('wms.readyHidden.' + rid) === '1');
+  const showReady = !paid && ownName && pct >= 70 && !readyHidden && !checkoutOpen && !gateOpen && !previewOpen;
+  const onDownload = (via?: string) => {
     if (auth.status === 'loading') return say('Checking your account…');
-    track('download_click', { paid: !!paid, ats: pct, pages }, rid);
+    track('download_click', { paid: !!paid, ats: pct, pages, via }, rid);
     if (needsSignIn) {
       track('signin_gate', {}, rid);
       return setGateOpen(true);
@@ -258,7 +262,7 @@ export function EditorPage({ docId }: { docId: string }) {
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z" /><circle cx="8" cy="8" r="2" /></svg>
           <span>Preview</span>
         </button>
-        <button className="btn primary" type="button" onClick={onDownload}>
+        <button className="btn primary" type="button" onClick={() => onDownload()}>
           Download PDF{!paid && <span className="price">· {priceLabel}</span>}
         </button>
         <ThemeToggle />
@@ -279,7 +283,7 @@ export function EditorPage({ docId }: { docId: string }) {
             replace(nameLocked ? { ...SAMPLE, contact: { ...SAMPLE.contact, name: resume.contact.name } } : SAMPLE);
             say('Loaded the example resume. Undo to get yours back.');
           }}
-          onDownload={onDownload}
+          onDownload={() => onDownload()}
           onPreview={() => setPreviewOpen(true)}
           priceLabel={priceLabel}
           nameLocked={nameLocked}
@@ -305,7 +309,33 @@ export function EditorPage({ docId }: { docId: string }) {
         </section>
       </main>
 
-      {gateOpen && <SignInGate thing="resume" onClose={() => setGateOpen(false)} />}
+      {showReady && (
+        <div className="ready-bar" role="region" aria-label="Your resume is ready">
+          <span className="ready-tick" aria-hidden="true">✓</span>
+          <p>
+            <b>Your resume is ready</b>
+            <span>ATS score {pct}%. Download the clean PDF, no watermark.</span>
+          </p>
+          <button className="btn ghost small" type="button" onClick={() => setPreviewOpen(true)}>
+            Preview
+          </button>
+          <button className="btn primary small" type="button" onClick={() => onDownload('ready_bar')}>
+            Download · {priceLabel}
+          </button>
+          <button
+            className="icon-btn"
+            type="button"
+            aria-label="Hide"
+            onClick={() => {
+              setReadyHidden(true);
+              sessionStorage.setItem('wms.readyHidden.' + rid, '1');
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
+      {gateOpen && <SignInGate thing="resume" doc={{ title, data: resume }} docId={rid} onClose={() => setGateOpen(false)} />}
       {checkoutOpen && cfg && (
         <Checkout
           live={cfg.payments}
