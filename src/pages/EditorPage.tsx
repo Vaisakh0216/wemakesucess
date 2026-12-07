@@ -351,6 +351,9 @@ export function EditorPage({ docId }: { docId: string }) {
             track('upi_claim', { product: 'resume' }, rid);
           }}
           onDownload={() => download()}
+          who={ownName ? resume.contact.name : ''}
+          ats={pct}
+          onPreview={() => setPreviewOpen(true)}
         />
       )}
       {previewOpen && (

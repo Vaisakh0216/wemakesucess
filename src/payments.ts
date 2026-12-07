@@ -171,6 +171,14 @@ export async function payWithRazorpay(
       description: product === 'cover' ? 'PDF download: one cover letter, unlimited downloads' : 'PDF download: one resume, unlimited downloads',
       prefill,
       theme: { color: '#d1202f' },
+      // UPI apps first: most buyers are on phones in India.
+      config: {
+        display: {
+          blocks: { upi: { name: 'Pay with any UPI app', instruments: [{ method: 'upi' }] } },
+          sequence: ['block.upi'],
+          preferences: { show_default_blocks: true },
+        },
+      },
       handler: (r: RazorpaySuccess) => resolve(r),
       modal: { ondismiss: () => resolve(null) },
     });

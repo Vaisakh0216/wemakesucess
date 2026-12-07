@@ -289,3 +289,7 @@ h3.sub{margin:8px 0 0;font-size:15px;font-family:var(--f-display)}
 @media (prefers-reduced-motion:reduce){.ready-bar{animation:none}}
 @media (max-width:560px){.ready-bar{padding-right:40px}.ready-bar .icon-btn{position:absolute;top:6px;right:6px}}
 body:has(.ready-bar) .work{padding-bottom:120px}
+.see-free{align-self:center}
+.refund-line{margin:0;font-size:13px;text-align:center;color:var(--good);font-weight:600}
+.trust{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:12px;color:var(--muted);text-align:center}
+.trust a{color:var(--muted);text-decoration:underline}

@@ -34,7 +34,8 @@ export type EventName =
   | 'checkout_close'
   | 'exit_reason'
   | 'pdf_download'
-  | 'open_in_browser';
+  | 'open_in_browser'
+  | 'checkout_preview';
 
 type Props = Record<string, string | number | boolean | null | undefined>;
 
