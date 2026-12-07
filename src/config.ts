@@ -30,3 +30,6 @@ export const expertPriceLabel = `₹${EXPERT_PRICE_INR}`;
  * Digits only, with the country code and no "+" (for India: 91 followed by the 10-digit number).
  */
 export const WHATSAPP_NUMBER = '919847557668';
+
+/** The business Gmail. /admin's "Write in Gmail" reminder opens in this account, so it is the From address. */
+export const SUPPORT_EMAIL = 'aibuildcv@gmail.com';
