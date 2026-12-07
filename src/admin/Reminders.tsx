@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { priceLabel } from '../config';
+import { priceLabel, SUPPORT_EMAIL } from '../config';
 import { adminApi, when, type Journey } from './api';
 import { ErrorBox } from './ui';
 
@@ -88,7 +88,7 @@ export function Reminders({ days, onError }: { days: number; onError: (e: Error 
       /* ignore */
     }
   };
-  const gmail = `https://mail.google.com/mail/?view=cm&fs=1&bcc=${encodeURIComponent(emails.join(','))}&su=${encodeURIComponent(
+  const gmail = `https://mail.google.com/mail/?authuser=${encodeURIComponent(SUPPORT_EMAIL)}&view=cm&fs=1&bcc=${encodeURIComponent(emails.join(','))}&su=${encodeURIComponent(
     REMINDER_SUBJECT,
   )}&body=${encodeURIComponent(reminderBody())}`;
 
@@ -96,7 +96,7 @@ export function Reminders({ days, onError }: { days: number; onError: (e: Error 
     <>
       <h2 className="adm-h">Remind finished, unpaid resumes</h2>
       <p className="adm-muted adm-help">
-        Signed-in people who finished a resume in the last {days} days but did not pay. Send them one email from your own Gmail, with
+        Signed-in people who finished a resume in the last {days} days but did not pay. Send them one email from {SUPPORT_EMAIL} (sign in to it in this browser first), with
         everyone in Bcc so they cannot see each other. People you have sent to from this browser are hidden.
       </p>
       <ErrorBox error={error} retry={load} onError={onError} />
