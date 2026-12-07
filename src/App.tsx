@@ -8,6 +8,7 @@ import { ExpertChat } from './components/ExpertChat';
 import { Landing, TemplatesPage } from './pages/Landing';
 import { LoginPage } from './pages/Login';
 import { Link, navigate, usePath } from './router';
+import { limitPath, resumeBlocker } from './limit';
 
 // Only super admins open this, so it is a separate download.
 // Signed-in pages load on demand, so the public home page downloads less and paints sooner.
@@ -62,7 +63,7 @@ function Page({ path }: { path: string }) {
         <AdminPage />
       </Suspense>
     );
-  if (path === '/new') return <Redirect to={newDocPath} />;
+  if (path === '/new') return <NewResume />;
   const m = path.match(/^\/edit\/([0-9a-f-]{36})$/i);
   if (m)
     return getResume(m[1]) ? (
@@ -90,6 +91,17 @@ function newDocPath() {
   return `/edit/${(tpl ? createDoc({ data: { ...SAMPLE, template: tpl.id, font: tpl.font }, via: 'template' }) : createDoc({ via: 'new' })).id}`;
 }
 
+/** /new: start a resume, unless an unpaid one already exists (then My Documents explains why). */
+function NewResume() {
+  const done = useRef(false); // StrictMode runs effects twice; create only one document
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    resumeBlocker().then((d) => navigate(d ? limitPath(d) : newDocPath(), true));
+  }, []);
+  return <Loading text="Starting your resume…" />;
+}
+
 /** Signed out on a members-only page: go to sign-in, and come back here afterwards. */
 function SignInFirst() {
   const done = useRef(false);
@@ -107,16 +119,6 @@ function Loading({ text }: { text: string }) {
       <p className="muted">{text}</p>
     </div>
   );
-}
-
-function Redirect({ to }: { to: () => string }) {
-  const done = useRef(false); // StrictMode runs effects twice; create only one document
-  useEffect(() => {
-    if (done.current) return;
-    done.current = true;
-    navigate(to(), true);
-  }, [to]);
-  return null;
 }
 
 function NotFound({ what = 'This page does not exist.' }: { what?: string }) {

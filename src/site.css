@@ -434,3 +434,12 @@ a{color:inherit}
 .wa-fab svg{width:32px;height:32px}
 @media (max-width:560px){.wa-fab{width:52px;height:52px}.wa-fab svg{width:29px;height:29px}.wa-label b{font-size:13px}}
 @media print{.wa-float{display:none}}
+
+/* "Finish your resume first" (one unpaid resume at a time) */
+.limit-modal{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.limit-modal h3{margin:4px 0 0}
+.limit-modal p{margin:0}
+.limit-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.limit-modal .hint{margin:4px 0 0}
+.field-lock{display:block;margin-top:4px;font-size:12px;color:var(--muted,#667)}
+.field input[readonly]{background:var(--soft,#f3f4f6);cursor:not-allowed}

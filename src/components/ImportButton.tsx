@@ -5,6 +5,7 @@ import { createDoc } from '../docs';
 import { fileToText, IMPORT_ACCEPT } from '../importFile';
 import { fetchConfig } from '../payments';
 import { navigate } from '../router';
+import { limitPath, resumeBlocker } from '../limit';
 import { parseResumeText } from '../shared/parse';
 import { normalizeResume, TEMPLATES, type Resume, type TemplateId } from '../shared/resume';
 
@@ -34,6 +35,8 @@ export function ImportButton({ compact = false }: { compact?: boolean }) {
 
   const run = async (file: File | undefined) => {
     if (!file || busy) return;
+    const blocker = await resumeBlocker();
+    if (blocker) return navigate(limitPath(blocker));
     setErr(null);
     setStep('reading');
     try {

@@ -336,3 +336,24 @@ async function pushChanges(): Promise<boolean> {
     return false;
   }
 }
+
+let adminCheck: { uid: string; answer: Promise<boolean> } | null = null;
+
+/** The signed-in account is a super admin (asked once per account per page load). */
+export async function isAdmin(): Promise<boolean> {
+  const sb = await getClient().catch(() => null);
+  if (!sb) return false;
+  const { data } = await sb.auth.getSession();
+  const uid = data.session?.user.id;
+  if (!uid) return false;
+  if (adminCheck?.uid !== uid) {
+    adminCheck = {
+      uid,
+      answer: Promise.resolve(sb.rpc('is_admin')).then(
+        (r) => r.data === true,
+        () => false,
+      ),
+    };
+  }
+  return adminCheck.answer;
+}

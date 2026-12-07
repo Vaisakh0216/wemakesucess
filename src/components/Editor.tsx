@@ -38,9 +38,11 @@ interface Props {
   /** Opens the finished-pages preview. */
   onPreview?: () => void;
   priceLabel: string;
+  /** Paid resume: the name is fixed to the purchase. */
+  nameLocked?: boolean;
 }
 
-export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDownload, onPreview, priceLabel }: Props) {
+export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDownload, onPreview, priceLabel, nameLocked }: Props) {
   const f = (path: string, label: string, opts: Partial<Parameters<typeof Field>[0]> = {}) => {
     const value = path.split('.').reduce<any>((o, k) => o?.[k], r) ?? '';
     return <Field key={path} label={label} value={value} onChange={(v) => setPath(path, v)} {...opts} />;
@@ -165,7 +167,10 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
         <h2>Contact details</h2>
         <p className="hint">Keep these in the main body. Some ATS skip text placed in page headers.</p>
         <div className="grid2">
-          {f('contact.name', 'Full name', { span: true })}
+          {f('contact.name', 'Full name', {
+            span: true,
+            ...(nameLocked ? { locked: 'This resume is paid for in this name. To fix a spelling, message us on WhatsApp.' } : {}),
+          })}
           {f('contact.title', 'Target job title', { span: true, placeholder: 'e.g. Data Analyst' })}
           {f('contact.email', 'Email', { type: 'email' })}
           {f('contact.phone', 'Phone', { type: 'tel', placeholder: '+91 …' })}
