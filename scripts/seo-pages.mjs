@@ -308,16 +308,16 @@ const MARK = `<svg class="mark" width="28" height="28" viewBox="0 0 32 32" aria-
 
 const CSS = `:root{--bg:#fff;--panel:#f7f7f8;--fg:#17171c;--muted:#5d5d68;--line:#e6e6ea;--accent:#d1202f}
 @media (prefers-color-scheme:dark){:root{--bg:#121216;--panel:#1b1b21;--fg:#f2f2f5;--muted:#a3a3ae;--line:#2c2c34;--accent:#ff5a63}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 'Plus Jakarta Sans',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 'Inter',system-ui,sans-serif}
 a{color:var(--accent)}.wrap{max-width:820px;margin:0 auto;padding:0 16px}
 header{border-bottom:1px solid var(--line)}header .wrap{max-width:1100px;display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--fg);font:700 20px 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-.01em}.brand b{color:var(--accent)}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--fg);font:800 20px 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:-.01em}.brand b{color:var(--accent)}
 nav{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-left:auto}nav a{color:var(--muted);text-decoration:none}nav a:hover{color:var(--fg)}
 .cta{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:12px}
 .crumbs{font-size:13px;color:var(--muted);margin:24px 0 0}.crumbs a{color:var(--muted)}
 .kicker{margin:28px 0 6px;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
-h1{font:400 clamp(34px,6vw,52px)/1.05 'Instrument Serif',Georgia,serif;margin:0 0 18px}
-h2{font:400 30px/1.15 'Instrument Serif',Georgia,serif;margin:40px 0 10px}h3{font-size:17px;margin:18px 0 4px}
+h1{font:800 clamp(30px,5.4vw,46px)/1.1 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:-.03em;margin:0 0 18px}
+h2{font:800 26px/1.2 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:-.02em;margin:40px 0 10px}h3{font-size:17px;margin:18px 0 4px}
 .lead{font-size:18px;color:var(--muted)}li{margin:6px 0}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;margin:40px 0;text-align:center}
 .box p{margin:0 0 14px}details{border-bottom:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600}
@@ -393,7 +393,7 @@ export function pageHTML(page) {
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 <style>${CSS}</style>
 <script type="application/ld+json">${json(ld)}</script>
 </head>
