@@ -4,9 +4,10 @@
   --accent:#d1202f; --accent-ink:#ffffff; --accent-soft:#fdecee;
   --marigold:#f2a516; --good:#17804a; --warn:#b5650b; --bad:#b42318;
   --desk:#ececef; --shadow:0 1px 2px rgba(24,24,27,.06),0 8px 28px rgba(24,24,27,.10);
-  --f-display:"Bricolage Grotesque","Plus Jakarta Sans",system-ui,sans-serif;
-  --f-serif:"Instrument Serif",Georgia,"Times New Roman",serif;
-  --f-ui:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-display:"Plus Jakarta Sans","Inter",system-ui,sans-serif;
+  /* Big headlines: same family as headings, set heavy and tight. */
+  --f-serif:"Plus Jakarta Sans","Inter",system-ui,sans-serif;
+  --f-ui:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 :root[data-theme="dark"]{
   --bg:#111113; --panel:#1b1b1f; --fg:#ededf0; --muted:#a1a1aa; --line:#2e2e34;
