@@ -17,7 +17,7 @@ import { adminUnlock, claimUpi, downloadPdf, fetchConfig, isPaid, loadUnlock, pa
 import { Link } from '../router';
 import { atsChecks, atsScore } from '../shared/ats';
 import { plainText } from '../shared/render';
-import { LIMITS, SAMPLE, type Layout } from '../shared/resume';
+import { isSampleName, LIMITS, sampleFor, type Layout } from '../shared/resume';
 import { useResume } from '../useResume';
 
 
@@ -89,7 +89,7 @@ export function EditorPage({ docId }: { docId: string }) {
   const firstResume = useRef(resume);
   useEffect(() => {
     if (resume !== firstResume.current) once('edited', () => track('resume_edited', {}, rid));
-    const own = resume.contact.name.trim() && resume.contact.name.trim() !== SAMPLE.contact.name;
+    const own = resume.contact.name.trim() && !isSampleName(resume.contact.name);
     if (own && pct >= 70) once('complete', () => track('resume_complete', { ats: pct }, rid));
   }, [resume, pct, rid]);
 
@@ -185,7 +185,7 @@ export function EditorPage({ docId }: { docId: string }) {
   const needsSignIn = auth.status === 'out';
   const [previewOpen, setPreviewOpen] = useState(false);
   // Finished but not bought: a bar that says so and leads to Download (85 of 115 finishers never clicked it).
-  const ownName = !!resume.contact.name.trim() && resume.contact.name.trim() !== SAMPLE.contact.name;
+  const ownName = !!resume.contact.name.trim() && !isSampleName(resume.contact.name);
   const [readyHidden, setReadyHidden] = useState(() => sessionStorage.getItem('wms.readyHidden.' + rid) === '1');
   const showReady = !paid && ownName && pct >= 70 && !readyHidden && !checkoutOpen && !gateOpen && !previewOpen;
   const onDownload = (via?: string) => {
@@ -280,7 +280,8 @@ export function EditorPage({ docId }: { docId: string }) {
           setPath={setPath}
           update={update}
           onReset={() => {
-            replace(nameLocked ? { ...SAMPLE, contact: { ...SAMPLE.contact, name: resume.contact.name } } : SAMPLE);
+            const ex = sampleFor(resume.market);
+            replace(nameLocked ? { ...ex, contact: { ...ex.contact, name: resume.contact.name } } : ex);
             say('Loaded the example resume. Undo to get yours back.');
           }}
           onDownload={() => onDownload()}

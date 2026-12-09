@@ -1,6 +1,6 @@
 /** Cover letter model and renderer. Uses the same designs, fonts and header as the resume. */
 import { headerHTML } from './render.js';
-import { ACCENTS, FONTS, LIMITS, TEMPLATES, type Contact, type FontId, type Resume, type TemplateId } from './resume.js';
+import { ACCENTS, FONTS, LIMITS, NO_HIRING, TEMPLATES, type Contact, type FontId, type Resume, type TemplateId } from './resume.js';
 import { richHTML, richPlain } from './rich.js';
 import { esc } from './text.js';
 
@@ -79,6 +79,7 @@ export function normalizeCover(input: unknown): CoverLetter {
       location: s(c.location, 120),
       linkedin: s(c.linkedin, 200),
       website: s(c.website, 200),
+      ...NO_HIRING,
     },
     recipient: { name: s(to.name, 120), title: s(to.title, 120), company: s(to.company, 120), address: s(to.address, 300) },
     date: s(o.date, 60),

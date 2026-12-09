@@ -2,6 +2,14 @@
 
 export type TemplateId = 'modern' | 'classic' | 'compact' | 'executive';
 export type FontId = 'sans' | 'serif' | 'plex';
+/** Job market the resume targets. One ATS engine; the market only changes hiring details, headings and guidance. */
+export type MarketId = 'in' | 'ae';
+
+export const MARKETS: { id: MarketId; name: string; flag: string; places: string }[] = [
+  { id: 'in', name: 'India', flag: '🇮🇳', places: 'Bengaluru, Mumbai, Delhi, Kochi and more' },
+  { id: 'ae', name: 'UAE', flag: '🇦🇪', places: 'Dubai, Abu Dhabi, Sharjah, Ajman and more' },
+];
+export const isMarket = (v: unknown): v is MarketId => v === 'in' || v === 'ae';
 
 export interface Contact {
   name: string;
@@ -13,6 +21,13 @@ export interface Contact {
   location: string;
   linkedin: string;
   website: string;
+  /** UAE hiring details: shown under the contact line on UAE resumes only, each only when filled. */
+  nationality: string;
+  visa: string;
+  /** Notice period or joining availability, e.g. "Immediate" or "30 days". */
+  availability: string;
+  /** Driving licence, e.g. "UAE (light vehicle)". */
+  licence: string;
 }
 export interface Experience {
   role: string;
@@ -84,6 +99,8 @@ export interface Layout {
   photoShape: PhotoShape;
   /** Photo width and height in CSS px on the A4 page. */
   photoSize: number;
+  /** Keep the photo saved but leave it off the page, for a photo-free version. */
+  photoHidden: boolean;
 }
 
 export type PhotoShape = 'circle' | 'rounded' | 'square';
@@ -106,6 +123,7 @@ export const DEFAULT_LAYOUT: Layout = {
   fontScale: 1,
   photoShape: 'circle',
   photoSize: 84,
+  photoHidden: false,
 };
 export const LIMITS = {
   margin: [8, 22] as const,
@@ -115,6 +133,8 @@ export const LIMITS = {
 };
 
 export interface Resume {
+  /** Target job market; 'in' (India) unless the person chose the UAE. */
+  market: MarketId;
   template: TemplateId;
   accent: string;
   font: FontId;
@@ -167,7 +187,11 @@ export const BLANK: { experience: Experience; education: Education; projects: Pr
   custom: { title: '', body: '' },
 };
 
+/** Empty UAE hiring details, for contacts built elsewhere (cover letters, imports). */
+export const NO_HIRING = { nationality: '', visa: '', availability: '', licence: '' };
+
 export const SAMPLE: Resume = {
+  market: 'in',
   template: 'modern',
   accent: '#1f3a68',
   font: 'sans',
@@ -180,6 +204,7 @@ export const SAMPLE: Resume = {
     linkedin: 'linkedin.com/in/ananya-k-example',
     phone2: '',
     website: '',
+    ...NO_HIRING,
   },
   summary:
     'Backend engineer with 6 years of experience building payment and logistics platforms in Java and Go. Led the rebuild of a checkout service handling 2M orders a month and cut p95 latency by 40%. Looking for a senior or lead role in fintech.',
@@ -232,6 +257,86 @@ export const SAMPLE: Resume = {
   layout: DEFAULT_LAYOUT,
 };
 
+/** Example resume for UAE job seekers: hiring details up top, sales targets and UAE exposure in the bullets. */
+export const SAMPLE_AE: Resume = {
+  ...SAMPLE,
+  market: 'ae',
+  contact: {
+    name: 'Arjun Menon',
+    title: 'Retail Sales Executive',
+    email: 'arjun.menon@example.com',
+    phone: '+971 50 123 4567',
+    phone2: '+91 98470 12345',
+    location: 'Dubai, UAE',
+    linkedin: 'linkedin.com/in/arjun-menon-example',
+    website: '',
+    nationality: 'Indian',
+    visa: 'Visit visa (valid till Mar 2027)',
+    availability: 'Immediate',
+    licence: '',
+  },
+  summary:
+    'Retail Sales Executive with 4 years of experience in consumer electronics and showroom sales across Dubai and Kochi. Skilled in customer engagement, product demonstrations, upselling and POS, and consistently above monthly sales targets. Currently based in Dubai on a visit visa and available to join immediately.',
+  experience: [
+    {
+      role: 'Sales Executive',
+      company: 'Gulf Digital Electronics LLC',
+      location: 'Dubai, UAE',
+      start: 'Jan 2024',
+      end: 'Present',
+      bullets:
+        'Achieved 112% of the monthly sales target on average across 2024, ranking in the top 3 of 18 executives\nGrew accessory attach rate from 18% to 31% through product demonstrations and bundle offers\nHandled 40+ walk-in customers a day in English, Hindi and Malayalam, keeping a 4.8 / 5 store rating\nProcessed sales and returns on the POS system and supported monthly stock counts with zero variance',
+    },
+    {
+      role: 'Showroom Sales Associate',
+      company: 'Malabar Home Appliances',
+      location: 'Kochi, India',
+      start: 'Jun 2021',
+      end: 'Dec 2023',
+      bullets:
+        'Sold ₹1.8 Cr of home appliances in 2023 and won Salesperson of the Quarter twice\nOpened 220+ EMI and extended-warranty plans, the highest in the showroom\nTrained 5 new associates on product knowledge and billing',
+    },
+  ],
+  education: [
+    {
+      degree: 'Bachelor of Commerce (B.Com)',
+      school: 'Mahatma Gandhi University',
+      location: 'Kerala, India',
+      start: '2018',
+      end: '2021',
+      details: '',
+    },
+  ],
+  skills:
+    'Retail Sales, Customer Service, Product Demonstration, Upselling, Cross-selling, POS, Inventory Management, CRM, Visual Merchandising, Target Achievement, MS Excel',
+  projects: [],
+  certifications: 'Customer Service Excellence Training (2024)',
+  languages: 'English (Professional), Hindi (Fluent), Malayalam (Native), Arabic (Basic)',
+};
+
+export const sampleFor = (m: MarketId): Resume => (m === 'ae' ? SAMPLE_AE : SAMPLE);
+/** True while the name is still one of the example resumes' names. */
+export const isSampleName = (name: string) => [SAMPLE.contact.name, SAMPLE_AE.contact.name].includes(name.trim());
+
+/** Section headings per market. UAE recruiters expect "Work Experience", "Core Skills" and so on; both sets are standard ATS headings. */
+export const HEADINGS: Record<MarketId, Partial<Record<SectionKey, string>>> = {
+  in: {},
+  ae: { summary: 'Professional Summary', experience: 'Work Experience', skills: 'Core Skills' },
+};
+
+/** "Nationality: Indian", "Visa: …" pairs for the UAE details line, only those filled in. */
+export function hiringDetails(r: Pick<Resume, 'market' | 'contact'>): [string, string][] {
+  if (r.market !== 'ae') return [];
+  const c = r.contact;
+  const out: [string, string][] = [
+    ['Nationality', c.nationality],
+    ['Visa', c.visa],
+    ['Availability', c.availability],
+    ['Driving licence', c.licence],
+  ];
+  return out.filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()]);
+}
+
 export const cloneResume = (r: Resume): Resume => JSON.parse(JSON.stringify(r));
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -252,6 +357,7 @@ export function normalizeResume(input: unknown): Resume {
       return out as T;
     });
   return {
+    market: isMarket(o.market) ? o.market : 'in',
     template: TEMPLATES.some((t) => t.id === o.template) ? o.template : 'modern',
     accent: typeof o.accent === 'string' && HEX.test(o.accent) ? o.accent : ACCENTS[0],
     font: FONTS.some((f) => f.id === o.font) ? o.font : 'sans',
@@ -264,6 +370,10 @@ export function normalizeResume(input: unknown): Resume {
       location: str(c.location, 200),
       linkedin: str(c.linkedin, 300),
       website: str(c.website, 300),
+      nationality: str(c.nationality, 80),
+      visa: str(c.visa, 120),
+      availability: str(c.availability, 80),
+      licence: str(c.licence, 80),
     },
     summary: str(o.summary),
     experience: list(o.experience, BLANK.experience),
@@ -302,5 +412,6 @@ export function normalizeLayout(input: unknown): Layout {
     fontScale: clamp(l.fontScale, LIMITS.fontScale, DEFAULT_LAYOUT.fontScale),
     photoShape: PHOTO_SHAPES.some((s) => s.id === l.photoShape) ? (l.photoShape as PhotoShape) : DEFAULT_LAYOUT.photoShape,
     photoSize: Math.round(clamp(l.photoSize, LIMITS.photoSize, DEFAULT_LAYOUT.photoSize)),
+    photoHidden: l.photoHidden === true,
   };
 }

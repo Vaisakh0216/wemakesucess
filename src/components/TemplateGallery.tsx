@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { navigate } from '../router';
-import { SAMPLE, TEMPLATE_FILTERS, TEMPLATES, type TemplateId } from '../shared/resume';
+import { sampleFor, TEMPLATE_FILTERS, TEMPLATES, type TemplateId } from '../shared/resume';
 import { ResumeThumb } from './ResumeThumb';
+import { useMarket } from '../market';
 
 /** Filterable template gallery; picking one creates a new document and opens the editor. */
 export function TemplateGallery({ onPick }: { onPick?: (t: TemplateId) => void }) {
   const [filter, setFilter] = useState('All');
+  const sample = sampleFor(useMarket() ?? 'in');
   const shown = TEMPLATES.filter((t) => filter === 'All' || t.tags.includes(filter));
   const pick =
     onPick ??
@@ -25,7 +27,7 @@ export function TemplateGallery({ onPick }: { onPick?: (t: TemplateId) => void }
           <div className="tcard" key={t.id}>
             <button type="button" className="tcard-img" onClick={() => pick(t.id)} aria-label={`Use the ${t.name} template`}>
               <span className="ats-badge">ATS-safe</span>
-              <ResumeThumb resume={{ ...SAMPLE, template: t.id, font: t.font }} max={260} />
+              <ResumeThumb resume={{ ...sample, template: t.id, font: t.font }} max={260} />
               <span className="tcard-cta">Use this template</span>
             </button>
             <b>{t.name}</b>

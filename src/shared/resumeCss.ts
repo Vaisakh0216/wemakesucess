@@ -13,6 +13,7 @@ export const RESUME_CSS = `.sheet{width:794px;min-height:1123px;background:#fff;
 .r .headline{margin:3px 0 0;font-size:calc(11.5pt*var(--fs,1));font-weight:600}
 .r .contact{margin:6px 0 0;font-size:calc(9.5pt*var(--fs,1));color:#333}
 .r .contact .sep{color:#999;padding:0 6px}
+.r .contact.details{margin-top:2px}
 .r section{margin-top:calc(14px*var(--sp,1))}
 .r h2{margin:0 0 calc(6px*var(--sp,1));font-size:calc(11pt*var(--fs,1));font-weight:700;text-transform:uppercase;letter-spacing:.06em;break-after:avoid}
 .r p{margin:0}

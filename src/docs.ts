@@ -1,6 +1,7 @@
 import { track } from './analytics';
 import { coverFromResume, normalizeCover, type CoverLetter } from './shared/cover';
-import { cloneResume, normalizeResume, SAMPLE, type Resume, type TemplateId } from './shared/resume';
+import { cloneResume, normalizeResume, sampleFor, type Resume, type TemplateId } from './shared/resume';
+import { currentMarket } from './market';
 
 /**
  * Documents saved in this browser ("My Documents"). Each document id doubles as
@@ -96,7 +97,7 @@ export const getCover = (id: string) => {
 /** `via` says how it was started, for the drop-off analytics. */
 export function createDoc(opts: { template?: TemplateId; blank?: boolean; data?: Resume; title?: string; via?: string } = {}): ResumeDoc {
   const now = new Date().toISOString();
-  const base = opts.data ? cloneResume(opts.data) : opts.blank ? blankResume() : cloneResume(SAMPLE);
+  const base = opts.data ? cloneResume(opts.data) : opts.blank ? blankResume() : cloneResume(sampleFor(currentMarket()));
   if (opts.template) base.template = opts.template;
   const doc: ResumeDoc = {
     id: crypto.randomUUID(),
@@ -108,7 +109,7 @@ export function createDoc(opts: { template?: TemplateId; blank?: boolean; data?:
     data: base,
   };
   persist([doc, ...listDocs()]);
-  track('doc_created', { kind: 'resume', tpl: base.template, via: opts.via ?? (opts.blank ? 'blank' : opts.data ? 'copy' : 'sample') }, doc.id);
+  track('doc_created', { kind: 'resume', tpl: base.template, m: base.market, via: opts.via ?? (opts.blank ? 'blank' : opts.data ? 'copy' : 'sample') }, doc.id);
   return doc;
 }
 
@@ -137,7 +138,7 @@ export function createCover(opts: { from?: ResumeDoc | null; data?: CoverLetter;
 }
 
 export function blankResume(): Resume {
-  return normalizeResume({ template: 'modern', experience: [{}], education: [{}] });
+  return normalizeResume({ market: currentMarket(), template: 'modern', experience: [{}], education: [{}] });
 }
 
 export function saveDoc(id: string, patch: { title?: string; tags?: string[]; data?: Resume | CoverLetter }) {

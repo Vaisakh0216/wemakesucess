@@ -1,4 +1,4 @@
-import type { Contact, PhotoShape, Resume, SectionKey } from './resume.js';
+import { HEADINGS, hiringDetails, type Contact, type PhotoShape, type Resume, type SectionKey } from './resume.js';
 import { commaHTML, commaPlain, richHTML, richPlain } from './rich.js';
 import { csv, esc } from './text.js';
 
@@ -8,7 +8,7 @@ import { csv, esc } from './text.js';
  * name, headline, contact line, then each standard section heading and its content.
  */
 /** Name, headline and contact line: shared by resumes and cover letters. */
-export function headerHTML(c: Contact, photoUrl = '', look?: { shape: PhotoShape; size: number }): string {
+export function headerHTML(c: Contact, photoUrl = '', look?: { shape: PhotoShape; size: number }, details: [string, string][] = []): string {
   const contact = [c.email, c.phone, c.phone2, c.location, c.linkedin, c.website]
     .filter(Boolean)
     .map(esc)
@@ -17,12 +17,17 @@ export function headerHTML(c: Contact, photoUrl = '', look?: { shape: PhotoShape
   const photo = photoUrl ? `<img class="photo ph-${look?.shape ?? 'circle'}" src="${esc(photoUrl)}" alt=""${style}>` : '';
   return `<header>${photo}<div class="hd"><h1>${esc(c.name) || 'Your Name'}</h1>${c.title ? `<p class="headline">${esc(c.title)}</p>` : ''}${
     contact ? `<p class="contact">${contact}</p>` : ''
+  }${
+    details.length
+      ? `<p class="contact details">${details.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join('<span class="sep">|</span>')}</p>`
+      : ''
   }</div></header>`;
 }
 
 export function resumeHTML(r: Resume): string {
+  const names = HEADINGS[r.market] ?? {};
   const sec = (key: SectionKey, title: string, body: string) =>
-    body ? `<section data-sec="${key}"><h2>${esc(title)}</h2>${body}</section>` : '';
+    body ? `<section data-sec="${key}"><h2>${esc(key === 'custom' ? title : names[key] ?? title)}</h2>${body}</section>` : '';
   const when = (a: string, b: string) => [a, b].filter(Boolean).map(esc).join(' – ');
   // Achievement fields: one list item per line; bold, italic, underline, links and numbered lists allowed.
   const ul = (t: string) => richHTML(t, true);
@@ -75,8 +80,9 @@ export function resumeHTML(r: Resume): string {
   const sections = L.order.filter((k) => !L.hidden.includes(k)).map((k) => body[k]()).filter(Boolean).join('\n');
   const vars = `--rc:${esc(r.accent)};--fs:${L.fontScale};--sp:${L.spacing}`;
 
-  return `<article class="r t-${r.template} f-${r.font}${r.photo ? ' has-photo' : ''}" style="${vars}">
-${headerHTML(r.contact, r.photo, { shape: L.photoShape, size: L.photoSize })}
+  const photo = L.photoHidden ? '' : r.photo;
+  return `<article class="r t-${r.template} f-${r.font}${photo ? ' has-photo' : ''}" style="${vars}">
+${headerHTML(r.contact, photo, { shape: L.photoShape, size: L.photoSize }, hiringDetails(r))}
 ${sections}
 </article>`;
 }
@@ -100,10 +106,15 @@ export function plainText(r: Resume): string {
   const bullets = (title: string, src: string) => src.trim() && out.push(title, richPlain(src, true), '');
   const inline = (title: string, items: string[]) => items.length && out.push(title, items.join(', '), '');
 
-  out.push(c.name, c.title, [c.email, c.phone, c.phone2, c.location, c.linkedin, c.website].filter(Boolean).join(' | '), '');
+  out.push(c.name, c.title, [c.email, c.phone, c.phone2, c.location, c.linkedin, c.website].filter(Boolean).join(' | '));
+  const details = hiringDetails(r);
+  if (details.length) out.push(details.map(([k, v]) => `${k}: ${v}`).join(' | '));
+  out.push('');
+  const names = HEADINGS[r.market] ?? {};
+  const H = (key: SectionKey, fallback: string) => (names[key] ?? fallback).toUpperCase();
   const text: Record<SectionKey, () => void> = {
-    summary: () => r.summary.trim() && out.push('SUMMARY', richPlain(r.summary), ''),
-    experience: () => jobs('EXPERIENCE', r.experience),
+    summary: () => r.summary.trim() && out.push(H('summary', 'Summary'), richPlain(r.summary), ''),
+    experience: () => jobs(H('experience', 'Experience'), r.experience),
     education: () => {
       const edu = r.education.filter((e) => e.degree || e.school);
       if (!edu.length) return;
@@ -115,7 +126,7 @@ export function plainText(r: Resume): string {
       }
       out.push('');
     },
-    skills: () => r.skills.trim() && out.push('SKILLS', commaPlain(r.skills), ''),
+    skills: () => r.skills.trim() && out.push(H('skills', 'Skills'), commaPlain(r.skills), ''),
     projects: () => {
       const prj = r.projects.filter((p) => p.name);
       if (!prj.length) return;

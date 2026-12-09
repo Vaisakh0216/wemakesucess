@@ -12,7 +12,7 @@ export interface AtsCheck {
 }
 
 const VERBS =
-  /^(led|built|designed|developed|created|launched|managed|improved|reduced|increased|cut|delivered|introduced|migrated|mentored|drove|owned|automated|implemented|analysed|analyzed|optimised|optimized|grew|negotiated|trained|planned|achieved|resolved|streamlined|established|coordinated|recovered|shipped|won|handled|supported|prepared|conducted|organised|organized|executed|generated|maintained|oversaw|spearheaded|tested|wrote)\b/i;
+  /^(led|built|designed|developed|created|launched|managed|improved|reduced|increased|cut|delivered|introduced|migrated|mentored|drove|owned|automated|implemented|analysed|analyzed|optimised|optimized|grew|negotiated|trained|planned|achieved|resolved|streamlined|established|coordinated|recovered|shipped|won|handled|supported|prepared|conducted|organised|organized|executed|generated|maintained|oversaw|spearheaded|tested|wrote|sold|processed|opened|exceeded|closed|served|upsold|converted|acquired|onboarded|ranked)\b/i;
 
 export function atsChecks(r: Resume): AtsCheck[] {
   const c = r.contact;
@@ -61,7 +61,7 @@ export function atsChecks(r: Resume): AtsCheck[] {
     {
       ok: share(/\d/) >= 0.4,
       pass: 'Results are quantified',
-      fix: 'Add numbers (%, ₹, users, time saved) to at least 40% of lines.',
+      fix: `Add numbers (%, ${r.market === 'ae' ? 'AED' : '₹'}, targets, time saved) to at least 40% of lines.`,
       section: 'experience',
     },
     {
@@ -76,6 +76,22 @@ export function atsChecks(r: Resume): AtsCheck[] {
       fix: 'Add at least one education entry.',
       section: 'education',
     },
+    ...(r.market === 'ae'
+      ? [
+          {
+            ok: !!(c.nationality.trim() && c.visa.trim() && c.availability.trim()),
+            pass: 'Nationality, visa status and availability shown',
+            fix: 'UAE recruiters screen on these first: add your nationality, visa status and availability.',
+            section: 'contact' as const,
+          },
+          {
+            ok: c.location.trim().length > 0,
+            pass: 'Current location shown',
+            fix: 'Add where you are now, e.g. “Dubai, UAE” or “Kochi, India (relocating to UAE)”.',
+            section: 'contact' as const,
+          },
+        ]
+      : []),
     { ok: true, pass: 'Single-column layout with standard headings', fix: '', section: null },
   ];
 }

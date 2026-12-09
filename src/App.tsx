@@ -4,7 +4,8 @@ import { isPublicPath, useAuth } from './cloud';
 import { takeCarried } from './carry';
 import { SHOW_COVER_LETTERS } from './config';
 import { createDoc, getCover, getResume, listDocs, subscribeDocs } from './docs';
-import { SAMPLE, TEMPLATES } from './shared/resume';
+import { sampleFor, TEMPLATES } from './shared/resume';
+import { currentMarket } from './market';
 import { ExpertChat } from './components/ExpertChat';
 import { Landing, TemplatesPage } from './pages/Landing';
 import { LoginPage } from './pages/Login';
@@ -90,7 +91,7 @@ function Page({ path }: { path: string }) {
 /** /new starts a resume; /new?template=x starts from that template's example. */
 function newDocPath() {
   const tpl = TEMPLATES.find((t) => t.id === new URLSearchParams(location.search).get('template'));
-  return `/edit/${(tpl ? createDoc({ data: { ...SAMPLE, template: tpl.id, font: tpl.font }, via: 'template' }) : createDoc({ via: 'new' })).id}`;
+  return `/edit/${(tpl ? createDoc({ data: { ...sampleFor(currentMarket()), template: tpl.id, font: tpl.font }, via: 'template' }) : createDoc({ via: 'new' })).id}`;
 }
 
 /** /new: start a resume, unless an unpaid one already exists (then My Documents explains why). */
