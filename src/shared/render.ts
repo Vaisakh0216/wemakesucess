@@ -81,7 +81,7 @@ export function resumeHTML(r: Resume): string {
   const vars = `--rc:${esc(r.accent)};--fs:${L.fontScale};--sp:${L.spacing}`;
 
   const photo = L.photoHidden ? '' : r.photo;
-  return `<article class="r t-${r.template} f-${r.font}${photo ? ' has-photo' : ''}" style="${vars}">
+  return `<article class="r t-${r.template} f-${r.font}${photo ? ` has-photo photo-${L.photoPos === 'right' ? 'right' : 'left'}` : ''}" style="${vars}">
 ${headerHTML(r.contact, photo, { shape: L.photoShape, size: L.photoSize }, hiringDetails(r))}
 ${sections}
 </article>`;

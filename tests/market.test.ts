@@ -58,3 +58,14 @@ Accountant with 5 years of experience in UAE VAT filing and month-end close for 
     expect(r.contact.availability).toBe('30 days');
   });
 });
+
+describe('photo position', () => {
+  const photo = 'data:image/jpeg;base64,AAAA';
+  it('defaults to the right for UAE and the left for India, and keeps a chosen side', () => {
+    expect(normalizeResume({ market: 'ae', photo }).layout.photoPos).toBe('right');
+    expect(normalizeResume({ photo }).layout.photoPos).toBe('left');
+    expect(normalizeResume({ market: 'ae', layout: { photoPos: 'left' } }).layout.photoPos).toBe('left');
+    expect(resumeHTML(normalizeResume({ ...SAMPLE_AE, photo }))).toContain('has-photo photo-right');
+    expect(resumeHTML(normalizeResume({ ...SAMPLE, photo }))).toContain('has-photo photo-left');
+  });
+});

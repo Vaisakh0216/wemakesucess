@@ -9,7 +9,7 @@ describe('WhatsApp link', () => {
     const text = url.searchParams.get('text')!;
     expect(text).toContain('Asha K');
     expect(text).toContain('expert resume writing');
-    expect(text).toContain('₹399');
+    expect(text).toContain('₹599');
   });
   it('works without a name', () => {
     expect(new URL(whatsappLink()).searchParams.get('text')).toMatch(/^Hi aiBuildCV!/);
