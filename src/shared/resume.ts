@@ -99,11 +99,20 @@ export interface Layout {
   photoShape: PhotoShape;
   /** Photo width and height in CSS px on the A4 page. */
   photoSize: number;
+  /** Which side of the name the photo sits on. UAE resumes default to the right. */
+  photoPos: PhotoPos;
   /** Keep the photo saved but leave it off the page, for a photo-free version. */
   photoHidden: boolean;
 }
 
 export type PhotoShape = 'circle' | 'rounded' | 'square';
+export type PhotoPos = 'left' | 'right';
+export const PHOTO_POSITIONS: { id: PhotoPos; name: string }[] = [
+  { id: 'left', name: 'Left' },
+  { id: 'right', name: 'Right' },
+];
+/** Default photo side per market: India keeps the left, UAE CVs usually show it on the right. */
+export const defaultPhotoPos = (m: MarketId): PhotoPos => (m === 'ae' ? 'right' : 'left');
 export const PHOTO_SHAPES: { id: PhotoShape; name: string }[] = [
   { id: 'circle', name: 'Circle' },
   { id: 'rounded', name: 'Rounded' },
@@ -123,6 +132,7 @@ export const DEFAULT_LAYOUT: Layout = {
   fontScale: 1,
   photoShape: 'circle',
   photoSize: 84,
+  photoPos: 'left',
   photoHidden: false,
 };
 export const LIMITS = {
@@ -261,6 +271,7 @@ export const SAMPLE: Resume = {
 export const SAMPLE_AE: Resume = {
   ...SAMPLE,
   market: 'ae',
+  layout: { ...DEFAULT_LAYOUT, photoPos: 'right' },
   contact: {
     name: 'Arjun Menon',
     title: 'Retail Sales Executive',
@@ -356,8 +367,9 @@ export function normalizeResume(input: unknown): Resume {
       for (const k of Object.keys(blank)) out[k] = str(src[k]);
       return out as T;
     });
+  const market: MarketId = isMarket(o.market) ? o.market : 'in';
   return {
-    market: isMarket(o.market) ? o.market : 'in',
+    market,
     template: TEMPLATES.some((t) => t.id === o.template) ? o.template : 'modern',
     accent: typeof o.accent === 'string' && HEX.test(o.accent) ? o.accent : ACCENTS[0],
     font: FONTS.some((f) => f.id === o.font) ? o.font : 'sans',
@@ -387,7 +399,7 @@ export function normalizeResume(input: unknown): Resume {
     interests: str(o.interests, 500),
     custom: list(o.custom, BLANK.custom, 5),
     photo: typeof o.photo === 'string' && PHOTO.test(o.photo) && o.photo.length <= MAX_PHOTO ? o.photo : '',
-    layout: normalizeLayout(o.layout),
+    layout: normalizeLayout(o.layout, market),
   };
 }
 
@@ -398,7 +410,7 @@ export const MAX_PHOTO = 200_000;
 const clamp = (v: unknown, [lo, hi]: readonly [number, number], d: number) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
 
-export function normalizeLayout(input: unknown): Layout {
+export function normalizeLayout(input: unknown, market: MarketId = 'in'): Layout {
   const l = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   const keys = SECTIONS.map((x) => x.key);
   const valid = (v: unknown): SectionKey[] =>
@@ -412,6 +424,7 @@ export function normalizeLayout(input: unknown): Layout {
     fontScale: clamp(l.fontScale, LIMITS.fontScale, DEFAULT_LAYOUT.fontScale),
     photoShape: PHOTO_SHAPES.some((s) => s.id === l.photoShape) ? (l.photoShape as PhotoShape) : DEFAULT_LAYOUT.photoShape,
     photoSize: Math.round(clamp(l.photoSize, LIMITS.photoSize, DEFAULT_LAYOUT.photoSize)),
+    photoPos: l.photoPos === 'left' || l.photoPos === 'right' ? l.photoPos : defaultPhotoPos(market),
     photoHidden: l.photoHidden === true,
   };
 }

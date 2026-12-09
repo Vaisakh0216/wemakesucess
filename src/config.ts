@@ -25,7 +25,7 @@ export const COVER_PRICE_INR = 99;
 export const coverPriceLabel = `₹${COVER_PRICE_INR}`;
 
 /** Expert resume writing service: an expert writes the resume for the customer, arranged over WhatsApp. */
-export const EXPERT_PRICE_INR = 399;
+export const EXPERT_PRICE_INR = 599;
 export const expertPriceLabel = `₹${EXPERT_PRICE_INR}`;
 
 /**

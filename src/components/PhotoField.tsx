@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PHOTO_SHAPES, PHOTO_SIZES, type PhotoShape } from '../shared/resume';
+import { PHOTO_POSITIONS, PHOTO_SHAPES, PHOTO_SIZES, type PhotoPos, type PhotoShape } from '../shared/resume';
 import { NO_CROP, PhotoCropper, type Crop } from './PhotoCropper';
 
 interface Props {
@@ -13,9 +13,11 @@ interface Props {
   uae?: boolean;
   hidden?: boolean;
   onHidden?: (v: boolean) => void;
+  pos?: PhotoPos;
+  onPos?: (v: PhotoPos) => void;
 }
 
-export function PhotoField({ photo, shape, size, onChange, onShape, onSize, uae, hidden, onHidden }: Props) {
+export function PhotoField({ photo, shape, size, onChange, onShape, onSize, uae, hidden, onHidden, pos, onPos }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState<string | null>(null);
   // The original picture stays in memory for this visit, so "Adjust" can zoom back out past the last crop.
@@ -84,6 +86,15 @@ export function PhotoField({ photo, shape, size, onChange, onShape, onSize, uae,
                 </button>
               ))}
             </div>
+            {onPos && (
+              <div className="seg" role="group" aria-label="Photo position">
+                {PHOTO_POSITIONS.map((p) => (
+                  <button key={p.id} type="button" aria-pressed={pos === p.id} onClick={() => onPos(p.id)}>
+                    Photo {p.name.toLowerCase()}
+                  </button>
+                ))}
+              </div>
+            )}
             {onHidden && (
               <div className="seg" role="group" aria-label="Photo on the resume">
                 <button type="button" aria-pressed={!hidden} onClick={() => onHidden(false)}>

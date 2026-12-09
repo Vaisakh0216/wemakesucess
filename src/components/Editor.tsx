@@ -1,5 +1,5 @@
 import { SHOW_LEGAL } from '../config';
-import { ACCENTS, BLANK, FONTS, TEMPLATES, type ListKey, type Resume } from '../shared/resume';
+import { ACCENTS, BLANK, defaultPhotoPos, FONTS, TEMPLATES, type ListKey, type Resume } from '../shared/resume';
 import { AiAssist, type AiContext } from './AiAssist';
 import { Field } from './Field';
 import { PhotoField } from './PhotoField';
@@ -103,7 +103,12 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
   const next = STEPS[idx + 1];
 
   const uae = r.market === 'ae';
-  const setMarket = (m: Resume['market']) => update((x) => void (x.market = m));
+  // Switching country also moves the photo to that market's usual side; the user can change it after.
+  const setMarket = (m: Resume['market']) =>
+    update((x) => {
+      x.market = m;
+      x.layout.photoPos = defaultPhotoPos(m);
+    });
 
   let body: React.ReactNode = null;
   if (step === 'design') {
@@ -212,6 +217,8 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
         <PhotoField
           uae={uae}
           hidden={r.layout.photoHidden}
+          pos={r.layout.photoPos}
+          onPos={(v) => setPath('layout.photoPos', v)}
           onHidden={(v) => setPath('layout.photoHidden', v)}
           photo={r.photo}
           shape={r.layout.photoShape}
