@@ -180,6 +180,15 @@ export function parseResumeText(text: string): Resume {
       .map((p) => p.replace(/^(address|location)\s*:\s*/i, ''))
       .find((p) => /^[A-Za-z .]+,\s*[A-Za-z .]+$/.test(p) && p.length <= 40 && p !== name) ??
     '';
+  // UAE-style hiring details ("Nationality: Indian | Visa: Visit Visa"), wherever they appear.
+  const label = (re: RegExp) => clean(text.match(new RegExp(`(?:^|[|•\\n])\\s*(?:${re.source})\\s*[:\\-–]\\s*([^|•\\n]{2,60})`, 'im'))?.[1] ?? '');
+  const hiring = {
+    nationality: label(/nationality/),
+    visa: label(/visa(?: status)?/),
+    availability: label(/availability|notice period|joining/),
+    licence: label(/driving licen[cs]e/),
+  };
+  const uae = !!(hiring.visa || /\+971|\b(dubai|abu dhabi|sharjah|ajman|ras al khaimah|fujairah|umm al quwain|u\.?a\.?e)\b/i.test(headText));
   const leftover = rest.filter((l) => l !== title && !l.includes(location || '\u0000') && l.split(' ').length > 8);
 
   const get = (k: Bucket) => sections.get(k) ?? [];
@@ -221,7 +230,8 @@ export function parseResumeText(text: string): Resume {
   const summary = [...get('summary'), ...(sections.has('summary') ? [] : leftover)].map(clean).join(' ');
 
   return normalizeResume({
-    contact: { name, title, email, phone, phone2, location, linkedin, website },
+    contact: { name, title, email, phone, phone2, location, linkedin, website, ...hiring },
+    ...(uae ? { market: 'ae' } : {}),
     summary,
     experience: jobs('experience'),
     education,

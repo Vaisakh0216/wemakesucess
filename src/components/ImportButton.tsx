@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { track } from '../analytics';
 import { accessToken, useAuth } from '../cloud';
 import { createDoc } from '../docs';
+import { currentMarket } from '../market';
 import { fileToText, IMPORT_ACCEPT } from '../importFile';
 import { fetchConfig } from '../payments';
 import { navigate } from '../router';
@@ -53,7 +54,8 @@ export function ImportButton({ compact = false }: { compact?: boolean }) {
       const how = data ? 'ai' : 'basic';
       data ??= parseResumeText(text);
       const t = TEMPLATES.find((x) => x.id === template)!;
-      data = { ...data, template: t.id, font: t.font };
+      // The CV's own signs (+971, a visa line) win; otherwise the visitor's chosen market.
+      data = { ...data, template: t.id, font: t.font, market: data.market === 'ae' ? 'ae' : currentMarket() };
       const title = file.name.replace(/\.[^.]+$/, '').slice(0, 80) || 'Imported resume';
       if (how === 'ai') track('ai_used', { kind: 'import' });
       const q = new URLSearchParams({ imported: how });

@@ -37,7 +37,7 @@ const obj = (props: Record<string, unknown>) => ({
 });
 const job = obj({ role: s, company: s, location: s, start: s, end: s, bullets: { type: 'string', description: 'One achievement per line' } });
 const SCHEMA = obj({
-  contact: obj({ name: s, title: s, email: s, phone: s, phone2: { type: 'string', description: 'A second phone number if the CV lists one, else empty' }, location: s, linkedin: s, website: s }),
+  contact: obj({ name: s, title: s, email: s, phone: s, phone2: { type: 'string', description: 'A second phone number if the CV lists one, else empty' }, location: s, linkedin: s, website: s, nationality: s, visa: { type: 'string', description: 'Visa status (e.g. Visit visa) if stated, else empty' }, availability: { type: 'string', description: 'Notice period or availability if stated, else empty' }, licence: { type: 'string', description: 'Driving licence if stated, else empty' } }),
   summary: s,
   experience: { type: 'array', items: job },
   education: { type: 'array', items: obj({ degree: s, school: s, location: s, start: s, end: s, details: s }) },

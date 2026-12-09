@@ -9,9 +9,13 @@ interface Props {
   onChange: (photo: string) => void;
   onShape: (s: PhotoShape) => void;
   onSize: (px: number) => void;
+  /** UAE resume: different advice, and an easy photo-free version. */
+  uae?: boolean;
+  hidden?: boolean;
+  onHidden?: (v: boolean) => void;
 }
 
-export function PhotoField({ photo, shape, size, onChange, onShape, onSize }: Props) {
+export function PhotoField({ photo, shape, size, onChange, onShape, onSize, uae, hidden, onHidden }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState<string | null>(null);
   // The original picture stays in memory for this visit, so "Adjust" can zoom back out past the last crop.
@@ -37,7 +41,11 @@ export function PhotoField({ photo, shape, size, onChange, onShape, onSize }: Pr
       </button>
       <div className="photo-body">
         <b>Photo (optional)</b>
-        <p className="hint">Many Indian employers like one; ATS ignore it, and some international recruiters prefer none.</p>
+        <p className="hint">
+          {uae
+            ? 'Optional in the UAE. Agencies, SMEs and customer-facing roles often like one; international companies and tech teams usually prefer none. Keep one saved and switch it off for a photo-free version.'
+            : 'Many Indian employers like one; ATS ignore it, and some international recruiters prefer none.'}
+        </p>
         <div className="row-btns">
           <button className="btn small" type="button" onClick={() => input.current?.click()}>
             {photo ? 'Change photo' : 'Add photo'}
@@ -76,6 +84,16 @@ export function PhotoField({ photo, shape, size, onChange, onShape, onSize }: Pr
                 </button>
               ))}
             </div>
+            {onHidden && (
+              <div className="seg" role="group" aria-label="Photo on the resume">
+                <button type="button" aria-pressed={!hidden} onClick={() => onHidden(false)}>
+                  With photo
+                </button>
+                <button type="button" aria-pressed={!!hidden} onClick={() => onHidden(true)}>
+                  Photo-free
+                </button>
+              </div>
+            )}
           </div>
         )}
         {err && <p className="err">{err}</p>}

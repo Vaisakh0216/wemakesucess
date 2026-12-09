@@ -7,6 +7,8 @@ import { openExpertChat } from '../components/ExpertChat';
 import { useAuth } from '../cloud';
 import { Link, navigate } from '../router';
 import { useReveal } from '../useReveal';
+import { MarketPill, MarketWelcome } from '../components/MarketPicker';
+import { useMarket } from '../market';
 import '../landing.css';
 
 const FAQ: [string, string][] = [
@@ -17,6 +19,10 @@ const FAQ: [string, string][] = [
   [
     'Resume or CV: which one do I need?',
     'In India the words are used for the same thing: a one or two page summary of your education, skills and experience for a job application. aiBuildCV makes both. Use a short resume for most private sector jobs, and add sections like publications, certifications or projects when an employer or university asks for a detailed CV.',
+  ],
+  [
+    'Can I make a CV for jobs in Dubai, Abu Dhabi or elsewhere in the UAE?',
+    'Yes. Choose UAE when you start, or switch any resume to UAE in the editor. Your CV gets the details UAE recruiters look for first (nationality, visa status, current location, availability and languages), UAE-style headings, a photo or photo-free version, and tips for the UAE job market. The layout stays single-column and ATS-friendly.',
   ],
   [
     'Is there a resume format for freshers?',
@@ -76,9 +82,11 @@ export function Landing() {
   const auth = useAuth();
   const signedIn = auth.status === 'in' || auth.status === 'off';
   useReveal(root);
+  const uae = useMarket() === 'ae';
   return (
     <div className="site landing" ref={root}>
       <SiteHeader />
+      <MarketWelcome />
 
       <section className="hero">
         <svg className="hero-swoosh" viewBox="0 0 1200 760" aria-hidden="true" preserveAspectRatio="none">
@@ -86,19 +94,29 @@ export function Landing() {
           <path d="M1240 60c-120 70-260 10-300 120s90 220 20 330-230 110-260 220" />
         </svg>
         <div className="hero-copy">
+          <MarketPill />
           <h1>
-            <span className="hero-kicker">AI resume builder &amp; ATS-friendly CV maker</span>
+            <span className="hero-kicker">
+              {uae ? 'UAE CV maker for Dubai, Abu Dhabi & Sharjah jobs' : 'AI resume builder & ATS-friendly CV maker'}
+            </span>
             Get past the resume bots.
             <br />
             <em>Get to the interview.</em>
           </h1>
-          <p className="lead">
-            Build an ATS-friendly resume with guided steps, a live preview and a 10-point ATS check. Pay {priceLabel}{' '}
-            once, only when you download the PDF.
-          </p>
+          {uae ? (
+            <p className="lead">
+              Build an ATS-friendly UAE CV with your nationality, visa status and availability right where recruiters
+              look. Pay {priceLabel} once, only when you download the PDF.
+            </p>
+          ) : (
+            <p className="lead">
+              Build an ATS-friendly resume with guided steps, a live preview and a 10-point ATS check. Pay {priceLabel}{' '}
+              once, only when you download the PDF.
+            </p>
+          )}
           <div className="cta-row">
             <button className="btn primary big" type="button" onClick={start}>
-              + Create my resume
+              {uae ? '+ Create my UAE CV' : '+ Create my resume'}
             </button>
             {signedIn ? (
               <Link href="/app" className="btn soft big">

@@ -3,6 +3,7 @@ import { ACCENTS, BLANK, FONTS, TEMPLATES, type ListKey, type Resume } from '../
 import { AiAssist, type AiContext } from './AiAssist';
 import { Field } from './Field';
 import { PhotoField } from './PhotoField';
+import { MarketSwitch } from './MarketPicker';
 import { RichField } from './RichField';
 import { commaItems, plainItems, richPlain } from '../shared/rich';
 import { Thumb } from './Thumb';
@@ -101,10 +102,14 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
   const prev = STEPS[idx - 1];
   const next = STEPS[idx + 1];
 
+  const uae = r.market === 'ae';
+  const setMarket = (m: Resume['market']) => update((x) => void (x.market = m));
+
   let body: React.ReactNode = null;
   if (step === 'design') {
     body = (
       <>
+        <MarketSwitch value={r.market} onChange={setMarket} />
         <h2>Choose a design</h2>
         <p className="hint">
           All four layouts are single-column with standard headings and real text, so applicant tracking systems read
@@ -166,6 +171,14 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
       <>
         <h2>Contact details</h2>
         <p className="hint">Keep these in the main body. Some ATS skip text placed in page headers.</p>
+        {!uae && (
+          <p className="hint mk-nudge">
+            Applying for jobs in Dubai, Abu Dhabi or elsewhere in the UAE?{' '}
+            <button type="button" className="linkish" onClick={() => setMarket('ae')}>
+              Switch this resume to a UAE CV
+            </button>
+          </p>
+        )}
         <div className="grid2">
           {f('contact.name', 'Full name', {
             span: true,
@@ -173,13 +186,33 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
           })}
           {f('contact.title', 'Target job title', { span: true, placeholder: 'e.g. Data Analyst' })}
           {f('contact.email', 'Email', { type: 'email' })}
-          {f('contact.phone', 'Phone', { type: 'tel', placeholder: '+91 …' })}
+          {f('contact.phone', 'Phone', { type: 'tel', placeholder: uae ? '+971 5X XXX XXXX' : '+91 …' })}
           {f('contact.phone2', 'Second phone (optional)', { type: 'tel', placeholder: 'Leave blank if none' })}
-          {f('contact.location', 'City, State')}
+          {uae
+            ? f('contact.location', 'Current location', { placeholder: 'Dubai, UAE or Kochi, India' })
+            : f('contact.location', 'City, State')}
           {f('contact.linkedin', 'LinkedIn')}
           {f('contact.website', 'Portfolio / GitHub', { span: true })}
         </div>
+        {uae && (
+          <div className="uae-box">
+            <h3 className="sub">UAE hiring details</h3>
+            <p className="hint">
+              UAE recruiters check these first. They print in one line under your contact details; leave any blank to
+              skip it. Date of birth and marital status are not needed.
+            </p>
+            <div className="grid2">
+              {f('contact.nationality', 'Nationality', { placeholder: 'Indian' })}
+              {f('contact.visa', 'Visa status', { placeholder: 'Visit visa / Employment visa / Golden visa' })}
+              {f('contact.availability', 'Availability / notice period', { placeholder: 'Immediate / 30 days' })}
+              {f('contact.licence', 'Driving licence (optional)', { placeholder: 'UAE (light vehicle)' })}
+            </div>
+          </div>
+        )}
         <PhotoField
+          uae={uae}
+          hidden={r.layout.photoHidden}
+          onHidden={(v) => setPath('layout.photoHidden', v)}
           photo={r.photo}
           shape={r.layout.photoShape}
           size={r.layout.photoSize}
@@ -193,7 +226,15 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
     body = (
       <>
         <h2>Professional summary</h2>
-        <p className="hint">Two to four sentences: who you are, your strongest result, and the role you want.</p>
+        {uae ? (
+          <p className="hint">
+            Two to four sentences: your role and years of experience, your industry and strongest results, then where
+            you are based, your visa and when you can join. For example: “Retail Sales Executive with 4 years in
+            consumer electronics… Currently based in Dubai on a dependent visa and available to join within 15 days.”
+          </p>
+        ) : (
+          <p className="hint">Two to four sentences: who you are, your strongest result, and the role you want.</p>
+        )}
         {rich('summary', 'Summary', { rows: 7 })}
         <div className="ai-row">
           <AiAssist kind="summary" label="Generate with AI" context={base} pickLabel="Use this" onPick={(s) => setPath('summary', s)} />
@@ -215,6 +256,8 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
         <h2>Work experience</h2>
         <p className="hint">
           Most recent first. One achievement per line; start with a verb and add a number where you can.
+          {uae &&
+            ' Put the city and country in Location (e.g. “Dubai, UAE”) so any UAE or GCC experience stands out, and show targets met, revenue or savings.'}
         </p>
         {r.experience.map((e, i) => (
           <div className="entry" key={i}>
@@ -224,7 +267,7 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
               {f(`experience.${i}.company`, 'Company')}
               {f(`experience.${i}.start`, 'Start', { placeholder: 'Jan 2022' })}
               {f(`experience.${i}.end`, 'End', { placeholder: 'Present' })}
-              {f(`experience.${i}.location`, 'Location', { span: true })}
+              {f(`experience.${i}.location`, 'Location', { span: true, placeholder: uae ? 'Dubai, UAE' : undefined })}
             </div>
             {rich(`experience.${i}.bullets`, 'Achievements (one per line)', { list: true, rows: 5 })}
             <div className="ai-row">
@@ -254,6 +297,7 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
     body = (
       <>
         <h2>Education</h2>
+        {uae && <p className="hint">Add the country with each institution, e.g. “Kerala, India”. Recruiters may ask for attested certificates later.</p>}
         {r.education.map((e, i) => (
           <div className="entry" key={i}>
             {entryHead('education', i, e.degree)}
@@ -262,7 +306,7 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
             <div className="grid2">
               {f(`education.${i}.start`, 'Start')}
               {f(`education.${i}.end`, 'End')}
-              {f(`education.${i}.location`, 'Location', { span: true })}
+              {f(`education.${i}.location`, 'Location', { span: true, placeholder: uae ? 'City, Country' : undefined })}
             </div>
             {rich(`education.${i}.details`, 'CGPA / Percentage / Honours', { rows: 2 })}
           </div>
@@ -278,6 +322,12 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
           Separate with commas. Copy the exact wording from the job description, for example “Microsoft Excel” rather
           than “spreadsheets”. To group them, start each line with a bold label, like “Languages: Java, Go”.
         </p>
+        {uae && (
+          <p className="hint">
+            Local know-how helps in the UAE: for example UAE VAT and Corporate Tax for accounts, UAE Labour Law and WPS
+            payroll for HR, customs and import/export for logistics, POS and upselling for retail.
+          </p>
+        )}
         {rich('skills', 'Skills', { rows: 5 })}
         <div className="ai-row">
           <AiAssist
@@ -287,7 +337,9 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
             onPick={(sk) => setPath('skills', r.skills.trim() ? `${r.skills.replace(/[,\s]+$/, '')}, ${sk}` : sk)}
           />
         </div>
-        {f('languages', 'Languages', { placeholder: 'English, Hindi' })}
+        {f('languages', 'Languages', {
+          placeholder: uae ? 'English (Professional), Hindi (Fluent), Arabic (Basic)' : 'English, Hindi',
+        })}
       </>
     );
   } else if (step === 'more') {
@@ -295,7 +347,11 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
       <>
         <h2>More sections</h2>
         <p className="hint">Optional. Empty sections are left out. Show, hide or reorder them under Layout.</p>
-        {rich('certifications', 'Certifications (one per line)', { list: true, rows: 3 })}
+        {rich('certifications', 'Certifications (one per line)', {
+          list: true,
+          rows: 3,
+          ...(uae ? { placeholder: 'e.g. NEBOSH IGC, CMA, PMP, UAE driving licence course' } : {}),
+        })}
         {rich('awards', 'Awards and achievements (one per line)', { list: true, rows: 3, placeholder: 'Employee of the Quarter, Q2 2024' })}
         <h3 className="sub">Volunteering</h3>
         {r.volunteering.map((e, i) => (
