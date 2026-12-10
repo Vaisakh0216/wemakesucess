@@ -46,9 +46,25 @@ describe('ATS score of an uploaded CV', () => {
     expect(atsReport(r, { text: CV }).fixes.some((f) => /columns/.test(f.fix))).toBe(false);
   });
 
-  it('the example resume scores 100 with or without its own text', () => {
-    expect(atsReport(SAMPLE).score).toBe(100);
-    expect(atsReport(SAMPLE, { text: plainText(SAMPLE) }).score).toBe(100);
+  it('scores a strong resume high but not a blind 100', () => {
+    const own = atsReport(SAMPLE);
+    expect(own.score).toBeGreaterThanOrEqual(80);
+    expect(own.score).toBeLessThan(95);
+    // Without a job description, the keyword match is still open.
+    expect(own.fixes.some((f) => f.action === 'jd')).toBe(true);
+    expect(atsReport(SAMPLE, { text: plainText(SAMPLE) }).score).toBeGreaterThanOrEqual(80);
+  });
+
+  it('marks down buzzwords, missing numbers, mixed date styles and odd section names', () => {
+    const weak = {
+      ...SAMPLE,
+      summary: 'Hard working and passionate engineer. ' + SAMPLE.summary,
+      experience: SAMPLE.experience.map((e, i) => ({ ...e, start: i ? '07/2019' : e.start, bullets: e.bullets.replace(/\d+/g, 'many') })),
+      custom: [{ title: 'My Journey', body: 'Things I did' }],
+    };
+    const rep = atsReport(weak);
+    expect(rep.score).toBeLessThan(atsReport(SAMPLE).score - 15);
+    for (const re of [/buzzword|proof/, /number/, /same way/, /My Journey/]) expect(rep.fixes.some((f) => re.test(f.fix))).toBe(true);
   });
 });
 
@@ -68,7 +84,7 @@ describe('job description keywords', () => {
     expect(m.missing).toContain('terraform');
     const rep = atsReport(SAMPLE, { jd: JD });
     expect(rep.score).toBeLessThan(100);
-    expect(rep.fixes[0].fix).toMatch(/terraform/);
+    expect(rep.fixes.find((f) => f.cat === 'match' && /keywords/.test(f.pass))?.fix).toMatch(/terraform/);
   });
 });
 

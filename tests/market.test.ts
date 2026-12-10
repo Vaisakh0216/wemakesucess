@@ -41,7 +41,7 @@ describe('UAE resumes', () => {
   it('adds UAE recruiter checks only for UAE resumes', () => {
     // UAE adds hiring details; its location check replaces the generic one.
     expect(atsChecks(SAMPLE_AE).length).toBe(atsChecks(SAMPLE).length + 1);
-    expect(atsChecks(SAMPLE_AE).every((c) => c.ok)).toBe(true);
+    expect(atsChecks(SAMPLE_AE).filter((c) => c.cat === 'contact').every((c) => c.ok)).toBe(true);
     const missing = { ...SAMPLE_AE, contact: { ...SAMPLE_AE.contact, visa: '' } };
     expect(atsChecks(missing).some((c) => !c.ok && /visa/.test(c.fix))).toBe(true);
   });

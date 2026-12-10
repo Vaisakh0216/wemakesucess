@@ -59,7 +59,7 @@ export function FixList({
 }: {
   report: AtsReport;
   locked?: boolean;
-  onFix?: (section: NonNullable<AtsReport['fixes'][number]['section']>) => void;
+  onFix?: (fix: AtsReport['fixes'][number]) => void;
   showPassed?: boolean;
 }) {
   const passed = report.checks.filter((c) => c.ok && c.pass);
@@ -80,13 +80,13 @@ export function FixList({
                     <small>{f.got > 0 ? 'Partly done · ' : ''}{catLabel(f.cat)}</small>
                     {locked ? scramble(f.fix) : f.fix}
                   </span>
-                  {onFix && f.section && <span className="go" aria-hidden="true">›</span>}
+                  {onFix && (f.section || f.action) && <span className="go" aria-hidden="true">›</span>}
                 </>
               );
               return (
                 <li key={i}>
-                  {onFix && f.section && !locked ? (
-                    <button type="button" onClick={() => onFix(f.section!)}>
+                  {onFix && (f.section || f.action) && !locked ? (
+                    <button type="button" onClick={() => onFix(f)}>
                       {body}
                     </button>
                   ) : (

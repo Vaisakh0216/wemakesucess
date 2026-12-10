@@ -99,7 +99,6 @@ button,input,textarea,select{font:inherit;color:inherit}
 .ring{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:var(--fg);font-variant-numeric:tabular-nums}
 .paper-wrap{flex:1;overflow:auto;padding:4px 20px 40px;display:flex;justify-content:center}
 .paper-scale{position:relative}
-.ats-panel{margin:0 20px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 /* Modal (checkout) */
 .scrim{position:fixed;inset:0;background:rgba(10,14,24,.55);display:grid;place-items:center;z-index:50;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .modal{background:var(--panel);border-radius:16px;width:min(420px,100%);box-shadow:var(--shadow);overflow:hidden;max-height:100%;overflow-y:auto}
@@ -135,7 +134,6 @@ button,input,textarea,select{font:inherit;color:inherit}
   .editor{border-right:0;border-bottom:1px solid var(--line)}
   .form{overflow:visible}
   .paper-wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-  .ats-panel{margin-left:16px;margin-right:16px}
   .stagebar{padding-left:16px}
 }
 @media (max-width:480px){.grid2{grid-template-columns:1fr}.brand small{display:none}}
