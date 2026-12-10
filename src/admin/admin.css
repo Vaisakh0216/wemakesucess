@@ -152,3 +152,4 @@
 .adm-mk-table .better{color:var(--good);font-weight:700}
 .adm-mk-table .worse{color:var(--bad);font-weight:700}
 .adm-mk-table td.n > span{margin-left:6px;display:inline-block;min-width:38px}
+.adm-card h3.adm-sub{margin-top:16px}

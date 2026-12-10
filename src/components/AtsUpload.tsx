@@ -43,6 +43,7 @@ export function AtsUpload({ id = 'atsFile' }: { id?: string }) {
       navigate(`/ats-check/${check.id}?new=1`);
     } catch (x) {
       setErr(x instanceof Error ? x.message : 'That file could not be read.');
+      track('ats_check_failed', { type: file.name.split('.').pop()?.toLowerCase() ?? '', r: (x instanceof Error ? x.message : String(x)).slice(0, 140) });
       setBusy(false);
     }
   };

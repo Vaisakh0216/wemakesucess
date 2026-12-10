@@ -143,6 +143,7 @@ function Report({ check }: { check: CheckRecord }) {
   };
 
   const openResume = () => {
+    track('ats_check_edit', {}, rid);
     const doc = checkToResume(check);
     navigate(`/edit/${doc.id}?ats=1`);
   };

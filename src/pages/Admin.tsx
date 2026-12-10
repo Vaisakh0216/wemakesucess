@@ -5,6 +5,7 @@ import { adminApi, day, syncRazorpay, type SyncResult, NotAdminError, num, rupee
 import { BarChart } from '../admin/BarChart';
 import { FunnelTab } from '../admin/Funnel';
 import { MarketsTab } from '../admin/Markets';
+import { AtsTab } from '../admin/Ats';
 import { ErrorBox, Phones, Stat, useLoad } from '../admin/ui';
 import '../admin/admin.css';
 import { AccountButton } from '../components/Account';
@@ -12,10 +13,11 @@ import { setAfterSignIn, useAuth } from '../cloud';
 import { Link, navigate } from '../router';
 import { TEMPLATES } from '../shared/resume';
 
-type Tab = 'overview' | 'dropoff' | 'uae' | 'payments' | 'users' | 'documents';
+type Tab = 'overview' | 'dropoff' | 'ats' | 'uae' | 'payments' | 'users' | 'documents';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'dropoff', label: 'Drop-off' },
+  { id: 'ats', label: 'ATS checker' },
   { id: 'uae', label: 'UAE vs India' },
   { id: 'payments', label: 'Payments' },
   { id: 'users', label: 'Users' },
@@ -88,6 +90,7 @@ export function AdminPage() {
         </nav>
         {tab === 'overview' && <OverviewTab onError={onError} onOpen={pick} />}
         {tab === 'dropoff' && <FunnelTab onError={onError} />}
+        {tab === 'ats' && <AtsTab onError={onError} />}
         {tab === 'uae' && <MarketsTab onError={onError} />}
         {tab === 'payments' && <PaymentsTab onError={onError} />}
         {tab === 'users' && <UsersTab onError={onError} />}

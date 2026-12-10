@@ -195,12 +195,58 @@ export interface Markets {
   }[];
 }
 
+export interface AtsStats {
+  generated_at: string;
+  days: number;
+  /** Distinct visitors at each step of the checker. */
+  funnel: {
+    visited: number;
+    tried: number;
+    uploaded: number;
+    viewed: number;
+    unlock: number;
+    gate: number;
+    price: number;
+    pay_start: number;
+    paid: number;
+    edited: number;
+    downloaded: number;
+  };
+  uploads: number;
+  failed: number;
+  failures: { reason: string; count: number }[];
+  with_jd: number;
+  from_home: number;
+  avg_score: number | null;
+  avg_issues: number | null;
+  scores: { band: string; count: number }[];
+  types: { key: string; count: number }[];
+  payments: number;
+  revenue_paise: number;
+  dismissed: number;
+  pay_failed: number;
+  reasons: { reason: string; people: number }[];
+  devices: { key: string; people: number }[];
+  editor: {
+    opened_report: number;
+    opens: number;
+    editor_people: number;
+    jd_added: number;
+    fix_clicks: number;
+    avg_open_score: number | null;
+    avg_download_score: number | null;
+    fix_sections: { key: string; count: number }[];
+  };
+  daily: { day: string; uploads: number; paid: number }[];
+}
+
 export type JourneyFilter = 'checkout' | 'editor' | 'paid' | '';
 
 export const adminApi = {
   funnel: (days: number) => rpc<Funnel>('admin_funnel', { p_days: days }),
   journeys: (days: number, filter: JourneyFilter, offset: number, limit = 30) =>
     rpc<Journey[]>('admin_journeys', { p_days: days, p_filter: filter, p_limit: limit, p_offset: offset }),
+  ats: (days: number) => rpc<AtsStats>('admin_ats', { p_days: days }),
   markets: (days: number) => rpc<Markets>('admin_markets', { p_days: days }),
   overview: (days: number) => rpc<Overview>('admin_overview', { p_days: days }),
   users: (search: string, offset: number, limit = 50) => rpc<AdminUser[]>('admin_users', { p_search: search, p_limit: limit, p_offset: offset }),

@@ -62,9 +62,9 @@ const EVENT_LABEL: Record<string, string> = {
 const eventLabel = (n: string) => EVENT_LABEL[n] ?? n;
 
 const REASON_LABEL: Record<string, string> = Object.fromEntries(WHY_NOT.map((w) => [w.id, w.label(priceLabel)]));
-const reasonLabel = (r: string) => REASON_LABEL[r] ?? r;
+export const reasonLabel = (r: string) => REASON_LABEL[r] ?? r;
 
-const SECTION_LABEL: Record<string, string> = {
+export const SECTION_LABEL: Record<string, string> = {
   design: 'Design',
   contact: 'Contact',
   summary: 'Summary',

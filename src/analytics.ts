@@ -40,6 +40,8 @@ export type EventName =
   | 'ats_check_upload'
   | 'ats_check_view'
   | 'ats_check_unlock'
+  | 'ats_check_failed'
+  | 'ats_check_edit'
   | 'ats_panel_open'
   | 'ats_fix_click'
   | 'ats_jd_added';
