@@ -29,6 +29,8 @@ export interface AtsCheck {
   /** Where the issue is, for pins on the preview and jumping to the editor. */
   section: SectionKey | 'contact' | null;
   cat: AtsCategory;
+  /** 'jd': the fix is to paste a job description (the editor opens that box). */
+  action?: 'jd';
   /** Points this check is worth, and how many it earned (partial credit allowed). */
   points: number;
   got: number;
@@ -63,14 +65,40 @@ function check(cat: AtsCategory, points: number, share: number, pass: string, fi
   return { cat, points, got, ok: got >= points, pass, fix, section };
 }
 
+/** Share of items that pass, 0..1 (0 for an empty list). */
+const shareOf = <T>(xs: T[], test: (x: T) => boolean) => (xs.length ? xs.filter(test).length / xs.length : 0);
+/** 1 inside [lo, hi], falling off linearly to 0 at [zeroLo, zeroHi]. */
+const band = (v: number, zeroLo: number, lo: number, hi: number, zeroHi: number) =>
+  v < lo ? clamp((v - zeroLo) / (lo - zeroLo)) : v > hi ? clamp((zeroHi - v) / (zeroHi - hi)) : 1;
+
+const BUZZ = /\b(hard[- ]?working|dynamic|team player|go[- ]getter|self[- ]motivated|results?[- ]oriented|result[- ]driven|detail[- ]oriented|passionate|dedicated|synergy|think outside the box|quick learner|seeking a challenging)\b/i;
+const SYMBOLS = /[←-⇿☀-➿⬀-⯿\u{1F300}-\u{1FAFF}]/u;
+const ODD_EMAIL = /(cute|cool|sweet|king|queen|baby|love|sexy|rock|star|angel|boy|girl|devil|smart|hot|prince|princess)/i;
+const STANDARD_TITLES = /^(summary|profile|objective|experience|work experience|employment|education|skills|projects|certifications?|courses|training|awards|achievements|honou?rs|volunteering|volunteer experience|languages|interests|hobbies|publications|references|leadership|activities|extra[- ]?curricular activities|internships?|personal details|declaration|accomplishments|licen[cs]es)$/i;
+const dateKind = (d: string) =>
+  /^(present|current|now|till date|ongoing)$/i.test(d.trim())
+    ? null
+    : /^[A-Za-z]{3,9}\.?\s+\d{4}$/.test(d.trim())
+      ? 'month'
+      : /^\d{1,2}[/.-]\d{2,4}$/.test(d.trim())
+        ? 'numeric'
+        : /^\d{4}$/.test(d.trim())
+          ? 'year'
+          : d.trim()
+            ? 'other'
+            : null;
+
 export function atsChecks(r: Resume, opts: AtsOptions = {}): AtsCheck[] {
   const c = r.contact;
   const money = r.market === 'ae' ? 'AED' : '₹';
   const jobs = r.experience.filter((e) => e.role || e.company);
-  const bullets = jobs.flatMap((e) => plainItems(e.bullets));
-  const sumWords = words(richPlain(r.summary));
-  const share = (test: (b: string) => boolean) => (bullets.length ? bullets.filter(test).length / bullets.length : 0);
-  const skills = commaItems(r.skills).length;
+  const perJob = jobs.map((e) => plainItems(e.bullets));
+  const bullets = perJob.flat();
+  const summary = richPlain(r.summary);
+  const sumWords = words(summary);
+  const share = (test: (b: string) => boolean) => shareOf(bullets, test);
+  const skillList = commaItems(r.skills);
+  const skills = skillList.length;
   const body = plainText(r);
   const total = words(opts.text ?? body);
   const out: AtsCheck[] = [];
@@ -84,7 +112,7 @@ export function atsChecks(r: Resume, opts: AtsOptions = {}): AtsCheck[] {
     out.push(
       check(
         'format',
-        8,
+        6,
         oddShare < 0.002 ? 1 : oddShare < 0.02 ? 0.5 : 0,
         'All text in the file is readable',
         odd
@@ -98,7 +126,7 @@ export function atsChecks(r: Resume, opts: AtsOptions = {}): AtsCheck[] {
     out.push(
       check(
         'format',
-        8,
+        6,
         std.length / 3,
         'Standard headings found: Experience, Education, Skills',
         `An ATS could only find ${std.length ? std.join(', ') : 'none'} of the standard headings. Name your sections exactly “Experience”, “Education” and “Skills”.`,
@@ -113,7 +141,7 @@ export function atsChecks(r: Resume, opts: AtsOptions = {}): AtsCheck[] {
     out.push(
       check(
         'format',
-        6,
+        4,
         colShare < 0.12 ? 1 : colShare < 0.3 ? 0.5 : 0,
         'Single column: reads in the right order',
         'Your CV looks like it uses columns or a table. Many ATS read across the columns and mix your lines up. Use a single-column layout.',
@@ -121,22 +149,47 @@ export function atsChecks(r: Resume, opts: AtsOptions = {}): AtsCheck[] {
       ),
     );
   } else {
-    out.push({ cat: 'format', points: 22, got: 22, ok: true, pass: 'Single-column layout, standard headings, real text', fix: '', section: null });
+    const odd = r.custom.filter((x) => x.title.trim() && x.body.trim() && !STANDARD_TITLES.test(x.title.trim()));
+    out.push(
+      check(
+        'format',
+        3,
+        odd.length ? 0 : 1,
+        'Every section has a heading an ATS recognises',
+        `ATS may not file “${odd[0]?.title.trim()}” anywhere. Use a standard heading (Projects, Certifications, Awards…) or move it into one.`,
+        'custom',
+      ),
+    );
   }
+  const symbolic = [body].some((t) => SYMBOLS.test(t));
+  out.push(
+    check('format', 3, symbolic ? 0 : 1, 'No icons, emoji or arrows in the text', 'Remove icons, emoji and arrow symbols: many ATS turn them into “?” or drop the line.', null),
+  );
 
   /* ---- Contact ---- */
+  const local = c.email.split('@')[0] ?? '';
   out.push(
     check(
       'contact',
-      6,
-      ((c.name.trim() ? 1 : 0) + (/\S+@\S+\.\S+/.test(c.email) ? 1 : 0) + (c.phone.replace(/\D/g, '').length >= 6 ? 1 : 0)) / 3,
-      'Name, email and phone are present',
-      'Add your full name, a valid email and a phone number at the top.',
+      5,
+      ((c.name.trim().split(/\s+/).length >= 2 ? 1 : c.name.trim() ? 0.5 : 0) + (/\S+@\S+\.\S+/.test(c.email) ? 1 : 0) + (c.phone.replace(/\D/g, '').length >= 10 ? 1 : 0)) / 3,
+      'Full name, email and phone are present',
+      'Add your full name (first and last), a valid email and a 10-digit phone number with country code.',
       'contact',
     ),
-    check('contact', 3, c.title.trim() ? 1 : 0, 'Target job title under your name', 'Add the job title you are applying for under your name; ATS match on it.', 'contact'),
-    ...(r.market === 'ae' ? [] : [check('contact', 2, c.location.trim() ? 1 : 0, 'City and location shown', 'Add your city, e.g. “Kochi, Kerala”. Recruiters filter candidates by location.', 'contact')]),
-    check('contact', 2, c.linkedin.trim() ? 1 : 0, 'LinkedIn profile linked', 'Add your LinkedIn profile link; most recruiters check it.', 'contact'),
+    check(
+      'contact',
+      2,
+      /\S+@\S+\.\S+/.test(c.email) && !ODD_EMAIL.test(local) && (local.match(/\d/g) ?? []).length < 4 ? 1 : 0,
+      'Professional email address',
+      'Use a plain email built from your name, like firstname.lastname@gmail.com.',
+      'contact',
+    ),
+    check('contact', 2, c.title.trim() ? 1 : 0, 'Target job title under your name', 'Add the job title you are applying for under your name; ATS match on it.', 'contact'),
+    ...(r.market === 'ae'
+      ? []
+      : [check('contact', 1.5, c.location.trim() ? 1 : 0, 'City and location shown', 'Add your city, e.g. “Kochi, Kerala”. Recruiters filter candidates by location.', 'contact')]),
+    check('contact', 1.5, /linkedin\.com\/in\/\S+/i.test(c.linkedin) ? 1 : c.linkedin.trim() ? 0.5 : 0, 'LinkedIn profile linked', 'Add your full LinkedIn profile link (linkedin.com/in/your-name); most recruiters check it.', 'contact'),
   );
   if (r.market === 'ae')
     out.push(
@@ -148,106 +201,168 @@ export function atsChecks(r: Resume, opts: AtsOptions = {}): AtsCheck[] {
         'UAE recruiters screen on these first: add your nationality, visa status and availability.',
         'contact',
       ),
-      check('contact', 2, c.location.trim() ? 1 : 0, 'Current location shown', 'Add where you are now, e.g. “Dubai, UAE” or “Kochi, India (relocating to UAE)”.', 'contact'),
+      check('contact', 1.5, c.location.trim() ? 1 : 0, 'Current location shown', 'Add where you are now, e.g. “Dubai, UAE” or “Kochi, India (relocating to UAE)”.', 'contact'),
     );
 
   /* ---- Sections ---- */
   out.push(
     check(
       'sections',
-      5,
-      sumWords >= 25 && sumWords <= 90 ? 1 : sumWords > 0 ? 0.5 : 0,
-      `Summary length is ${sumWords} words`,
-      sumWords ? `Your summary has ${sumWords} words. Aim for 25 to 90: who you are, your strongest result, the role you want.` : 'Add a 2 to 3 line summary: who you are, your strongest result, the role you want.',
+      4,
+      band(sumWords, 0, 35, 80, 140),
+      `Summary is ${sumWords} words: focused`,
+      sumWords
+        ? `Your summary has ${sumWords} words. Aim for 35 to 80: who you are, years of experience, your strongest result, the role you want.`
+        : 'Add a 3 to 4 line summary: who you are, years of experience, your strongest result, the role you want.',
       'summary',
     ),
     check(
       'sections',
-      6,
-      jobs.length === 0 ? 0 : jobs.filter((e) => e.start && e.end).length / jobs.length,
+      4,
+      jobs.length ? shareOf(jobs, (e) => !!(e.start.trim() && e.end.trim())) : 0,
       'Every job has start and end dates',
       jobs.length ? 'Add start and end dates to every job (use “Present” for your current one).' : 'Add your work experience or internships, with dates.',
       'experience',
     ),
-    check('sections', 4, r.education.some((e) => e.degree || e.school) ? 1 : 0, 'Education included', 'Add at least one education entry.', 'education'),
     check(
       'sections',
-      6,
-      skills >= 6 ? 1 : skills / 6,
+      2,
+      r.education.some((e) => e.degree && e.school) ? (r.education.some((e) => e.end.trim()) ? 1 : 0.5) : r.education.some((e) => e.degree || e.school) ? 0.4 : 0,
+      'Education with degree, institution and year',
+      'Give each education entry the degree, the institution and the year you finished.',
+      'education',
+    ),
+    check(
+      'sections',
+      4,
+      band(skills, 0, 8, 20, 35),
       `${skills} skills listed`,
-      `${skills ? `Only ${skills} skills listed.` : 'No skills listed.'} List at least 6, using the job description’s wording.`,
+      skills > 20 ? `${skills} skills is a lot. Keep the 10 to 20 that match the job; long lists look like keyword stuffing.` : `${skills ? `Only ${skills} skills listed.` : 'No skills listed.'} List 8 to 20, using the job description’s wording.`,
       'skills',
     ),
   );
 
   /* ---- Achievements ---- */
-  const wanted = 3 * Math.min(jobs.length, 2);
-  out.push(
+  if (!bullets.length)
+    out.push(
+      check(
+        'impact',
+        30,
+        0,
+        '',
+        jobs.length
+          ? 'Your jobs have no achievement lines. Add 3 to 6 per job, each starting with a verb and ending with a number: “Cut billing errors 30% by…”.'
+          : 'Add your experience (jobs, internships or projects) with 3 to 6 achievement lines each, starting with a verb and ending with a number.',
+        'experience',
+      ),
+    );
+  else out.push(
     check(
       'impact',
       6,
-      jobs.length ? bullets.length / wanted : 0,
-      `${bullets.length} achievement lines in Experience`,
-      'Give your recent jobs at least 3 achievement lines each.',
+      perJob.length ? perJob.reduce((a, b, i) => a + band(b.length, 0, i < 2 ? 3 : 2, 6, 10), 0) / perJob.length : 0,
+      'Each job has 3 to 6 achievement lines',
+      'Give your recent jobs 3 to 6 achievement lines each (2 or more for older ones).',
       'experience',
     ),
-    check('impact', 6, share((b) => VERBS.test(b.replace(/^[^A-Za-z]+/, ''))) / 0.6, 'Achievements start with action verbs', 'Start more lines with verbs like Led, Built, Reduced, Launched.', 'experience'),
-    check('impact', 8, share((b) => /\d/.test(b)) / 0.4, 'Results are quantified', `Add numbers (%, ${money}, targets, time saved) to at least 40% of your lines.`, 'experience'),
+    check('impact', 7, share((b) => VERBS.test(b.replace(/^[^A-Za-z]+/, ''))) / 0.8, 'Achievements start with action verbs', 'Start every line with a strong verb: Led, Built, Reduced, Launched, Grew.', 'experience'),
+    check(
+      'impact',
+      10,
+      share((b) => /\d/.test(b)) / 0.6,
+      'Most results are quantified',
+      `Only ${Math.round(share((b) => /\d/.test(b)) * 100)}% of your lines have a number. Add %, ${money}, counts, targets or time saved to at least 60%.`,
+      'experience',
+    ),
     check(
       'impact',
       3,
-      bullets.length && !bullets.some((b) => WEAK.test(b)) ? 1 : 0,
+      bullets.length ? 1 - share((b) => WEAK.test(b)) * 2 : 0,
       'No weak phrases like “responsible for”',
       'Replace “responsible for” and “worked on” with what you achieved: “Cut costs 12% by…”.',
+      'experience',
+    ),
+    check(
+      'impact',
+      4,
+      share((b) => words(b) >= 8 && words(b) <= 30),
+      'Achievement lines are 8 to 30 words',
+      `${bullets.filter((b) => words(b) < 8).length} lines are too short to show a result and ${bullets.filter((b) => words(b) > 30).length} are too long. Aim for 8 to 30 words: action, what, result.`,
       'experience',
     ),
   );
 
   /* ---- Length & wording ---- */
-  const firstPerson = [richPlain(r.summary), ...bullets].some((s) => FIRST_PERSON.test(s));
-  const long = bullets.filter((b) => words(b) > 35).length;
+  const firstPerson = [summary, ...bullets].filter((s) => FIRST_PERSON.test(s)).length;
   const starts = bullets.map((b) => b.split(/\s+/)[0]?.toLowerCase()).filter(Boolean);
-  const repeated = [...new Set(starts)].find((w) => starts.filter((x) => x === w).length >= 4);
+  const repeated = [...new Set(starts)].find((w) => starts.filter((x) => x === w).length >= 3);
+  const kinds = new Set(jobs.flatMap((e) => [dateKind(e.start), dateKind(e.end)]).filter(Boolean));
+  const buzz = [summary, ...bullets].join(' ').match(new RegExp(BUZZ.source, 'gi')) ?? [];
   out.push(
     check(
       'length',
-      4,
-      total >= 200 && total <= 1000 ? 1 : total >= 120 && total <= 1300 ? 0.5 : 0,
+      5,
+      band(total, 80, 400, 850, 1400),
       `Good length: about ${total} words`,
-      total < 200 ? `Only about ${total} words. Add more detail to your experience and skills (aim for 300 to 800).` : `About ${total} words is long. Cut to the last 10 years and your best results (aim for 300 to 800).`,
+      total < 400
+        ? `About ${total} words. Recruiters expect more detail: aim for 400 to 850 (a full page).`
+        : `About ${total} words is long. Cut to the last 10 years and your best results (aim for 400 to 850).`,
+      'experience',
+    ),
+    check('length', 2, sumWords + bullets.length === 0 ? 0 : firstPerson ? 0 : 1, 'No “I” or “my”', 'Drop “I” and “my”: write “Led a team of 5”, not “I led my team”.', 'summary'),
+    check(
+      'length',
+      2,
+      bullets.length ? (repeated ? 0 : 1) : 0,
+      'Varied action verbs',
+      repeated ? `“${repeated.charAt(0).toUpperCase() + repeated.slice(1)}” starts 3 or more lines. Vary them: Led, Built, Grew, Cut.` : 'Write achievement lines that start with varied verbs.',
+      'experience',
+    ),
+    check('length', 2, sumWords + bullets.length === 0 ? 0 : buzz.length ? 0 : 1, 'No empty buzzwords', `Replace “${buzz[0] ?? 'hard working'}” with proof: a result or a number says it better.`, 'summary'),
+    check('length', 2, jobs.length && kinds.size <= 1 ? 1 : 0, 'Dates written one way', jobs.length ? 'Write every date the same way, e.g. “Apr 2022 – Present”.' : 'Add dated experience.', 'experience'),
+  );
+
+  /* ---- Job match ---- */
+  const titleWords = c.title.toLowerCase().split(/[^a-z0-9+#]+/).filter((w) => w.length >= 3 && !STOP.has(w));
+  const mentions = (summary + ' ' + jobs.map((e) => e.role).join(' ')).toLowerCase();
+  out.push(
+    check(
+      'match',
+      4,
+      titleWords.length ? shareOf(titleWords, (w) => mentions.includes(w)) : 0,
+      'Target title echoed in summary or job titles',
+      c.title.trim() ? `Use the words of your target title (“${c.title.trim()}”) in your summary or job titles; ATS rank exact title matches higher.` : 'Add a target job title and repeat it in your summary.',
+      'summary',
+    ),
+  );
+  const proof = (summary + ' ' + bullets.join(' ') + ' ' + r.projects.map((p) => p.bullets).join(' ')).toLowerCase();
+  const backed = skillList.filter((k) => proof.includes(k.toLowerCase().replace(/\s*\(.*\)$/, '')));
+  out.push(
+    check(
+      'match',
+      6,
+      skills ? backed.length / skills / 0.5 : 0,
+      'Skills backed by your experience',
+      `${skills ? `Only ${backed.length} of ${skills} skills` : 'No skills'} appear in your summary or achievements. Show your top skills in action, e.g. “Built … in ${skillList[0] ?? 'Excel'}”.`,
       'experience',
     ),
   );
-  if (bullets.length)
-    out.push(
-      check('length', 2, firstPerson ? 0 : 1, 'No “I” or “my”', 'Drop “I” and “my”: write “Led a team of 5”, not “I led my team”.', 'summary'),
-      check('length', 2, long ? 0 : 1, 'Achievement lines are short and scannable', `${long} line${long === 1 ? ' is' : 's are'} over 35 words. Split them or keep one result per line.`, 'experience'),
-      check(
-        'length',
-        2,
-        repeated ? 0 : 1,
-        'Varied action verbs',
-        `“${(repeated ?? '').charAt(0).toUpperCase() + (repeated ?? '').slice(1)}” starts 4 or more lines. Vary them: Led, Built, Grew, Cut.`,
-        'experience',
-      ),
-    );
-  else out.push(check('length', 6, 0, '', 'Write your experience as short achievement lines, one result per line, starting with a verb.', 'experience'));
-
-  /* ---- Job description match ---- */
-  if (opts.jd?.trim()) {
-    const kw = keywordMatch(opts.text ?? body, opts.jd);
-    if (kw.found.length + kw.missing.length)
-      out.push(
-        check(
+  const kw = opts.jd?.trim() ? keywordMatch(opts.text ?? body, opts.jd) : null;
+  out.push(
+    kw && kw.found.length + kw.missing.length
+      ? check(
           'match',
-          20,
-          kw.found.length / (kw.found.length + kw.missing.length) / 0.75,
+          15,
+          kw.found.length / (kw.found.length + kw.missing.length) / 0.8,
           `Matches ${kw.found.length} of ${kw.found.length + kw.missing.length} job keywords`,
           `Add these words from the job description where they are true for you: ${kw.missing.slice(0, 8).join(', ')}.`,
           'skills',
-        ),
-      );
-  }
+        )
+      : {
+          ...check('match', 15, 0, '', 'Paste the job description you are applying to. ATS score you mainly on its keywords, so without it we cannot check the match.', null),
+          action: 'jd' as const,
+        },
+  );
   return out;
 }
 
@@ -290,7 +405,15 @@ const STOP = new Set(
 );
 
 const norm = (w: string) => w.toLowerCase().replace(/^[^a-z0-9+#.]+|[^a-z0-9+#]+$/g, '');
-const stem = (w: string) => (w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+/** Light stemming so "mentored", "mentoring" and "mentors" all match "mentor". */
+const stem = (w: string) =>
+  w.length > 6 && w.endsWith('ing')
+    ? w.slice(0, -3)
+    : w.length > 5 && w.endsWith('ed') && !w.endsWith('eed')
+      ? w.slice(0, -2)
+      : w.length > 4 && w.endsWith('s') && !w.endsWith('ss')
+        ? w.slice(0, -1)
+        : w;
 
 /** The words that matter in a job description, most repeated first. */
 export function jdKeywords(jd: string, max = 20): { key: string; word: string }[] {

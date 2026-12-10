@@ -80,8 +80,9 @@ describe('normalizeResume', () => {
 });
 
 describe('ATS check', () => {
-  it('scores the sample resume fully', () => {
-    expect(atsScore(atsChecks(SAMPLE))).toBe(100);
+  it('scores the strong sample resume high, but not 100 without a job description', () => {
+    expect(atsScore(atsChecks(SAMPLE))).toBeGreaterThanOrEqual(80);
+    expect(atsScore(atsChecks(SAMPLE))).toBeLessThan(100);
   });
   it('flags a nearly empty resume', () => {
     const checks = atsChecks(normalizeResume({ contact: { name: 'A' } }));

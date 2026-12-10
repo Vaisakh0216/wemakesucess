@@ -43,24 +43,23 @@
 .kw-chip.miss{border-color:color-mix(in srgb,var(--bad) 40%,transparent);color:var(--bad);background:color-mix(in srgb,var(--bad) 7%,transparent)}
 .kw-chip.hit{color:var(--good)}
 
-/* Editor panel */
-.ats-panel{display:grid;gap:14px;max-height:60vh;overflow:auto}
-.ats-panel h3{margin:0;font-size:15px}
-.ats-panel .muted.small{margin:2px 0 0}
-.ats-panel .ring{width:44px;height:44px;font-size:13px;flex:none}
-.ats-panel .ring span{width:36px;height:36px;font-size:13px}
-.ats-head{display:flex;gap:12px;align-items:center}
-.ats-head>div{flex:1}
-.jd-box .field textarea,.jd-field textarea{width:100%;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--panel);color:var(--fg);resize:vertical}
-.ats-scrim,.ats-fab{display:none}
+/* Editor: full-screen ATS report */
+.ats-screen{position:fixed;inset:0;z-index:55;background:var(--bg);display:flex;flex-direction:column;animation:sheet-in .2s ease-out}
+.ats-screen-bar{display:flex;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+.ats-screen-bar .muted{flex:1}
+.ats-screen-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+.check-report.in-editor{margin:0 auto;padding:24px 20px calc(40px + env(safe-area-inset-bottom,0px))}
+.jd-card textarea{width:100%;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--bg);color:var(--fg);resize:vertical;margin:6px 0 4px}
+.jd-card p{margin:0}
+.jd-field textarea{width:100%;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--panel);color:var(--fg);resize:vertical}
+.ats-fab{display:none}
 @media (max-width:900px){
-  .ats-panel{position:fixed;z-index:46;left:0;right:0;bottom:0;margin:0!important;max-height:84vh;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:sheet-in .22s ease-out}
-  .ats-scrim{display:block;position:fixed;inset:0;z-index:45;background:rgba(10,14,24,.5)}
   .ats-fab{display:flex;position:fixed;z-index:39;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:13px;font-weight:700;box-shadow:var(--shadow);cursor:pointer}
   .ats-fab.raised{bottom:calc(118px + env(safe-area-inset-bottom,0px))}
   .ats-fab .ring{width:34px;height:34px}.ats-fab .ring span{width:27px;height:27px;font-size:11px}
   .ats-fab>span{display:flex;flex-direction:column;line-height:1.15;text-align:left}
   .ats-fab small{font-size:11px;font-weight:600;color:var(--warn)}
+  .ats-screen-bar .muted{display:none}.ats-screen-bar b{flex:1}
 }
 @keyframes sheet-in{from{transform:translateY(40px);opacity:.4}}
 
@@ -110,13 +109,18 @@
 .report-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:16px;align-items:start}
 .report-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
 .report-card:nth-child(3){grid-column:1/-1}
+.in-editor .report-grid{grid-template-columns:1fr 1.4fr}
+.in-editor .report-card:nth-child(3){grid-column:1}
+.in-editor .report-card:nth-child(2){grid-row:span 2}
 .unlock-inline{margin-top:12px}
 .fix-cta{display:grid;gap:8px;margin-top:20px;max-width:460px}
 .sticky-unlock{display:none}
 @media (max-width:760px){
   .check-report{padding-top:18px;padding-bottom:110px}
   .report-top{flex-direction:column;text-align:center;gap:14px}
-  .report-grid{grid-template-columns:1fr}
+  .report-grid,.in-editor .report-grid{grid-template-columns:1fr}
+  .in-editor .report-card:nth-child(2){grid-row:auto}
+  .check-report.in-editor{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
   .unlock-card,.fix-cta{max-width:none}
   .cat-bars li{grid-template-columns:minmax(120px,44%) 1fr 34px}
   .sticky-unlock{display:flex;position:fixed;z-index:40;left:0;right:0;bottom:0;align-items:center;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.12)}

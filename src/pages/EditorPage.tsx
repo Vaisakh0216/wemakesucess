@@ -5,7 +5,7 @@ import { AccountButton } from '../components/Account';
 import { track } from '../analytics';
 import { SignInGate } from '../components/SignInGate';
 import { accessToken, useAuth } from '../cloud';
-import { AtsPanel, ScoreRing } from '../components/AtsPanel';
+import { AtsReportScreen, ScoreRing } from '../components/AtsPanel';
 import { Checkout } from '../components/Checkout';
 import { Editor, type StepId } from '../components/Editor';
 import { DesignToolbar } from '../components/DesignToolbar';
@@ -204,7 +204,7 @@ export function EditorPage({ docId }: { docId: string }) {
   // Finished but not bought: a bar that says so and leads to Download (85 of 115 finishers never clicked it).
   const ownName = !!resume.contact.name.trim() && !isSampleName(resume.contact.name);
   const [readyHidden, setReadyHidden] = useState(() => sessionStorage.getItem('wms.readyHidden.' + rid) === '1');
-  const showReady = !paid && ownName && pct >= 70 && !readyHidden && !checkoutOpen && !gateOpen && !previewOpen;
+  const showReady = !paid && ownName && pct >= 60 && !readyHidden && !checkoutOpen && !gateOpen && !previewOpen;
   const onDownload = (via?: string) => {
     if (auth.status === 'loading') return say('Checking your account…');
     track('download_click', { paid: !!paid, ats: pct, pages, via }, rid);
@@ -318,23 +318,6 @@ export function EditorPage({ docId }: { docId: string }) {
               <span>ATS score</span>
             </button>
           </DesignToolbar>
-          {atsOpen && (
-            <>
-              <div className="ats-scrim" onClick={() => setAtsOpen(false)} aria-hidden="true" />
-              <AtsPanel
-                report={report}
-                jd={jd}
-                onJd={setJd}
-                onClose={() => setAtsOpen(false)}
-                onFix={(sec) => {
-                  track('ats_fix_click', { s: sec }, rid);
-                  setStep(STEP_FOR[sec] ?? 'more');
-                  if (matchMedia('(max-width: 900px)').matches) setAtsOpen(false);
-                  showFormTop();
-                }}
-              />
-            </>
-          )}
           <Preview
             resume={resume}
             watermark={!paid}
@@ -382,6 +365,21 @@ export function EditorPage({ docId }: { docId: string }) {
             ✕
           </button>
         </div>
+      )}
+      {atsOpen && (
+        <AtsReportScreen
+          report={report}
+          name={ownName ? resume.contact.name : ''}
+          jd={jd}
+          onJd={setJd}
+          onClose={() => setAtsOpen(false)}
+          onFix={(sec) => {
+            track('ats_fix_click', { s: sec }, rid);
+            setAtsOpen(false);
+            setStep(STEP_FOR[sec] ?? 'more');
+            showFormTop();
+          }}
+        />
       )}
       {gateOpen && <SignInGate thing="resume" doc={{ title, data: resume }} docId={rid} onClose={() => setGateOpen(false)} />}
       {checkoutOpen && cfg && (
