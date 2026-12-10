@@ -26,6 +26,8 @@ interface Props {
   ats?: number;
   /** Opens the free full-page preview (the checkout closes first). */
   onPreview?: () => void;
+  /** Paying to see an uploaded CV's ATS score: same ₹299 resume pass, worded for the score. */
+  scoreCheck?: { issues: number };
 }
 
 /** First name, when the resume has a real one. */
@@ -46,7 +48,7 @@ export const WHY_NOT: { id: string; label: (price: string) => string }[] = [
   { id: 'other', label: () => 'Something else' },
 ];
 
-export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRestore, onDownload, product = 'resume', upi, docId = '', onUpiClaim, who, ats, onPreview }: Props) {
+export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRestore, onDownload, product = 'resume', upi, docId = '', onUpiClaim, who, ats, onPreview, scoreCheck }: Props) {
   const price = product === 'cover' ? coverPriceLabel : priceLabel;
   const thing = product === 'cover' ? 'cover letter' : 'resume';
   const [busy, setBusy] = useState(false);
@@ -170,10 +172,22 @@ export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRest
     <Modal onClose={onClose} labelledBy="mt">
       <div className="mh">
         <div style={{ flex: 1 }}>
-          <h3 id="mt">{first(who) ? `${first(who)}, your ${thing} is ready` : `Your ${thing} is ready`}</h3>
-          <p>
-            {ats != null && ats >= 70 ? `ATS score ${ats}%. ` : ''}Pay once to download the clean PDF, without the preview watermark. No subscription.
-          </p>
+          {scoreCheck ? (
+            <>
+              <h3 id="mt">{first(who) ? `${first(who)}, your ATS report is ready` : 'Your ATS report is ready'}</h3>
+              <p>
+                We found {scoreCheck.issues} {scoreCheck.issues === 1 ? 'issue' : 'issues'}. Pay once to see your score, every fix, and your CV
+                rebuilt in an ATS-safe template. No subscription.
+              </p>
+            </>
+          ) : (
+            <>
+              <h3 id="mt">{first(who) ? `${first(who)}, your ${thing} is ready` : `Your ${thing} is ready`}</h3>
+              <p>
+                {ats != null && ats >= 70 ? `ATS score ${ats}%. ` : ''}Pay once to download the clean PDF, without the preview watermark. No subscription.
+              </p>
+            </>
+          )}
         </div>
         <button className="icon-btn" type="button" aria-label="Close" onClick={onClose}>
           ✕
@@ -181,13 +195,20 @@ export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRest
       </div>
       <div className="mb">
         <div className="amount">
-          <span>aiBuildCV PDF pass</span>
+          <span>{scoreCheck ? 'ATS report + resume pass' : 'aiBuildCV PDF pass'}</span>
           <b>{price}</b>
         </div>
         <ul className="perks">
+          {scoreCheck && (
+            <>
+              <li>Your exact ATS score, by category</li>
+              <li>Every fix, ranked by how many points it adds</li>
+              <li>Your CV rebuilt in an ATS-safe template, ready to edit</li>
+            </>
+          )}
           <li>Unlimited PDF downloads of this {thing}, forever</li>
-          <li>Edit and switch templates, then re-download free</li>
-          <li>Text-based PDF that ATS can read</li>
+          {!scoreCheck && <li>Edit and switch templates, then re-download free</li>}
+          {!scoreCheck && <li>Text-based PDF that ATS can read</li>}
           <li>{upi && !live ? 'Pay by any UPI app' : 'Pay by UPI, card, netbanking or wallet'}</li>
         </ul>
         {!live && !upi && (
@@ -230,7 +251,7 @@ export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRest
           />
         ) : (
           <button className="btn primary wide" type="button" disabled={busy} onClick={() => run(onPay)}>
-            {busy ? 'Please wait…' : `Pay ${price} & download`}
+            {busy ? 'Please wait…' : scoreCheck ? `Pay ${price} & see my score` : `Pay ${price} & download`}
           </button>
         )}
         {REFUND_DAYS > 0 && (

@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { track } from '../analytics';
 import { carryLink, chromeIntent, inAppBrowser, isAndroid } from '../carry';
 import type { Resume } from '../shared/resume';
+import type { CheckRecord } from '../checks';
 
 /**
  * Inside Instagram or Facebook, Google sign-in is blocked. This moves the visitor to
  * Chrome (Android, one tap) or Safari (iPhone, copy the link), bringing the resume along.
  */
-export function OpenInBrowser({ doc, buy, docId }: { doc?: { title: string; data: Resume }; buy?: boolean; docId?: string }) {
+export function OpenInBrowser({ doc, buy, docId, check }: { doc?: { title: string; data: Resume }; buy?: boolean; docId?: string; check?: CheckRecord }) {
   const app = inAppBrowser();
   const [copied, setCopied] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -15,7 +16,7 @@ export function OpenInBrowser({ doc, buy, docId }: { doc?: { title: string; data
   const appName = app === 'instagram' ? 'Instagram' : app === 'facebook' ? 'Facebook' : 'this app';
   const link = async () => {
     if (!doc) return { url: location.href, photoDropped: false };
-    return carryLink(doc, buy);
+    return carryLink(doc, buy, check);
   };
 
   const android = isAndroid();
@@ -23,7 +24,7 @@ export function OpenInBrowser({ doc, buy, docId }: { doc?: { title: string; data
     <div className="inapp">
       <p className="inapp-why">
         <b>Google sign-in does not work inside {appName}.</b> Open this page in {android ? 'Chrome' : 'Safari'}
-        {doc ? ' to sign in and download. Your resume comes with you.' : ' to sign in.'}
+        {check ? ' to sign in and see your score. Your check comes with you.' : doc ? ' to sign in and download. Your resume comes with you.' : ' to sign in.'}
       </p>
       {android ? (
         <button

@@ -10,6 +10,7 @@ import { useReveal } from '../useReveal';
 import { MarketPill, MarketWelcome } from '../components/MarketPicker';
 import { useMarket } from '../market';
 import '../landing.css';
+import { AtsUpload } from '../components/AtsUpload';
 
 const FAQ: [string, string][] = [
   [
@@ -66,7 +67,7 @@ const faqJsonLd = JSON.stringify({
 
 const FEATURES: [string, string][] = [
   ['AI resume writer', 'Turn rough notes into strong summary lines and achievement bullets, written for the role you want.'],
-  ['ATS resume checker', 'A 10-point check for the things applicant tracking systems trip on, with the exact fix for each one.'],
+  ['ATS resume checker', 'A live ATS score out of 100 for the things applicant tracking systems trip on, with the exact fix for each one and job description keyword matching.'],
   ['ATS-friendly resume templates', 'Single-column, professional resume templates with standard headings and real, selectable text.'],
   ['CV maker for every stage', 'Resume formats for freshers, experienced professionals and career changers. Switch layouts any time.'],
   ['Import your old CV', 'Drop in a PDF or Word CV and get an editable, ATS-ready resume in seconds.'],
@@ -110,7 +111,7 @@ export function Landing() {
             </p>
           ) : (
             <p className="lead">
-              Build an ATS-friendly resume with guided steps, a live preview and a 10-point ATS check. Pay {priceLabel}{' '}
+              Build an ATS-friendly resume with guided steps, a live preview and a live ATS score. Pay {priceLabel}{' '}
               once, only when you download the PDF.
             </p>
           )}
@@ -128,7 +129,12 @@ export function Landing() {
               </Link>
             )}
           </div>
-          <p className="muted small">No sign-up to start. No subscription, nothing renews.</p>
+          <p className="muted small">
+            No sign-up to start. No subscription, nothing renews.{' '}
+            <a href="#ats-check" className="hero-check">
+              Check my resume’s ATS score →
+            </a>
+          </p>
         </div>
 
         <div className="hero-art">
@@ -143,12 +149,33 @@ export function Landing() {
             <b>{priceLabel}</b> one-time, per resume
           </li>
           <li data-reveal style={d(3)}>
-            <b>10</b> point ATS check
+            <b>100</b> point ATS score
           </li>
           <li data-reveal style={d(4)}>
             <b>0</b> subscriptions
           </li>
         </ul>
+      </section>
+
+      <section className="band alt" id="ats-check">
+        <div className="ats-band">
+          <div data-reveal>
+            <p className="eyebrow">ATS resume checker</p>
+            <h2>What’s your resume’s ATS score?</h2>
+            <p className="lead">
+              Upload your current CV. We read it the way applicant tracking systems do and show your score with every fix,
+              ranked by how many points it adds.
+            </p>
+            <ul>
+              <li>Format, headings and contact details an ATS needs</li>
+              <li>Action verbs, numbers and wording recruiters look for</li>
+              <li>Keyword match against a job description</li>
+            </ul>
+          </div>
+          <div data-reveal style={d(1)}>
+            <AtsUpload id="landingAts" />
+          </div>
+        </div>
       </section>
 
       <section className="band" id="templates">

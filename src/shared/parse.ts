@@ -124,6 +124,16 @@ function roleCompany(head: string[]): { role: string; company: string; location:
   return { role: a, company: b, location: c };
 }
 
+/** The standard section headings an ATS would find in this text (for the ATS score of an uploaded file). */
+export function foundHeadings(text: string): Set<SectionKey | 'other'> {
+  const out = new Set<SectionKey | 'other'>();
+  for (const l of text.split('\n')) {
+    const k = headingKey(l);
+    if (k) out.add(k);
+  }
+  return out;
+}
+
 export function parseResumeText(text: string): Resume {
   const lines = text
     .replace(/\r/g, '')

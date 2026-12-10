@@ -100,11 +100,6 @@ button,input,textarea,select{font:inherit;color:inherit}
 .paper-wrap{flex:1;overflow:auto;padding:4px 20px 40px;display:flex;justify-content:center}
 .paper-scale{position:relative}
 .ats-panel{margin:0 20px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.ats-panel h3{margin:0 0 8px;font-size:14px}
-.ats-panel ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.ats-panel li{display:flex;gap:8px;font-size:13px}
-.ats-panel li .dot{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;margin-top:1px}
-.ok .dot{background:var(--good)} .no .dot{background:var(--warn)}
 /* Modal (checkout) */
 .scrim{position:fixed;inset:0;background:rgba(10,14,24,.55);display:grid;place-items:center;z-index:50;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .modal{background:var(--panel);border-radius:16px;width:min(420px,100%);box-shadow:var(--shadow);overflow:hidden;max-height:100%;overflow-y:auto}

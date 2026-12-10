@@ -95,12 +95,12 @@ export const getCover = (id: string) => {
 };
 
 /** `via` says how it was started, for the drop-off analytics. */
-export function createDoc(opts: { template?: TemplateId; blank?: boolean; data?: Resume; title?: string; via?: string } = {}): ResumeDoc {
+export function createDoc(opts: { id?: string; template?: TemplateId; blank?: boolean; data?: Resume; title?: string; via?: string } = {}): ResumeDoc {
   const now = new Date().toISOString();
   const base = opts.data ? cloneResume(opts.data) : opts.blank ? blankResume() : cloneResume(sampleFor(currentMarket()));
   if (opts.template) base.template = opts.template;
   const doc: ResumeDoc = {
-    id: crypto.randomUUID(),
+    id: opts.id ?? crypto.randomUUID(),
     kind: 'resume',
     title: opts.title ?? nextTitle(),
     tags: [],
