@@ -36,7 +36,13 @@ export type EventName =
   | 'pdf_download'
   | 'open_in_browser'
   | 'checkout_preview'
-  | 'market_chosen';
+  | 'market_chosen'
+  | 'ats_check_upload'
+  | 'ats_check_view'
+  | 'ats_check_unlock'
+  | 'ats_panel_open'
+  | 'ats_fix_click'
+  | 'ats_jd_added';
 
 type Props = Record<string, string | number | boolean | null | undefined>;
 

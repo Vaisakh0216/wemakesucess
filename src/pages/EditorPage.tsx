@@ -15,7 +15,7 @@ import { priceLabel } from '../config';
 import { getDoc, saveDoc } from '../docs';
 import { adminUnlock, claimUpi, downloadPdf, fetchConfig, isPaid, loadUnlock, payWithRazorpay, restorePurchase, saveUnlock, type ServerConfig, type Unlock } from '../payments';
 import { Link } from '../router';
-import { atsChecks, atsScore } from '../shared/ats';
+import { atsReport } from '../shared/ats';
 import { plainText } from '../shared/render';
 import { isSampleName, LIMITS, sampleFor, type Layout } from '../shared/resume';
 import { useResume } from '../useResume';
@@ -25,7 +25,17 @@ export function EditorPage({ docId }: { docId: string }) {
   const { resume, setPath, update, replace, undo, redo, canUndo, canRedo } = useResume(docId);
   const [title, setTitle] = useState(() => getDoc(docId)?.title ?? 'My Resume');
   const [step, setStep] = useState<StepId>('contact');
-  const [atsOpen, setAtsOpen] = useState(false);
+  const [atsOpen, setAtsOpen] = useState(() => new URLSearchParams(location.search).has('ats'));
+  const [jd, setJdState] = useState(() => localStorage.getItem('wms.jd.' + docId) ?? '');
+  const setJd = (v: string) => {
+    setJdState(v);
+    try {
+      if (v.trim()) localStorage.setItem('wms.jd.' + docId, v);
+      else localStorage.removeItem('wms.jd.' + docId);
+    } catch {
+      /* storage blocked */
+    }
+  };
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [gateOpen, setGateOpen] = useState(false);
   const auth = useAuth();
@@ -44,8 +54,14 @@ export function EditorPage({ docId }: { docId: string }) {
     toastTimer.current = window.setTimeout(() => setToast(null), ms);
   }, []);
 
-  const checks = useMemo(() => atsChecks(resume), [resume]);
-  const pct = atsScore(checks);
+  // The job description only changes the score once there is enough of it to read.
+  const jdUsed = jd.trim().length >= 80 ? jd : '';
+  const report = useMemo(() => atsReport(resume, { jd: jdUsed }), [resume, jdUsed]);
+  const checks = report.checks;
+  const pct = report.score;
+  useEffect(() => {
+    if (jdUsed) track('ats_jd_added', {}, docId);
+  }, [!!jdUsed, docId]); // eslint-disable-line react-hooks/exhaustive-deps
   const issues = useMemo<Issue[]>(
     () => checks.filter((c) => !c.ok && c.section).map((c) => ({ section: c.section!, message: c.fix })),
     [checks],
@@ -96,6 +112,7 @@ export function EditorPage({ docId }: { docId: string }) {
   useEffect(() => {
     fetchConfig().then(setCfg);
     const q = new URLSearchParams(location.search);
+    if (q.has('ats')) history.replaceState(null, '', location.pathname);
     if (q.has('imported')) {
       history.replaceState(null, '', location.pathname);
       say(
@@ -216,6 +233,11 @@ export function EditorPage({ docId }: { docId: string }) {
     }
   }, [wantsBuy, cfg, auth.status, paid]);
 
+  const toggleAts = () => {
+    if (!atsOpen) track('ats_panel_open', { ats: pct }, rid);
+    setAtsOpen(!atsOpen);
+  };
+
   const copyText = async () => {
     const t = plainText(resume);
     try {
@@ -291,12 +313,28 @@ export function EditorPage({ docId }: { docId: string }) {
         />
         <section className="stage" aria-label="Live preview">
           <DesignToolbar resume={resume} update={update} setPath={setPath} pages={pages} onFitOnePage={() => setFitting(true)}>
-            <button className="score" type="button" aria-expanded={atsOpen} onClick={() => setAtsOpen((o) => !o)}>
+            <button className="score" type="button" aria-expanded={atsOpen} onClick={() => toggleAts()}>
               <ScoreRing pct={pct} />
-              <span>ATS check</span>
+              <span>ATS score</span>
             </button>
           </DesignToolbar>
-          {atsOpen && <AtsPanel checks={checks} pct={pct} />}
+          {atsOpen && (
+            <>
+              <div className="ats-scrim" onClick={() => setAtsOpen(false)} aria-hidden="true" />
+              <AtsPanel
+                report={report}
+                jd={jd}
+                onJd={setJd}
+                onClose={() => setAtsOpen(false)}
+                onFix={(sec) => {
+                  track('ats_fix_click', { s: sec }, rid);
+                  setStep(STEP_FOR[sec] ?? 'more');
+                  if (matchMedia('(max-width: 900px)').matches) setAtsOpen(false);
+                  showFormTop();
+                }}
+              />
+            </>
+          )}
           <Preview
             resume={resume}
             watermark={!paid}
@@ -310,6 +348,15 @@ export function EditorPage({ docId }: { docId: string }) {
         </section>
       </main>
 
+      {!atsOpen && !previewOpen && (
+        <button className={'ats-fab' + (showReady ? ' raised' : '')} type="button" onClick={() => toggleAts()} aria-label={`ATS score ${pct}. See what to fix`}>
+          <ScoreRing pct={pct} />
+          <span>
+            ATS score
+            {report.fixes.length > 0 && <small>{report.fixes.length} to fix</small>}
+          </span>
+        </button>
+      )}
       {showReady && (
         <div className="ready-bar" role="region" aria-label="Your resume is ready">
           <span className="ready-tick" aria-hidden="true">✓</span>

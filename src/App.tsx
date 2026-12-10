@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { trackPage } from './analytics';
 import { isPublicPath, useAuth } from './cloud';
-import { takeCarried } from './carry';
+import { unpack } from './carry';
 import { SHOW_COVER_LETTERS } from './config';
 import { createDoc, getCover, getResume, listDocs, subscribeDocs } from './docs';
 import { sampleFor, TEMPLATES } from './shared/resume';
@@ -17,13 +17,14 @@ import { limitPath, resumeBlocker } from './limit';
 const Documents = lazy(() => import('./pages/Documents').then((m) => ({ default: m.Documents })));
 const EditorPage = lazy(() => import('./pages/EditorPage').then((m) => ({ default: m.EditorPage })));
 const CoverEditorPage = lazy(() => import('./pages/CoverEditorPage').then((m) => ({ default: m.CoverEditorPage })));
+const AtsCheckPage = lazy(() => import('./pages/AtsCheckPage').then((m) => ({ default: m.AtsCheckPage })));
 const AdminPage = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminPage })));
 
 const HOME_TITLE = 'aiBuildCV: AI Resume Builder & ATS CV Maker | ₹299 once';
 const INDEX = 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1';
 
 /** Pages that show the expert writing chat. The editors are left out so it never covers the preview or toolbar. */
-const CHAT_PATHS = ['/', '/templates', '/app'];
+const CHAT_PATHS = ['/', '/templates', '/app', '/ats-check'];
 
 export default function App() {
   const path = usePath();
@@ -59,6 +60,8 @@ function Page({ path }: { path: string }) {
   // Just signed in on this device: wait for the account's documents before saying one is missing.
   const syncing = auth.status === 'in' && !auth.ready;
   if (path === '/templates') return <TemplatesPage />;
+  const chk = path.match(/^\/ats-check(?:\/([0-9a-f-]{36}))?\/?$/i);
+  if (chk) return <AtsCheckPage key={chk[1] ?? 'upload'} checkId={chk[1] ?? null} />;
   if (path === '/app') return <Documents />;
   if (path === '/admin')
     return (
@@ -112,10 +115,13 @@ function Carried() {
   useEffect(() => {
     if (done.current) return;
     done.current = true;
-    takeCarried(new URLSearchParams(location.search).get('d') ?? '').then(
-      (doc) => (doc ? navigate(`/edit/${doc.id}${new URLSearchParams(location.search).has('buy') ? '?buy=1' : ''}`, true) : setFailed(true)),
-      () => setFailed(true),
-    );
+    const buy = new URLSearchParams(location.search).has('buy') ? '?buy=1' : '';
+    unpack(new URLSearchParams(location.search).get('d') ?? '').then((x) => {
+      if (!x) return setFailed(true);
+      // An ATS score check stays a check (unpaid) and reopens its report.
+      if (x.check) return navigate(`/ats-check/${x.check.id}${buy}`, true);
+      navigate(`/edit/${createDoc({ data: x.data, title: x.title, via: 'carry' }).id}${buy}`, true);
+    }, () => setFailed(true));
   }, []);
   return failed ? <NotFound what="This link did not carry a resume. Start a new one from My Documents." /> : <Loading text="Opening your resume…" />;
 }

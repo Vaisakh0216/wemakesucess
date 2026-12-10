@@ -6,6 +6,7 @@ import { Modal } from './Modal';
 import { OpenInBrowser } from './OpenInBrowser';
 import { inAppBrowser } from '../carry';
 import type { Resume } from '../shared/resume';
+import type { CheckRecord } from '../checks';
 
 export function GoogleLogo() {
   return (
@@ -27,12 +28,15 @@ export function SignInGate({
   onClose,
   doc,
   docId,
+  check,
 }: {
-  thing: 'resume' | 'cover letter';
+  thing: 'resume' | 'cover letter' | 'score';
   onClose: () => void;
   /** The resume, so an in-app browser can carry it to Chrome or Safari. */
   doc?: { title: string; data: Resume };
   docId?: string;
+  /** An ATS score check being paid for: carried along with the resume, and the copy talks about the score. */
+  check?: CheckRecord;
 }) {
   const inApp = !!inAppBrowser();
   const [busy, setBusy] = useState(false);
@@ -43,15 +47,19 @@ export function SignInGate({
     <Modal onClose={onClose} labelledBy="sg">
       <div className="mh">
         <div style={{ flex: 1 }}>
-          <h3 id="sg">Sign in to download</h3>
-          <p>Your PDF purchase is saved to your account, so you can download this {thing} again on any device.</p>
+          <h3 id="sg">{check ? 'Sign in to unlock your score' : 'Sign in to download'}</h3>
+          <p>
+            {check
+              ? 'Your purchase is saved to your account, with your rebuilt resume, so you can open it again on any device.'
+              : `Your PDF purchase is saved to your account, so you can download this ${thing} again on any device.`}
+          </p>
         </div>
         <button className="icon-btn" type="button" aria-label="Close" onClick={onClose}>
           ✕
         </button>
       </div>
       <div className="mb">
-        {inApp && <OpenInBrowser doc={doc} docId={docId} buy />}
+        {inApp && <OpenInBrowser doc={doc} docId={docId} buy check={check} />}
         <button
           type="button"
           className={'btn wide google' + (inApp ? ' ghost small' : '')}
@@ -88,7 +96,7 @@ export function SignInGate({
             {err}
           </p>
         )}
-        <p className="fine">Your {thing} is saved. You will come straight back here after signing in.</p>
+        <p className="fine">{check ? 'Your check is saved.' : `Your ${thing} is saved.`} You will come straight back here after signing in.</p>
       </div>
     </Modal>
   );
