@@ -101,6 +101,16 @@ export function visitorIds(): { a: string; s: string } {
   return { a: getIds().anon, s: firstSource() };
 }
 
+/** The visitor's chosen job market ('in' or 'ae'), read straight from storage (market.ts imports this file). */
+function chosenMarket(): string | null {
+  try {
+    const v = localStorage.getItem('wms.market');
+    return v === 'in' || v === 'ae' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 let ids: { anon: string; session: string } | null = null;
 const getIds = () =>
   (ids ??= {
@@ -149,7 +159,9 @@ let disabled = false;
 export function track(name: EventName, props?: Props, docId?: string) {
   if (disabled || typeof window === 'undefined') return;
   try {
-    const x = props ? Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined)) : undefined;
+    const mk = chosenMarket();
+    const all = mk ? { mk, ...props } : props;
+    const x = all ? Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined)) : undefined;
     queue.push({ n: name, t: Date.now(), p: location.pathname, ...(docId ? { d: docId } : {}), ...(x && Object.keys(x).length ? { x } : {}) });
     if (queue.length > 200) queue.splice(0, queue.length - 200);
     // Lets recordings in Clarity be filtered by what happened (e.g. "checkout_close").

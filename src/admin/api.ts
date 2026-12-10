@@ -74,6 +74,8 @@ export interface AdminUser {
   ai_30d: number;
   ai_total: number;
   is_admin: boolean;
+  /** Phone numbers from their resumes and cover letters, most recently edited first. */
+  phones: string[] | null;
   total: number;
 }
 
@@ -156,12 +158,50 @@ export interface Journey {
   events: JourneyEvent[];
 }
 
+export type MarketKey = 'ae' | 'in' | 'none';
+
+export interface MarketStats {
+  key: MarketKey;
+  /** People who got at least as far as each funnel step, 0 (visited) to 9 (paid). */
+  steps: number[];
+  resumes: number;
+  resumes_period: number;
+  finished_period: number;
+  unlocked: number;
+  payments: number;
+  revenue_paise: number;
+  devices: { key: string; people: number }[];
+  sources: Split[];
+}
+
+export interface Markets {
+  generated_at: string;
+  days: number;
+  markets: MarketStats[];
+  chosen: { market: 'in' | 'ae'; via: string; people: number }[];
+  daily: { day: string; ae_visitors: number; in_visitors: number; ae_resumes: number; in_resumes: number }[];
+  recent_ae: {
+    id: string;
+    title: string;
+    email: string | null;
+    phones: string[] | null;
+    name: string | null;
+    nationality: string | null;
+    visa: string | null;
+    created_at: string;
+    updated_at: string;
+    paid: boolean;
+    finished: boolean;
+  }[];
+}
+
 export type JourneyFilter = 'checkout' | 'editor' | 'paid' | '';
 
 export const adminApi = {
   funnel: (days: number) => rpc<Funnel>('admin_funnel', { p_days: days }),
   journeys: (days: number, filter: JourneyFilter, offset: number, limit = 30) =>
     rpc<Journey[]>('admin_journeys', { p_days: days, p_filter: filter, p_limit: limit, p_offset: offset }),
+  markets: (days: number) => rpc<Markets>('admin_markets', { p_days: days }),
   overview: (days: number) => rpc<Overview>('admin_overview', { p_days: days }),
   users: (search: string, offset: number, limit = 50) => rpc<AdminUser[]>('admin_users', { p_search: search, p_limit: limit, p_offset: offset }),
   payments: (status: PaymentStatus | '', offset: number, limit = 100) =>
@@ -202,6 +242,22 @@ export async function syncRazorpay(): Promise<SyncResult> {
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new Error(SYNC_ERRORS[String(body?.error)] ?? `Sync failed (${res.status}).`);
   return body as SyncResult;
+}
+
+/**
+ * A wa.me link for a phone number, or null if it is not a usable number. Numbers typed without a country
+ * code are read as Indian mobiles (6–9…, 10 digits) or UAE mobiles (05… or 5…, 9–10 digits).
+ */
+export function whatsappLink(phone: string): string | null {
+  let d = phone.replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  else if (!phone.trim().startsWith('+')) {
+    if (/^0[6-9]\d{9}$/.test(d)) d = '91' + d.slice(1);
+    else if (/^[6-9]\d{9}$/.test(d)) d = '91' + d;
+    else if (/^05\d{8}$/.test(d)) d = '971' + d.slice(1);
+    else if (/^5\d{8}$/.test(d)) d = '971' + d;
+  }
+  return d.length >= 11 && d.length <= 15 ? `https://wa.me/${d}` : null;
 }
 
 /** ₹ from paise, Indian digit grouping, no decimals unless needed. */

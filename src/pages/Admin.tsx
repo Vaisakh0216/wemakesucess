@@ -4,17 +4,19 @@ import { useEffect, useState } from 'react';
 import { adminApi, day, syncRazorpay, type SyncResult, NotAdminError, num, rupees, toCsv, when, type AdminDocument, type AdminPayment, type AdminUser, type Overview, type PaymentStatus } from '../admin/api';
 import { BarChart } from '../admin/BarChart';
 import { FunnelTab } from '../admin/Funnel';
-import { ErrorBox, Stat, useLoad } from '../admin/ui';
+import { MarketsTab } from '../admin/Markets';
+import { ErrorBox, Phones, Stat, useLoad } from '../admin/ui';
 import '../admin/admin.css';
 import { AccountButton } from '../components/Account';
 import { setAfterSignIn, useAuth } from '../cloud';
 import { Link, navigate } from '../router';
 import { TEMPLATES } from '../shared/resume';
 
-type Tab = 'overview' | 'dropoff' | 'payments' | 'users' | 'documents';
+type Tab = 'overview' | 'dropoff' | 'uae' | 'payments' | 'users' | 'documents';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'dropoff', label: 'Drop-off' },
+  { id: 'uae', label: 'UAE vs India' },
   { id: 'payments', label: 'Payments' },
   { id: 'users', label: 'Users' },
   { id: 'documents', label: 'Documents' },
@@ -86,6 +88,7 @@ export function AdminPage() {
         </nav>
         {tab === 'overview' && <OverviewTab onError={onError} onOpen={pick} />}
         {tab === 'dropoff' && <FunnelTab onError={onError} />}
+        {tab === 'uae' && <MarketsTab onError={onError} />}
         {tab === 'payments' && <PaymentsTab onError={onError} />}
         {tab === 'users' && <UsersTab onError={onError} />}
         {tab === 'documents' && <DocumentsTab onError={onError} />}
@@ -483,6 +486,26 @@ function UsersTab({ onError }: { onError: (e: Error | null) => void }) {
   const { data, error, loading, reload } = useLoad<AdminUser[]>(() => adminApi.users(search, page * LIMIT, LIMIT), [search, page]);
   const rows = data ?? [];
 
+  const exportCsv = () => {
+    const csv = toCsv(
+      rows.map((u) => ({
+        email: u.email,
+        name: u.name,
+        phone: u.phones?.[0] ?? '',
+        other_phones: (u.phones ?? []).slice(1).join(' / '),
+        joined: u.created_at,
+        last_sign_in: u.last_sign_in_at ?? '',
+        resumes: u.resumes,
+        paid_rupees: u.paid_paise / 100,
+      })),
+    );
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = `users-${search ? 'search-' : ''}page${page + 1}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
   useEffect(() => {
     const t = setTimeout(() => {
       setSearch(q.trim());
@@ -494,9 +517,12 @@ function UsersTab({ onError }: { onError: (e: Error | null) => void }) {
   return (
     <section>
       <div className="adm-bar">
-        <input className="adm-search" type="search" placeholder="Search by email or name" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search users" />
+        <input className="adm-search" type="search" placeholder="Search by email, name or phone" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search users" />
         <span className="spacer" />
         {rows[0] && <span className="adm-muted">{num(rows[0].total)} users</span>}
+        <button type="button" className="btn small" onClick={exportCsv} disabled={!rows.length}>
+          Export CSV
+        </button>
         <button type="button" className="btn small" onClick={reload} disabled={loading}>
           {loading ? 'Loading…' : 'Refresh'}
         </button>
@@ -509,6 +535,7 @@ function UsersTab({ onError }: { onError: (e: Error | null) => void }) {
             <thead>
               <tr>
                 <th>User</th>
+                <th>Phone</th>
                 <th>Joined</th>
                 <th>Last sign-in</th>
                 <th className="n">Resumes</th>
@@ -526,6 +553,9 @@ function UsersTab({ onError }: { onError: (e: Error | null) => void }) {
                       {u.is_admin && <span className="adm-pill admin">Admin</span>}
                     </div>
                     <div className="adm-muted">{[u.name, u.provider === 'google' ? 'Google' : u.provider === 'email' ? 'Email link' : u.provider].filter(Boolean).join(' · ')}</div>
+                  </td>
+                  <td data-label="Phone">
+                    <Phones phones={u.phones} />
                   </td>
                   <td className="nowrap" data-label="Joined">{when(u.created_at)}</td>
                   <td className="nowrap" data-label="Last sign-in">{when(u.last_sign_in_at)}</td>

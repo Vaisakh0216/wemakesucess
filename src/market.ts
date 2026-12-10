@@ -25,6 +25,7 @@ function fromUrl(): MarketId | null {
 let chosen: MarketId | null = typeof window === 'undefined' ? null : read();
 const url = typeof window === 'undefined' ? null : fromUrl();
 if (url && url !== chosen) {
+  track('market_chosen', { m: url, via: 'url' });
   chosen = url;
   try {
     localStorage.setItem(KEY, url);

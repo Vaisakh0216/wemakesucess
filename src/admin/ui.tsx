@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { NotAdminError } from './api';
+import { NotAdminError, whatsappLink } from './api';
 
 /** Load data with loading and error state; `reload` runs it again. */
 export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
@@ -45,3 +45,25 @@ export function Stat({ label, value, sub, tone }: { label: string; value: string
   );
 }
 
+
+/** Phone numbers from a user's documents, each with a WhatsApp link. */
+export function Phones({ phones }: { phones: string[] | null | undefined }) {
+  if (!phones?.length) return <span className="adm-muted">—</span>;
+  return (
+    <div className="adm-phones">
+      {phones.map((p) => {
+        const wa = whatsappLink(p);
+        return (
+          <div key={p}>
+            <a href={'tel:' + p.replace(/[^\d+]/g, '')}>{p}</a>
+            {wa && (
+              <a className="adm-wa" href={wa} target="_blank" rel="noreferrer" title={'WhatsApp ' + p}>
+                WhatsApp
+              </a>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

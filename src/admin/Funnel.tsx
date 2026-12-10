@@ -271,7 +271,7 @@ function FunnelBody({ f }: { f: Funnel }) {
   );
 }
 
-function HBars({ rows, empty, wide }: { rows: { key: string; label: string; n: number }[]; empty: string; wide?: boolean }) {
+export function HBars({ rows, empty, wide }: { rows: { key: string; label: string; n: number }[]; empty: string; wide?: boolean }) {
   if (!rows.length) return <p className="adm-muted">{empty}</p>;
   const max = Math.max(1, ...rows.map((r) => r.n));
   return (
@@ -335,7 +335,7 @@ function HeatMap({ daily }: { daily: Funnel['daily'] }) {
   );
 }
 
-function SplitTable({ title, rows }: { title: string; rows: Split[] }) {
+export function SplitTable({ title, rows }: { title: string; rows: Split[] }) {
   return (
     <div className="adm-card">
       <h3>{title}</h3>
