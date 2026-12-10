@@ -58,6 +58,17 @@ const EVENT_LABEL: Record<string, string> = {
   checkout_close: 'Closed the checkout',
   exit_reason: 'Said why they did not pay',
   pdf_download: 'Downloaded the PDF',
+  open_in_browser: 'Opened in Chrome / Safari',
+  checkout_preview: 'Previewed before paying',
+  market_chosen: 'Picked India / UAE',
+  ats_check_upload: 'Checked a CV (ATS checker)',
+  ats_check_view: 'Saw their ATS score',
+  ats_check_unlock: 'Clicked Unlock on the ATS report',
+  ats_check_failed: 'ATS check upload failed',
+  ats_check_edit: 'Opened the fixed resume',
+  ats_panel_open: 'Opened the ATS report in the editor',
+  ats_fix_click: 'Clicked an ATS fix',
+  ats_jd_added: 'Added a job description',
 };
 const eventLabel = (n: string) => EVENT_LABEL[n] ?? n;
 

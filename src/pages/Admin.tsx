@@ -531,6 +531,14 @@ function UsersTab({ onError }: { onError: (e: Error | null) => void }) {
         </button>
       </div>
       <ErrorBox error={error} retry={reload} onError={onError} />
+      {rows.length > 0 && rows[0].phones === undefined && (
+        <div className="adm-error" role="alert">
+          <span>
+            Phone numbers need a database update. Open Supabase → SQL Editor, paste all of <code>supabase/schema.sql</code> from GitHub and press Run,
+            then refresh this page. It reads the phones from every resume already saved, old and new.
+          </span>
+        </div>
+      )}
       {!loading && !error && rows.length === 0 && <p className="adm-note">No users{search ? ' match that search' : ' yet'}.</p>}
       {rows.length > 0 && (
         <div className="adm-table-wrap">
