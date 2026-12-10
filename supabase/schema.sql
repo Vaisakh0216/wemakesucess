@@ -263,13 +263,38 @@ end $$;
 revoke execute on function public.admin_overview(integer) from public, anon;
 grant execute on function public.admin_overview(integer) to authenticated;
 
+-- Phone numbers a user typed on their resumes and cover letters (phone and second phone),
+-- most recently edited first, one per number. The example phones from the samples are skipped.
+create or replace function public.user_phones(p_user uuid) returns text[]
+language sql stable security definer set search_path = '' as $$
+  select coalesce(array_agg(ph order by up desc), '{}')
+  from (
+    select (array_agg(ph order by up desc, length(ph) desc))[1] ph, max(up) up
+    from (
+      select btrim(x.ph) ph, d.updated_at up
+      from public.documents d,
+           lateral (values (d.data->'contact'->>'phone'), (d.data->'contact'->>'phone2')) x(ph)
+      where d.user_id = p_user and d.deleted_at is null
+    ) raw
+    where length(regexp_replace(coalesce(ph, ''), '\D', '', 'g')) >= 7
+      and regexp_replace(ph, '\D', '', 'g') not in ('919845012345', '971501234567', '919847012345')
+    group by right(regexp_replace(ph, '\D', '', 'g'), 9)
+  ) y;
+$$;
+revoke execute on function public.user_phones(uuid) from public, anon, authenticated;
+
 -- Every account, newest first, with what each one has made, paid and used.
+-- Search matches email, name, or (with 4+ digits) a phone number on their documents.
+drop function if exists public.admin_users(text, integer, integer);
 create or replace function public.admin_users(p_search text default '', p_limit integer default 50, p_offset integer default 0)
 returns table (
   id uuid, email text, name text, provider text, created_at timestamptz, last_sign_in_at timestamptz,
-  resumes bigint, covers bigint, paid_paise bigint, payments bigint, ai_30d bigint, ai_total bigint, is_admin boolean, total bigint
+  resumes bigint, covers bigint, paid_paise bigint, payments bigint, ai_30d bigint, ai_total bigint, is_admin boolean,
+  phones text[], total bigint
 )
 language plpgsql stable security definer set search_path = '' as $$
+declare
+  digits text := regexp_replace(coalesce(p_search, ''), '\D', '', 'g');
 begin
   perform public.assert_admin();
   return query
@@ -278,6 +303,11 @@ begin
     where coalesce(p_search, '') = ''
        or au.email ilike '%' || p_search || '%'
        or (au.raw_user_meta_data->>'full_name') ilike '%' || p_search || '%'
+       or (length(digits) >= 4 and exists (
+             select 1 from public.documents d
+             where d.user_id = au.id and d.deleted_at is null
+               and (regexp_replace(coalesce(d.data->'contact'->>'phone', ''), '\D', '', 'g') like '%' || digits || '%'
+                 or regexp_replace(coalesce(d.data->'contact'->>'phone2', ''), '\D', '', 'g') like '%' || digits || '%')))
   )
   select u.id, u.email::text,
          coalesce(u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name', '')::text,
@@ -290,6 +320,7 @@ begin
          (select coalesce(sum(a.count), 0)::bigint from public.ai_usage a where a.user_id = u.id and a.day > (now() at time zone 'Asia/Kolkata')::date - 30),
          (select coalesce(sum(a.count), 0)::bigint from public.ai_usage a where a.user_id = u.id),
          exists (select 1 from public.admins ad where ad.user_id = u.id),
+         public.user_phones(u.id),
          count(*) over ()
   from u
   order by u.created_at desc
@@ -620,3 +651,118 @@ begin
 end $$;
 revoke execute on function public.admin_journeys(integer, text, integer, integer) from public, anon;
 grant execute on function public.admin_journeys(integer, text, integer, integer) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- India vs UAE: visitors, funnel and resumes per job market (PR #51 added the market).
+--
+-- A visitor's market is the latest one their events show: the resume's own market
+-- (props.m on editor, download and payment events, and market_chosen), else the
+-- market picked in that browser (props.mk), else the market of a saved document
+-- the event names. Visitors with none of these are 'none' (mostly before the
+-- market question existed). Resumes and payments use the market stored on the
+-- document; documents saved before markets existed are India.
+-- ---------------------------------------------------------------------------
+create index if not exists documents_id on public.documents (id);
+
+create or replace function public.admin_markets(p_days integer default 30) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  ist   constant text := 'Asia/Kolkata';
+  days  integer := least(greatest(coalesce(p_days, 30), 1), 365);
+  today date := (now() at time zone 'Asia/Kolkata')::date;
+  since date := today - (days - 1);
+  result jsonb;
+begin
+  perform public.assert_admin();
+  with adm as (
+    select distinct e.anon_id from public.events e join public.admins a on a.user_id = e.user_id
+  ),
+  ev as (
+    select e.*, public.event_step(e.name, e.path, e.user_id) step, (e.at at time zone ist)::date d,
+           coalesce(
+             case when e.props->>'m' in ('in', 'ae') then e.props->>'m' end,
+             case when e.props->>'mk' in ('in', 'ae') then e.props->>'mk' end,
+             case when e.doc_id is not null then (
+               select case when dd.data->>'market' = 'ae' then 'ae' else 'in' end
+               from public.documents dd where dd.id = e.doc_id limit 1) end
+           ) mk
+    from public.events e
+    where (e.at at time zone ist)::date >= since and e.anon_id not in (select anon_id from adm)
+  ),
+  people as (
+    select anon_id, max(step) furthest,
+           coalesce((array_agg(mk order by at desc, id desc) filter (where mk is not null))[1], 'none') market,
+           (array_agg(device order by at desc, id desc) filter (where device is not null))[1] device,
+           (array_agg(props->>'src' order by at, id) filter (where name = 'page_view' and props->>'src' is not null))[1] src
+    from ev group by anon_id
+  ),
+  docs as (
+    select d.*, case when d.data->>'market' = 'ae' then 'ae' else 'in' end market,
+           (d.created_at at time zone ist)::date cd
+    from public.documents d
+    where d.kind = 'resume' and d.deleted_at is null
+      and d.user_id not in (select user_id from public.admins)
+  ),
+  pay as (
+    select p.*, coalesce((select case when dd.data->>'market' = 'ae' then 'ae' else 'in' end
+                          from public.documents dd where dd.id = p.doc_id and dd.user_id = p.user_id limit 1), 'in') market
+    from public.payments p
+    where p.status <> 'rejected' and p.product = 'resume' and (p.created_at at time zone ist)::date >= since
+  ),
+  finished as (
+    select distinct doc_id from ev where name = 'resume_complete' and doc_id is not null
+  )
+  select jsonb_build_object(
+    'generated_at', now(),
+    'days', days,
+    'markets', (
+      select jsonb_agg(jsonb_build_object(
+        'key', m,
+        'steps', (select jsonb_agg((select count(*) from people p where p.market = m and p.furthest >= k) order by k) from generate_series(0, 9) k),
+        'resumes', (select count(*) from docs where market = m),
+        'resumes_period', (select count(*) from docs where market = m and cd >= since),
+        'finished_period', (select count(*) from docs where market = m and id in (select doc_id from finished)),
+        'unlocked', (select count(*) from docs where market = m and unlock is not null),
+        'payments', (select count(*) from pay where market = m),
+        'revenue_paise', (select coalesce(sum(amount_paise), 0) from pay where market = m),
+        'devices', (
+          select coalesce(jsonb_agg(jsonb_build_object('key', k, 'people', n) order by n desc), '[]'::jsonb)
+          from (select coalesce(device, 'unknown') k, count(*) n from people where market = m group by 1) x),
+        'sources', (
+          select coalesce(jsonb_agg(jsonb_build_object('key', k, 'people', n, 'editor', e, 'download', dl, 'paid', pd) order by n desc), '[]'::jsonb)
+          from (select coalesce(src, 'direct') k, count(*) n, count(*) filter (where furthest >= 3) e,
+                       count(*) filter (where furthest >= 6) dl, count(*) filter (where furthest = 9) pd
+                from people where market = m group by 1 order by 2 desc limit 8) x)
+      ) order by array_position(array['ae', 'in', 'none'], m))
+      from unnest(array['ae', 'in', 'none']) m
+    ),
+    'chosen', (
+      select coalesce(jsonb_agg(jsonb_build_object('market', m, 'via', v, 'people', n) order by n desc), '[]'::jsonb)
+      from (select props->>'m' m, coalesce(props->>'via', '') v, count(distinct anon_id) n
+            from ev where name = 'market_chosen' and props->>'m' in ('in', 'ae') group by 1, 2) x
+    ),
+    'daily', (
+      select jsonb_agg(jsonb_build_object(
+        'day', g.d,
+        'ae_visitors', (select count(distinct ev.anon_id) from ev join people p using (anon_id) where ev.d = g.d and p.market = 'ae'),
+        'in_visitors', (select count(distinct ev.anon_id) from ev join people p using (anon_id) where ev.d = g.d and p.market = 'in'),
+        'ae_resumes', (select count(*) from docs where market = 'ae' and cd = g.d),
+        'in_resumes', (select count(*) from docs where market = 'in' and cd = g.d)
+      ) order by g.d)
+      from (select gs::date d from generate_series(since, today, interval '1 day') gs) g
+    ),
+    'recent_ae', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'id', x.id, 'title', x.title, 'email', (select au.email from auth.users au where au.id = x.user_id),
+        'phones', public.user_phones(x.user_id),
+        'name', x.data->'contact'->>'name', 'nationality', x.data->'contact'->>'nationality', 'visa', x.data->'contact'->>'visa',
+        'created_at', x.created_at, 'updated_at', x.updated_at, 'paid', x.unlock is not null,
+        'finished', x.id in (select doc_id from finished)
+      ) order by x.updated_at desc), '[]'::jsonb)
+      from (select * from docs where market = 'ae' order by updated_at desc limit 30) x
+    )
+  ) into result;
+  return result;
+end $$;
+revoke execute on function public.admin_markets(integer) from public, anon;
+grant execute on function public.admin_markets(integer) to authenticated;

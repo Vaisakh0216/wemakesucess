@@ -98,7 +98,7 @@ export function EditorPage({ docId }: { docId: string }) {
     fn();
   };
   useEffect(() => {
-    once('open', () => track('editor_open', { paid: !!loadUnlock(rid), ats: pct }, rid));
+    once('open', () => track('editor_open', { paid: !!loadUnlock(rid), ats: pct, m: resume.market }, rid));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rid]);
   useEffect(() => once('step:' + step, () => track('step_view', { s: step }, rid)), [step, rid]);
@@ -106,7 +106,7 @@ export function EditorPage({ docId }: { docId: string }) {
   useEffect(() => {
     if (resume !== firstResume.current) once('edited', () => track('resume_edited', {}, rid));
     const own = resume.contact.name.trim() && !isSampleName(resume.contact.name);
-    if (own && pct >= 70) once('complete', () => track('resume_complete', { ats: pct }, rid));
+    if (own && pct >= 70) once('complete', () => track('resume_complete', { ats: pct, m: resume.market }, rid));
   }, [resume, pct, rid]);
 
   useEffect(() => {
@@ -174,14 +174,14 @@ export function EditorPage({ docId }: { docId: string }) {
       const u: Unlock = { rid, orderId: 'order_DEMO' + Math.random().toString(36).slice(2, 10).toUpperCase(), demo: true };
       saveUnlock(u);
       setPaid(u);
-      track('paid', { method: 'demo', product: 'resume' }, rid);
+      track('paid', { method: 'demo', product: 'resume', m: resume.market }, rid);
       return;
     }
     const c = resume.contact;
     const u = await payWithRazorpay(rid, { name: c.name, email: c.email, contact: c.phone.replace(/[^\d+]/g, '') }, 'resume', await accessToken());
     if (u) {
       setPaid(u);
-      track('paid', { method: 'razorpay', product: 'resume', amount: cfg.amount }, rid);
+      track('paid', { method: 'razorpay', product: 'resume', amount: cfg.amount, m: resume.market }, rid);
     } else track('pay_dismiss', { method: 'razorpay' }, rid);
   };
 
@@ -207,7 +207,7 @@ export function EditorPage({ docId }: { docId: string }) {
   const showReady = !paid && ownName && pct >= 60 && !readyHidden && !checkoutOpen && !gateOpen && !previewOpen;
   const onDownload = (via?: string) => {
     if (auth.status === 'loading') return say('Checking your account…');
-    track('download_click', { paid: !!paid, ats: pct, pages, via }, rid);
+    track('download_click', { paid: !!paid, ats: pct, pages, via, m: resume.market }, rid);
     if (needsSignIn) {
       track('signin_gate', {}, rid);
       return setGateOpen(true);
@@ -218,7 +218,7 @@ export function EditorPage({ docId }: { docId: string }) {
 
   // The price was shown (once per opening of the checkout).
   useEffect(() => {
-    if (checkoutOpen && cfg && !paid) track('checkout_open', { method: cfg.payments ? 'razorpay' : cfg.upi ? 'upi' : 'demo', ats: pct, pages }, rid);
+    if (checkoutOpen && cfg && !paid) track('checkout_open', { method: cfg.payments ? 'razorpay' : cfg.upi ? 'upi' : 'demo', ats: pct, pages, m: resume.market }, rid);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checkoutOpen, !!cfg]);
 

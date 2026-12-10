@@ -70,3 +70,16 @@ describe('photo position', () => {
     expect(resumeHTML(normalizeResume({ ...SAMPLE, photo }))).toContain('has-photo photo-left');
   });
 });
+
+import { whatsappLink } from '../src/admin/api';
+describe('whatsappLink (admin phone column)', () => {
+  it('reads Indian and UAE numbers with or without a country code', () => {
+    expect(whatsappLink('+91 98765 43210')).toBe('https://wa.me/919876543210');
+    expect(whatsappLink('98765 43210')).toBe('https://wa.me/919876543210');
+    expect(whatsappLink('098765 43210')).toBe('https://wa.me/919876543210');
+    expect(whatsappLink('+971 55 234 8890')).toBe('https://wa.me/971552348890');
+    expect(whatsappLink('055 234 8890')).toBe('https://wa.me/971552348890');
+    expect(whatsappLink('00971 55 234 8890')).toBe('https://wa.me/971552348890');
+    expect(whatsappLink('12345')).toBeNull();
+  });
+});
