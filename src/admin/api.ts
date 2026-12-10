@@ -75,7 +75,8 @@ export interface AdminUser {
   ai_total: number;
   is_admin: boolean;
   /** Phone numbers from their resumes and cover letters, most recently edited first. */
-  phones: string[] | null;
+  /** undefined until supabase/schema.sql has been run again. */
+  phones?: string[] | null;
   total: number;
 }
 
