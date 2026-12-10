@@ -766,3 +766,119 @@ begin
 end $$;
 revoke execute on function public.admin_markets(integer) from public, anon;
 grant execute on function public.admin_markets(integer) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- ATS score checker: uploads on /ats-check (and the home page), the ₹299 unlock,
+-- and use of the ATS report inside the editor. A check's id is also the id of
+-- the resume it becomes once paid, so payments and editor events join on doc_id.
+-- ---------------------------------------------------------------------------
+create or replace function public.admin_ats(p_days integer default 30) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  ist   constant text := 'Asia/Kolkata';
+  days  integer := least(greatest(coalesce(p_days, 30), 1), 365);
+  today date := (now() at time zone 'Asia/Kolkata')::date;
+  since date := today - (days - 1);
+  result jsonb;
+begin
+  perform public.assert_admin();
+  with adm as (
+    select distinct e.anon_id from public.events e join public.admins a on a.user_id = e.user_id
+  ),
+  ev as (
+    select e.*, (e.at at time zone ist)::date d
+    from public.events e
+    where (e.at at time zone ist)::date >= since and e.anon_id not in (select anon_id from adm)
+  ),
+  ups as (
+    select * from ev where name = 'ats_check_upload'
+  ),
+  checks as (
+    select distinct doc_id from ups where doc_id is not null
+  ),
+  -- Checker events: on the check pages, or naming a check, or marked via ats_check.
+  ck as (
+    select * from ev
+    where props->>'via' = 'ats_check' or doc_id in (select doc_id from checks)
+       or name in ('ats_check_upload', 'ats_check_view', 'ats_check_unlock', 'ats_check_failed', 'ats_check_edit')
+  ),
+  pay as (
+    select p.* from public.payments p
+    where p.status <> 'rejected' and p.doc_id in (select doc_id from checks)
+      and (p.created_at at time zone ist)::date >= since
+  ),
+  people as (
+    select (select count(distinct anon_id) from ev where name = 'page_view' and path like '/ats-check%') visited,
+           count(distinct anon_id) filter (where name in ('ats_check_upload', 'ats_check_failed')) tried,
+           count(distinct anon_id) filter (where name = 'ats_check_upload') uploaded,
+           count(distinct anon_id) filter (where name = 'ats_check_view') viewed,
+           count(distinct anon_id) filter (where name = 'ats_check_unlock') unlock,
+           count(distinct anon_id) filter (where name = 'signin_gate') gate,
+           count(distinct anon_id) filter (where name = 'checkout_open') price,
+           count(distinct anon_id) filter (where name = 'pay_start') pay_start,
+           count(distinct anon_id) filter (where name in ('paid', 'upi_claim')) paid,
+           count(distinct anon_id) filter (where name = 'ats_check_edit' or (name = 'editor_open' and doc_id in (select doc_id from checks))) edited,
+           count(distinct anon_id) filter (where name = 'pdf_download') downloaded
+    from ck
+  )
+  select jsonb_build_object(
+    'generated_at', now(),
+    'days', days,
+    'funnel', (select to_jsonb(people) from people),
+    'uploads', (select count(*) from ups),
+    'failed', (select count(*) from ev where name = 'ats_check_failed'),
+    'failures', (
+      select coalesce(jsonb_agg(jsonb_build_object('reason', r, 'count', n) order by n desc), '[]'::jsonb)
+      from (select coalesce(nullif(props->>'r', ''), 'Unknown') r, count(*) n from ev where name = 'ats_check_failed' group by 1 order by 2 desc limit 8) x
+    ),
+    'with_jd', (select count(*) from ups where props->>'jd' = 'true'),
+    'from_home', (select count(*) from ups where path = '/'),
+    'avg_score', (select round(avg((props->>'score')::numeric)) from ups where props->>'score' ~ '^\d{1,3}$'),
+    'avg_issues', (select round(avg((props->>'issues')::numeric), 1) from ev where name = 'ats_check_view' and props->>'issues' ~ '^\d{1,3}$'),
+    'scores', (
+      select jsonb_agg(jsonb_build_object('band', b.label, 'count',
+        (select count(*) from ups where props->>'score' ~ '^\d{1,3}$' and (props->>'score')::int between b.lo and b.hi)) order by b.lo)
+      from (values ('0–39', 0, 39), ('40–59', 40, 59), ('60–74', 60, 74), ('75–89', 75, 89), ('90–100', 90, 100)) b(label, lo, hi)
+    ),
+    'types', (
+      select coalesce(jsonb_agg(jsonb_build_object('key', k, 'count', n) order by n desc), '[]'::jsonb)
+      from (select coalesce(nullif(props->>'type', ''), 'unknown') k, count(*) n from ups group by 1) x
+    ),
+    'payments', (select count(*) from pay),
+    'revenue_paise', (select coalesce(sum(amount_paise), 0) from pay),
+    'dismissed', (select count(distinct anon_id) from ck where name = 'pay_dismiss'),
+    'pay_failed', (select count(*) from ck where name in ('pay_failed', 'pay_error')),
+    'reasons', (
+      select coalesce(jsonb_agg(jsonb_build_object('reason', r, 'people', n) order by n desc), '[]'::jsonb)
+      from (select props->>'r' r, count(distinct anon_id) n from ck where name = 'exit_reason' group by 1) x
+    ),
+    'devices', (
+      select coalesce(jsonb_agg(jsonb_build_object('key', k, 'people', n) order by n desc), '[]'::jsonb)
+      from (select coalesce(device, 'unknown') k, count(distinct anon_id) n from ups group by 1) x
+    ),
+    'editor', jsonb_build_object(
+      'opened_report', (select count(distinct anon_id) from ev where name = 'ats_panel_open'),
+      'opens', (select count(*) from ev where name = 'ats_panel_open'),
+      'editor_people', (select count(distinct anon_id) from ev where name = 'editor_open'),
+      'jd_added', (select count(distinct anon_id) from ev where name = 'ats_jd_added'),
+      'fix_clicks', (select count(*) from ev where name = 'ats_fix_click'),
+      'avg_open_score', (select round(avg((props->>'ats')::numeric)) from ev where name = 'editor_open' and props->>'ats' ~ '^\d{1,3}$'),
+      'avg_download_score', (select round(avg((props->>'ats')::numeric)) from ev where name = 'download_click' and props->>'ats' ~ '^\d{1,3}$'),
+      'fix_sections', (
+        select coalesce(jsonb_agg(jsonb_build_object('key', k, 'count', n) order by n desc), '[]'::jsonb)
+        from (select coalesce(props->>'s', 'other') k, count(*) n from ev where name = 'ats_fix_click' group by 1) x
+      )
+    ),
+    'daily', (
+      select jsonb_agg(jsonb_build_object(
+        'day', g.d,
+        'uploads', (select count(*) from ups where ups.d = g.d),
+        'paid', (select count(*) from pay where (pay.created_at at time zone ist)::date = g.d)
+      ) order by g.d)
+      from (select gs::date d from generate_series(since, today, interval '1 day') gs) g
+    )
+  ) into result;
+  return result;
+end $$;
+revoke execute on function public.admin_ats(integer) from public, anon;
+grant execute on function public.admin_ats(integer) to authenticated;
