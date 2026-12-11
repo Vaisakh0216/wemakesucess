@@ -32,6 +32,11 @@ export interface UnlockPayload {
   iat: number;
   /** 'cover' for a cover letter purchase; absent for a resume (all tokens issued before cover letters). */
   p?: 'cover';
+  /**
+   * Resume design (template id) this purchase covers: each design is its own ₹299 download.
+   * Absent on admin tokens (any design) and on tokens from before designs were sold separately.
+   */
+  t?: string;
 }
 
 const b64u = (s: string) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

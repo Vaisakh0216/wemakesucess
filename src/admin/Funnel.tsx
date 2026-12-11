@@ -38,6 +38,7 @@ const SHORT = ['Visited', 'Sign-in page', 'Signed in', 'Editor', 'Edited', 'Fini
 const EVENT_LABEL: Record<string, string> = {
   page_view: 'Viewed a page',
   signin_start: 'Started signing in',
+  design_switch_back: 'Switched back to a paid design',
   signed_in: 'Signed in',
   doc_created: 'Created a resume',
   editor_open: 'Opened the editor',
@@ -430,7 +431,8 @@ function Journeys({ days, onError }: { days: number; onError: (e: Error | null) 
                 <span className="who">{j.email ?? `Visitor ${j.anon_id.slice(0, 8)}`}</span>
                 <span className={'adm-pill' + (j.furthest === 9 ? ' verified' : j.furthest >= 6 ? ' pending' : '')}>{STEPS[j.furthest]}</span>
                 <span className="adm-muted">
-                  {[j.device, j.source].filter(Boolean).join(' · ')} · {num(j.count)} events · last seen {when(j.last_at)}
+                  {[j.device, j.source].filter(Boolean).join(' · ')}
+                  {(j.browsers ?? 1) > 1 ? ` · ${j.browsers} browsers` : ''} · {num(j.count)} events · last seen {when(j.last_at)}
                 </span>
               </summary>
               <ol className="adm-timeline">
@@ -482,5 +484,7 @@ function describe(e: JourneyEvent): string {
   if (p.r) bits.push(String(p.r));
   if (p.how) bits.push(p.how === 'file' ? 'file' : `print dialog${p.why ? `: ${WHY[String(p.why)] ?? String(p.why)}` : ''}`);
   if (p.paid === true) bits.push('already paid');
+  if (p.again === true) bits.push('another design');
+  if (p.new_design === true) bits.push('new design, not paid');
   return eventLabel(e.name) + (bits.length ? ` (${bits.join(', ')})` : '');
 }

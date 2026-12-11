@@ -83,6 +83,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 .tpl{border:1.5px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;background:var(--panel);text-align:left;display:flex;flex-direction:column;gap:8px}
 .tpl[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .tpl b{font-size:13px}.tpl span{font-size:11.5px;color:var(--muted)}
+.tpl .tpl-paid{color:var(--good);font-weight:600}
 .thumb{height:86px;border-radius:6px;background:#fff;border:1px solid #e3e6ec;padding:9px 10px;display:flex;flex-direction:column;gap:4px;overflow:hidden}
 .thumb i{display:block;height:4px;border-radius:2px;background:#cfd4dd}
 .swatches{display:flex;gap:8px;flex-wrap:wrap}

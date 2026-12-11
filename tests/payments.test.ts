@@ -509,3 +509,48 @@ describe('admin free download', () => {
     expect((await handleAdminUnlock(req({ rid: RID }, 't'), env)).status).toBe(503);
   });
 });
+
+describe('each resume design is its own purchase', () => {
+  const render = vi.fn(async (html: string) => new TextEncoder().encode(html));
+  const pdf = (token: string, template: string) =>
+    handlePdf(
+      new Request('https://site.example/api/pdf', { method: 'POST', body: JSON.stringify({ rid: RID, token, resume: { template, contact: { name: 'Asha Rao' } } }) }),
+      env,
+      render,
+    );
+  it('the order names the design, and verify/restore sign a token for that design only', async () => {
+    mockRazorpay(null);
+    await order(ctx({ rid: RID, template: 'classic' }));
+    const sent = JSON.parse(String((fetch as any).mock.calls[0][1].body));
+    expect(sent.notes).toMatchObject({ rid: RID, tpl: 'classic' });
+
+    mockRazorpay(rzOrder({ notes: { rid: RID, tpl: 'classic' } }));
+    const res = await verify(
+      ctx({ rid: RID, razorpay_order_id: 'order_ABC123456', razorpay_payment_id: 'pay_1', razorpay_signature: await hmacHex('sek', 'order_ABC123456|pay_1') }),
+    );
+    const { token, template } = await res.json();
+    expect(template).toBe('classic');
+    expect((await verifyUnlock(token, 'unlock-secret'))?.t).toBe('classic');
+    expect((await pdf(token, 'classic')).status).toBe(200);
+    const other = await pdf(token, 'modern');
+    expect(other.status).toBe(402);
+    expect((await other.json()).error).toBe('design_not_paid');
+
+    const r = await (await restore(ctx({ rid: RID, orderId: 'order_ABC123456' }))).json();
+    expect(r.template).toBe('classic');
+  });
+  it('ignores unknown design names, and older tokens without a design still download', async () => {
+    mockRazorpay(null);
+    await order(ctx({ rid: RID, template: '<script>' }));
+    expect(JSON.parse(String((fetch as any).mock.calls[0][1].body)).notes.tpl).toBeUndefined();
+    const legacy = await signUnlock({ rid: RID, oid: 'order_1', iat: 1 }, 'unlock-secret');
+    expect((await pdf(legacy, 'executive')).status).toBe(200);
+  });
+  it('a UPI claim is for the design on screen', async () => {
+    const upiEnv = { UNLOCK_SECRET: 'unlock-secret', UPI_ID: 'shop@upi' } as any;
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const res = await handleUpiClaim(ctx({ rid: RID, utr: '123456789012', template: 'compact' }, upiEnv).request, upiEnv);
+    const { token } = await res.json();
+    expect((await verifyUnlock(token, 'unlock-secret'))?.t).toBe('compact');
+  });
+});

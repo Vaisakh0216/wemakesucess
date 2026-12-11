@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { useSyncExternalStore } from 'react';
 import { track } from './analytics';
 import { clearLocalDocs, deletedIds, forgetDeleted, listDocs, mergeDocs, subscribeDocs, type Doc } from './docs';
-import { clearUnlocks, fetchConfig, loadUnlock, saveUnlock, UNLOCK_EVENT, type Unlock } from './payments';
+import { bindLegacyPurchases, clearUnlocks, fetchConfig, purchasesFor, saveUnlock, UNLOCK_EVENT, type Unlock } from './payments';
 import { navigate } from './router';
 
 /**
@@ -220,13 +220,17 @@ interface Row {
 
 /** What was last written to the account for each document: updatedAt plus whether it carried a purchase. */
 const pushed = new Map<string, string>();
-const stamp = (d: Doc) => d.updatedAt + (paidUnlock(d.id) ? '+paid' : '');
+const stamp = (d: Doc) => d.updatedAt + paidStamp(paidUnlock(d.id));
+/** Changes whenever a purchase is added or learns its design, so the account gets the new set. */
+const paidStamp = (u: Unlock | null) =>
+  isReal(u) ? '+paid:' + [u, ...(u.more ?? [])].map((x) => `${x.orderId}/${x.tpl ?? ''}`).join(',') : '';
 
 /** Real purchases (server-signed, or paid by UPI) go to the account; demo unlocks stay local. */
 const isReal = (u: Unlock | null | undefined): u is Unlock => !!u && !u.demo && !!(u.token || u.upi);
+/** Every real purchase for a document (one per design bought), packed as the account stores it. */
 function paidUnlock(id: string): Unlock | null {
-  const u = loadUnlock(id);
-  return isReal(u) ? u : null;
+  const real = purchasesFor(id).filter(isReal);
+  return real.length ? { ...real[0], ...(real.length > 1 ? { more: real.slice(1) } : {}) } : null;
 }
 
 const toRow = (d: Doc, userId: string) => ({
@@ -284,9 +288,15 @@ export function syncNow(): Promise<boolean> {
         live.map((r) => ({ id: r.id, kind: r.kind, title: r.title, tags: r.tags, data: r.data, createdAt: r.created_at, updatedAt: r.updated_at })),
         rows.filter((r) => r.deleted_at).map((r) => r.id),
       );
-      for (const r of live) if (isReal(r.unlock) && !paidUnlock(r.id)) saveUnlock({ ...r.unlock, rid: r.id });
+      for (const r of live)
+        if (isReal(r.unlock)) {
+          saveUnlock({ ...r.unlock, rid: r.id });
+          // Purchases from before designs were sold separately cover the design the resume has now.
+          const tpl = (r.data as { template?: unknown } | null)?.template;
+          if (r.kind === 'resume' && typeof tpl === 'string') bindLegacyPurchases(r.id, tpl);
+        }
       pushed.clear();
-      for (const r of live) pushed.set(r.id, r.updated_at + (isReal(r.unlock) ? '+paid' : ''));
+      for (const r of live) pushed.set(r.id, r.updated_at + paidStamp(r.unlock));
       set({ sync: 'idle', syncError: null });
     } catch (e) {
       fail(e);

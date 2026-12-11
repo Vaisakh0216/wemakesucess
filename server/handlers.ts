@@ -7,12 +7,12 @@ import { authConfigured, bearer, supabaseCall, supabaseRpc, supabaseSelect, supa
 import { coverFileName, normalizeCover } from '../src/shared/cover.js';
 import { coverDocument, resumeDocument } from '../src/shared/document.js';
 import { fileName } from '../src/shared/render.js';
-import { normalizeResume } from '../src/shared/resume.js';
+import { normalizeResume, TEMPLATES } from '../src/shared/resume.js';
 import { RESUME_CSS } from '../src/shared/resumeCss.js';
 import { refFor, UTR } from '../src/shared/upi.js';
 import { hmacHex, safeEqual, signUnlock, verifyRazorpaySignature, verifyUnlock } from './crypto.js';
 import { CURRENCY, fail, forSale, json, paymentsConfigured, PRICE_PAISE, PRICES, product, readJson, RID, upiSettings, type Env, type Product } from './env.js';
-import { createOrder, fetchOrder, listOrders, orderProduct, orderRid, orderUser, type RazorpayOrder } from './razorpay.js';
+import { createOrder, fetchOrder, listOrders, orderProduct, orderRid, orderTemplate, orderUser, type RazorpayOrder } from './razorpay.js';
 
 /** Turns a full HTML document into PDF bytes with headless Chrome. */
 export type PdfRenderer = (html: string) => Promise<Uint8Array>;
@@ -50,8 +50,15 @@ export function handleConfig(env: Env, serverPdf: boolean): Response {
 }
 
 const NOTE: Record<Product, string> = { resume: 'pdf_unlock_one_resume', cover: 'pdf_unlock_one_cover_letter' };
-const tokenFor = (rid: string, oid: string, p: Product) =>
-  ({ rid, oid, iat: now(), ...(p === 'cover' ? { p: 'cover' as const } : {}) });
+const tokenFor = (rid: string, oid: string, p: Product, tpl?: string) => ({
+  rid,
+  oid,
+  iat: now(),
+  ...(p === 'cover' ? { p: 'cover' as const } : tpl ? { t: tpl } : {}),
+});
+
+/** A resume design id from the browser, or undefined. */
+const templateOf = (v: unknown): string | undefined => (TEMPLATES.some((t) => t.id === v) ? (v as string) : undefined);
 
 /**
  * Create a Razorpay order for one document: ₹299 for a resume, ₹99 for a cover
@@ -69,12 +76,14 @@ export async function handleOrder(request: Request, env: Env): Promise<Response>
   // to it even when it is recorded later by the webhook.
   const user = authConfigured(env) ? await supabaseUser(env, bearer(request)) : null;
   if (authConfigured(env) && !user) return fail(401, 'sign_in_required');
+  // Each resume design is bought separately, so the order names the design being paid for.
+  const tpl = p === 'resume' ? templateOf(body?.template) : undefined;
   try {
     const order = await createOrder(env, {
       amount: PRICES[p],
       currency: CURRENCY,
       receipt: `${p === 'cover' ? 'c' : 'r'}_${rid.slice(0, 8)}_${Date.now().toString(36)}`,
-      notes: { rid, product: NOTE[p], ...(user ? { uid: user.id } : {}) },
+      notes: { rid, product: NOTE[p], ...(tpl ? { tpl } : {}), ...(user ? { uid: user.id } : {}) },
     });
     return json({ orderId: order.id, amount: order.amount, currency: order.currency, keyId: env.RAZORPAY_KEY_ID });
   } catch (e) {
@@ -107,8 +116,9 @@ export async function handleVerify(request: Request, env: Env): Promise<Response
 
   const p = orderProduct(order);
   await recordRazorpay(env, order, orderUser(order) ?? (await supabaseUser(env, bearer(request)))?.id ?? null);
-  const token = await signUnlock(tokenFor(rid, orderId, p), env.UNLOCK_SECRET!);
-  return json({ token, orderId });
+  const tpl = orderTemplate(order);
+  const token = await signUnlock(tokenFor(rid, orderId, p, tpl), env.UNLOCK_SECRET!);
+  return json({ token, orderId, ...(tpl ? { template: tpl } : {}) });
 }
 
 /**
@@ -227,7 +237,8 @@ export async function handleRazorpaySync(request: Request, env: Env): Promise<Re
       continue;
     }
     const uid = orderUser(o);
-    const unlock = { rid, orderId: o.id, token: await signUnlock(tokenFor(rid, o.id, p), env.UNLOCK_SECRET!) };
+    const tpl = orderTemplate(o);
+    const unlock = { rid, orderId: o.id, ...(tpl ? { tpl } : {}), token: await signUnlock(tokenFor(rid, o.id, p, tpl), env.UNLOCK_SECRET!) };
     const r = await supabaseCall(
       env,
       'admin_record_razorpay_payment',
@@ -296,8 +307,9 @@ export async function handleRestore(request: Request, env: Env): Promise<Respons
   if (orderRid(order) !== rid) return fail(403, 'different_resume');
   await recordRazorpay(env, order, orderUser(order));
 
-  const token = await signUnlock(tokenFor(rid, orderId, orderProduct(order)), env.UNLOCK_SECRET!);
-  return json({ token, orderId });
+  const tpl = orderTemplate(order);
+  const token = await signUnlock(tokenFor(rid, orderId, orderProduct(order), tpl), env.UNLOCK_SECRET!);
+  return json({ token, orderId, ...(tpl ? { template: tpl } : {}) });
 }
 
 /**
@@ -339,11 +351,13 @@ export async function handleUpiClaim(request: Request, env: Env): Promise<Respon
       account: user?.email ?? null,
       name,
       email,
+      template: p === 'resume' ? (templateOf(b?.template) ?? null) : null,
       at: new Date().toISOString(),
     }),
   );
-  const unlock = env.UNLOCK_SECRET ? await signUnlock(tokenFor(rid, oid, p), env.UNLOCK_SECRET) : undefined;
-  return json({ orderId: oid, token: unlock });
+  const tpl = p === 'resume' ? templateOf(b?.template) : undefined;
+  const unlock = env.UNLOCK_SECRET ? await signUnlock(tokenFor(rid, oid, p, tpl), env.UNLOCK_SECRET) : undefined;
+  return json({ orderId: oid, token: unlock, ...(tpl ? { template: tpl } : {}) });
 }
 
 /**
@@ -394,6 +408,8 @@ export async function handlePdf(request: Request, env: Env, render: PdfRenderer 
     [html, name] = [coverDocument(c, RESUME_CSS, origin), coverFileName(c)];
   } else {
     const resume = normalizeResume(b?.resume);
+    // Each design is its own purchase: a token for one design cannot download another.
+    if (unlock.t && unlock.t !== resume.template) return fail(402, 'design_not_paid');
     [html, name] = [resumeDocument(resume, RESUME_CSS, origin), fileName(resume)];
   }
   const pdf = await render(html);

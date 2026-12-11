@@ -13,7 +13,25 @@ import { FinalPreview } from '../components/FinalPreview';
 import { Preview, type Issue } from '../components/Preview';
 import { priceLabel } from '../config';
 import { getDoc, saveDoc } from '../docs';
-import { adminUnlock, claimUpi, downloadPdf, fetchConfig, isPaid, loadUnlock, payWithRazorpay, restorePurchase, saveUnlock, type ServerConfig, type Unlock } from '../payments';
+import {
+  adminUnlock,
+  bindLegacyPurchases,
+  claimUpi,
+  downloadPdf,
+  fetchConfig,
+  isPaid,
+  loadUnlock,
+  paidTemplates,
+  payWithRazorpay,
+  purchasesFor,
+  restorePurchase,
+  saveUnlock,
+  templateName,
+  UNLOCK_EVENT,
+  unlockFor,
+  type ServerConfig,
+  type Unlock,
+} from '../payments';
 import { Link } from '../router';
 import { atsReport } from '../shared/ats';
 import { plainText } from '../shared/render';
@@ -40,11 +58,28 @@ export function EditorPage({ docId }: { docId: string }) {
   const [gateOpen, setGateOpen] = useState(false);
   const auth = useAuth();
   const rid = docId;
-  const [unlock, setPaid] = useState<Unlock | null>(() => loadUnlock(rid));
+  // Each design (template) is its own purchase. Purchases from before that rule cover the
+  // design the resume has when first opened here.
+  const [unlockVer, setUnlockVer] = useState(() => (bindLegacyPurchases(rid, resume.template), 0));
+  useEffect(() => {
+    const bump = () => setUnlockVer((v) => v + 1);
+    addEventListener(UNLOCK_EVENT, bump);
+    return () => removeEventListener(UNLOCK_EVENT, bump);
+  }, []);
+  const bought = useMemo(() => unlockFor(rid, resume.template), [rid, resume.template, unlockVer]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ownedDesigns = useMemo(() => paidTemplates(rid), [rid, unlockVer]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [adminFree, setAdminFree] = useState<Unlock | null>(null);
+  const unlock = bought ?? adminFree;
+  /** After a payment: the purchase is already saved; refresh what this page shows. */
+  const setPaid = (u: Unlock | null) => (u?.admin ? setAdminFree(u) : setUnlockVer((v) => v + 1));
   const [cfg, setCfg] = useState<ServerConfig | null>(null);
   const paid = isPaid(unlock, cfg);
+  // Bought in another design: this one is a new purchase.
+  const otherDesignPaid = !paid && ownedDesigns.length > 0;
   // A bought resume belongs to the person named on it: their name can't be swapped for someone else's.
-  const nameLocked = !!paid && !unlock?.admin && !unlock?.demo && !!resume.contact.name.trim();
+  // Any purchase of this resume (in any design) locks it.
+  const owned = purchasesFor(rid).some((u) => !u.admin && !u.demo);
+  const nameLocked = owned && !adminFree && !!resume.contact.name.trim();
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
 
@@ -146,7 +181,7 @@ export function EditorPage({ docId }: { docId: string }) {
     say('Preparing your PDF…', 8000);
     try {
       const { how, why } = await downloadPdf(resume, unlock, cfg, await accessToken());
-      track('pdf_download', { how, ...(why ? { why } : {}) }, rid);
+      track('pdf_download', { how, tpl: resume.template, ...(why ? { why } : {}) }, rid);
       say(how === 'file' ? 'PDF downloaded' : 'Choose “Save as PDF” in the print dialog.', 5000);
     } catch (e) {
       say(e instanceof Error ? e.message : 'Download failed. Please try again.', 6000);
@@ -171,17 +206,23 @@ export function EditorPage({ docId }: { docId: string }) {
     if (!cfg.payments) {
       // Demo mode: no gateway configured on this server; simulate a payment.
       await new Promise((r) => setTimeout(r, 700));
-      const u: Unlock = { rid, orderId: 'order_DEMO' + Math.random().toString(36).slice(2, 10).toUpperCase(), demo: true };
+      const u: Unlock = { rid, orderId: 'order_DEMO' + Math.random().toString(36).slice(2, 10).toUpperCase(), demo: true, tpl: resume.template };
       saveUnlock(u);
       setPaid(u);
-      track('paid', { method: 'demo', product: 'resume', m: resume.market }, rid);
+      track('paid', { method: 'demo', product: 'resume', m: resume.market, tpl: resume.template, again: ownedDesigns.length > 0 }, rid);
       return;
     }
     const c = resume.contact;
-    const u = await payWithRazorpay(rid, { name: c.name, email: c.email, contact: c.phone.replace(/[^\d+]/g, '') }, 'resume', await accessToken());
+    const u = await payWithRazorpay(
+      rid,
+      { name: c.name, email: c.email, contact: c.phone.replace(/[^\d+]/g, '') },
+      'resume',
+      await accessToken(),
+      resume.template,
+    );
     if (u) {
       setPaid(u);
-      track('paid', { method: 'razorpay', product: 'resume', amount: cfg.amount, m: resume.market }, rid);
+      track('paid', { method: 'razorpay', product: 'resume', amount: cfg.amount, m: resume.market, tpl: resume.template, again: ownedDesigns.length > 0 }, rid);
     } else track('pay_dismiss', { method: 'razorpay' }, rid);
   };
 
@@ -207,7 +248,7 @@ export function EditorPage({ docId }: { docId: string }) {
   const showReady = !paid && ownName && pct >= 60 && !readyHidden && !checkoutOpen && !gateOpen && !previewOpen;
   const onDownload = (via?: string) => {
     if (auth.status === 'loading') return say('Checking your account…');
-    track('download_click', { paid: !!paid, ats: pct, pages, via, m: resume.market }, rid);
+    track('download_click', { paid: !!paid, ats: pct, pages, via, m: resume.market, ...(otherDesignPaid ? { new_design: true } : {}) }, rid);
     if (needsSignIn) {
       track('signin_gate', {}, rid);
       return setGateOpen(true);
@@ -274,7 +315,9 @@ export function EditorPage({ docId }: { docId: string }) {
           </button>
         </div>
         <span className="spacer" />
-        <span className={'pill' + (paid ? ' paid' : '')}>{paid?.admin ? 'Admin: free download' : paid ? 'PDF unlocked' : 'Free preview'}</span>
+        <span className={'pill' + (paid ? ' paid' : '')} title={otherDesignPaid ? `You bought the ${ownedDesigns.map(templateName).join(', ')} design` : undefined}>
+          {paid?.admin ? 'Admin: free download' : paid ? 'PDF unlocked' : otherDesignPaid ? 'New design · not paid' : 'Free preview'}
+        </span>
         {paid && (
           <button className="btn" type="button" onClick={copyText}>
             Copy plain text
@@ -312,7 +355,14 @@ export function EditorPage({ docId }: { docId: string }) {
           nameLocked={nameLocked}
         />
         <section className="stage" aria-label="Live preview">
-          <DesignToolbar resume={resume} update={update} setPath={setPath} pages={pages} onFitOnePage={() => setFitting(true)}>
+          <DesignToolbar
+            resume={resume}
+            update={update}
+            setPath={setPath}
+            pages={pages}
+            onFitOnePage={() => setFitting(true)}
+            paidTemplates={adminFree ? undefined : ownedDesigns}
+          >
             <button className="score" type="button" aria-expanded={atsOpen} onClick={() => toggleAts()}>
               <ScoreRing pct={pct} />
               <span>ATS score</span>
@@ -389,17 +439,34 @@ export function EditorPage({ docId }: { docId: string }) {
           unlock={paid}
           onClose={() => setCheckoutOpen(false)}
           onPay={pay}
-          onRestore={async (orderId) => setPaid(await restorePurchase(rid, orderId))}
+          onRestore={async (orderId) => {
+            const u = await restorePurchase(rid, orderId);
+            setPaid(u);
+            if (u.tpl && u.tpl !== resume.template)
+              throw new Error(`Restored. That order is for the ${templateName(u.tpl)} design: switch to it to download free.`);
+          }}
           upi={cfg.payments ? null : cfg.upi}
           docId={rid}
           onUpiClaim={async (utr) => {
-            setPaid(await claimUpi(rid, utr, 'resume', { name: resume.contact.name, email: resume.contact.email }, await accessToken()));
+            setPaid(await claimUpi(rid, utr, 'resume', { name: resume.contact.name, email: resume.contact.email }, await accessToken(), resume.template));
             track('upi_claim', { product: 'resume' }, rid);
           }}
           onDownload={() => download()}
           who={ownName ? resume.contact.name : ''}
           ats={pct}
           onPreview={() => setPreviewOpen(true)}
+          design={templateName(resume.template)}
+          owned={
+            paid
+              ? []
+              : ownedDesigns.map((t) => ({
+                  name: templateName(t),
+                  onSwitch: () =>
+                    update((x) => {
+                      x.template = t as typeof x.template;
+                    }),
+                }))
+          }
         />
       )}
       {previewOpen && (

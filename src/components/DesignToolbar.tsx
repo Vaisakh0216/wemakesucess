@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { priceLabel } from '../config';
 import { ACCENTS, DEFAULT_LAYOUT, FONTS, LIMITS, SECTIONS, TEMPLATES, type Layout, type Resume, type SectionKey } from '../shared/resume';
 import { Thumb } from './Thumb';
 
@@ -11,10 +12,12 @@ interface Props {
   pages: number;
   onFitOnePage: () => void;
   children?: ReactNode;
+  /** Designs this resume was bought in. Each design is its own purchase, so the others show their price. */
+  paidTemplates?: string[];
 }
 
 /** Layout, Fonts and Themes menus above the preview. */
-export function DesignToolbar({ resume: r, update, setPath, pages, onFitOnePage, children }: Props) {
+export function DesignToolbar({ resume: r, update, setPath, pages, onFitOnePage, children, paidTemplates }: Props) {
   const [open, setOpen] = useState<Panel>(null);
   const root = useRef<HTMLDivElement>(null);
 
@@ -175,9 +178,15 @@ export function DesignToolbar({ resume: r, update, setPath, pages, onFitOnePage,
               >
                 <Thumb id={t.id} accent={r.accent} />
                 <b>{t.name}</b>
+                {paidTemplates?.length ? (
+                  paidTemplates.includes(t.id) ? <span className="tpl-paid">Paid</span> : <span>{priceLabel} to download</span>
+                ) : null}
               </button>
             ))}
           </div>
+          {!!paidTemplates?.length && (
+            <p className="pop-hint">Each design is its own download. Preview any design free; the ones you bought stay free to download.</p>
+          )}
           <h4>Colour</h4>
           <div className="swatches">
             {ACCENTS.map((c) => (

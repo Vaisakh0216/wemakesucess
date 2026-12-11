@@ -1,4 +1,7 @@
 import type { Env } from './env.js';
+import { TEMPLATES } from '../src/shared/resume.js';
+
+const TEMPLATE_IDS: string[] = TEMPLATES.map((t) => t.id);
 
 const API = 'https://api.razorpay.com/v1';
 
@@ -48,6 +51,12 @@ export const orderRid = (o: RazorpayOrder) => (Array.isArray(o.notes) ? undefine
 /** Which product an order was for, from its notes. Orders made before cover letters existed are resumes. */
 export const orderProduct = (o: RazorpayOrder): 'resume' | 'cover' =>
   !Array.isArray(o.notes) && o.notes?.product === 'pdf_unlock_one_cover_letter' ? 'cover' : 'resume';
+
+/** The resume design (template id) a resume order pays for. Absent on orders made before designs were sold separately. */
+export const orderTemplate = (o: RazorpayOrder): string | undefined => {
+  const t = Array.isArray(o.notes) ? undefined : o.notes?.tpl;
+  return typeof t === 'string' && TEMPLATE_IDS.includes(t) ? t : undefined;
+};
 
 /** The signed-in account that created the order, from its notes (absent when sign-in is off). */
 export const orderUser = (o: RazorpayOrder): string | null => {

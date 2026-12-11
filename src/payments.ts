@@ -1,4 +1,7 @@
-import type { Resume } from './shared/resume';
+import { TEMPLATES, type Resume } from './shared/resume';
+
+/** A design's display name, e.g. "Modern". */
+export const templateName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
 import { fileName } from './shared/render';
 import { printCover, printResume } from './download';
 import { coverFileName, type CoverLetter } from './shared/cover';
@@ -31,6 +34,14 @@ export interface Unlock {
   upi?: boolean;
   /** Free download for a super admin account. Kept in memory only, never saved as a purchase. */
   admin?: boolean;
+  /**
+   * The resume design (template id) this purchase covers. Each design is its own ₹299
+   * download. Absent on admin unlocks (any design) and on cover letters. Purchases made
+   * before designs were sold separately get the design the resume had when first seen.
+   */
+  tpl?: string;
+  /** Further purchases for the same document, one per extra design bought. */
+  more?: Unlock[];
 }
 
 /** The unlock counts as paid on this server. Demo unlocks stop counting once any real payment method is on. */
@@ -67,11 +78,76 @@ function allUnlocks(): Record<string, Unlock> {
   }
 }
 
-export const loadUnlock = (rid: string): Unlock | null => allUnlocks()[rid] ?? null;
+/** The first purchase saved for a document (any design). Use unlockFor to check a specific design. */
+export const loadUnlock = (rid: string): Unlock | null => {
+  const u = allUnlocks()[rid];
+  return u ? strip(u) : null;
+};
 
-export function saveUnlock(u: Unlock) {
-  put(UNLOCKS_KEY, JSON.stringify({ ...allUnlocks(), [u.rid]: u }));
+const strip = ({ more: _more, ...u }: Unlock): Unlock => u;
+
+/** Every purchase saved for a document, one per design bought. */
+export function purchasesFor(rid: string): Unlock[] {
+  const u = allUnlocks()[rid];
+  return u ? [strip(u), ...(u.more ?? []).map(strip)] : [];
+}
+
+/** Stored form: the first purchase, with the rest under `more`. */
+const pack = (list: Unlock[]): Unlock | null => (list.length ? { ...list[0], ...(list.length > 1 ? { more: list.slice(1) } : {}) } : null);
+
+/**
+ * Add purchases to a document, keeping the ones already saved. The same order is kept
+ * once; when both copies exist, the one that knows its design and has a token wins.
+ */
+function merge(list: Unlock[], add: Unlock[]): Unlock[] {
+  const out = [...list];
+  for (const u of add) {
+    const i = out.findIndex((x) => x.orderId === u.orderId);
+    if (i < 0) out.push(u);
+    else out[i] = { ...out[i], ...u, tpl: u.tpl ?? out[i].tpl, token: u.token ?? out[i].token };
+  }
+  return out;
+}
+
+/** The purchase that covers this design of the resume, if any. Admin and cover-letter unlocks cover everything. */
+export function unlockFor(rid: string, template: string): Unlock | null {
+  return purchasesFor(rid).find((u) => !u.tpl || u.tpl === template) ?? null;
+}
+
+/** Designs already bought for this resume. */
+export const paidTemplates = (rid: string): string[] => purchasesFor(rid).flatMap((u) => (u.tpl ? [u.tpl] : []));
+
+/**
+ * Purchases made before each design was sold separately name no design. They cover the
+ * design the resume has when this first sees them; after that, other designs are paid.
+ * Returns true when something changed (and was saved).
+ */
+export function bindLegacyPurchases(rid: string, template: string): boolean {
+  const list = purchasesFor(rid);
+  if (!list.some((u) => !u.tpl && !u.admin)) return false;
+  const bound = list.map((u) => (u.tpl || u.admin ? u : { ...u, tpl: template }));
+  writeUnlock(rid, bound);
+  return true;
+}
+
+function writeUnlock(rid: string, list: Unlock[]) {
+  const map = allUnlocks();
+  const packed = pack(list);
+  if (packed) map[rid] = { ...packed, rid };
+  else delete map[rid];
+  put(UNLOCKS_KEY, JSON.stringify(map));
+  try {
+    localStorage.removeItem(LEGACY_UNLOCK_KEY);
+  } catch {
+    /* ignore */
+  }
   if (typeof dispatchEvent === 'function') dispatchEvent(new Event(UNLOCK_EVENT));
+}
+
+/** Save a purchase (or, from the account, a document's stored purchases) without dropping others. */
+export function saveUnlock(u: Unlock) {
+  const add = [strip(u), ...(u.more ?? []).map(strip)].map((x) => ({ ...x, rid: u.rid }));
+  writeUnlock(u.rid, merge(purchasesFor(u.rid), add));
 }
 
 /** Fired after a purchase is saved, so cloud sync can copy it to the account. */
@@ -150,9 +226,10 @@ export async function payWithRazorpay(
   prefill: { name?: string; email?: string; contact?: string },
   product: 'resume' | 'cover' = 'resume',
   accessToken?: string | null,
+  template?: string,
 ): Promise<Unlock | null> {
   const [order] = await Promise.all([
-    post<{ orderId: string; amount: number; currency: string; keyId: string }>('/api/order', { rid, product }, accessToken).catch((e: Error) => {
+    post<{ orderId: string; amount: number; currency: string; keyId: string }>('/api/order', { rid, product, template }, accessToken).catch((e: Error) => {
       throw new Error(
         e.message === 'sign_in_required'
           ? 'Please sign in again, then pay. Nothing was charged.'
@@ -168,7 +245,10 @@ export async function payWithRazorpay(
       amount: order.amount,
       currency: order.currency,
       name: 'aiBuildCV',
-      description: product === 'cover' ? 'PDF download: one cover letter, unlimited downloads' : 'PDF download: one resume, unlimited downloads',
+      description:
+        product === 'cover'
+          ? 'PDF download: one cover letter, unlimited downloads'
+          : `PDF download: one resume${template ? ` in the ${templateName(template)} design` : ''}, unlimited downloads`,
       prefill,
       theme: { color: '#d1202f' },
       // UPI apps first: most buyers are on phones in India.
@@ -186,12 +266,12 @@ export async function payWithRazorpay(
     rzp.open();
   });
   if (!result) return null;
-  const { token, orderId } = await post<{ token: string; orderId: string }>('/api/verify', { rid, ...result }, accessToken).catch(() => {
+  const { token, orderId, template: tpl } = await post<{ token: string; orderId: string; template?: string }>('/api/verify', { rid, ...result }, accessToken).catch(() => {
     throw new Error(
       `Your payment went through but we could not confirm it yet. Use "Restore your purchase" with order id ${result.razorpay_order_id}, or try again in a minute.`,
     );
   });
-  const u = { rid, orderId, token };
+  const u: Unlock = { rid, orderId, token, ...(tpl ? { tpl } : {}) };
   saveUnlock(u);
   return u;
 }
@@ -206,8 +286,9 @@ export async function claimUpi(
   product: 'resume' | 'cover',
   who: { name?: string; email?: string } = {},
   accessToken?: string | null,
+  template?: string,
 ): Promise<Unlock> {
-  const { orderId, token } = await post<{ orderId: string; token?: string }>('/api/upi', { rid, utr, product, ...who }, accessToken).catch(
+  const { orderId, token } = await post<{ orderId: string; token?: string }>('/api/upi', { rid, utr, product, template, ...who }, accessToken).catch(
     (e: Error) => {
       throw new Error(
         e.message === 'bad_utr'
@@ -218,7 +299,7 @@ export async function claimUpi(
       );
     },
   );
-  const u: Unlock = { rid, orderId, upi: true, ...(token ? { token } : {}) };
+  const u: Unlock = { rid, orderId, upi: true, ...(token ? { token } : {}), ...(product === 'resume' && template ? { tpl: template } : {}) };
   saveUnlock(u);
   return u;
 }
@@ -244,8 +325,8 @@ export async function adminUnlock(rid: string, product: 'resume' | 'cover', acce
 
 /** Recover an unlock from a paid Razorpay order id (shown on the receipt). */
 export async function restorePurchase(rid: string, orderId: string): Promise<Unlock> {
-  const { token } = await post<{ token: string }>('/api/restore', { rid, orderId });
-  const u = { rid, orderId, token };
+  const { token, template } = await post<{ token: string; template?: string }>('/api/restore', { rid, orderId });
+  const u: Unlock = { rid, orderId, token, ...(template ? { tpl: template } : {}) };
   saveUnlock(u);
   return u;
 }
@@ -273,7 +354,7 @@ export async function downloadPdf(
   // A UPI purchase saved before server PDFs were switched on has no signed token. Claiming the
   // same reference again is harmless (the server records it once) and returns a token.
   if (cfg.serverPdf && !unlock.token && unlock.upi && /^upi_\d{12}$/.test(unlock.orderId)) {
-    unlock = await claimUpi(unlock.rid, unlock.orderId.slice(4), d.kind, {}, accessToken).catch(() => unlock);
+    unlock = await claimUpi(unlock.rid, unlock.orderId.slice(4), d.kind, {}, accessToken, unlock.tpl).catch(() => unlock);
   }
   if (cfg.payments && !unlock.token && !unlock.upi && !unlock.admin) throw new Error('Please complete the payment to download.');
   const name = d.kind === 'cover' ? coverFileName(d.cover) : fileName(d.resume);
@@ -290,11 +371,18 @@ export async function downloadPdf(
           saveBlob(await res.blob(), name);
           return { how: 'file' };
         }
-        if (res.status === 402) throw new Error('This purchase could not be verified for this document.');
+        if (res.status === 402) {
+          const err = ((await res.json().catch(() => ({}))) as { error?: string }).error;
+          throw new Error(
+            err === 'design_not_paid'
+              ? 'This design is not paid yet. Switch back to the design you bought, or buy this one.'
+              : 'This purchase could not be verified for this document.',
+          );
+        }
         why = `http_${res.status}`;
         if (res.status < 500 && res.status !== 408 && res.status !== 429) break;
       } catch (e) {
-        if (e instanceof Error && e.message.startsWith('This purchase')) throw e;
+        if (e instanceof Error && /^This (purchase|design)/.test(e.message)) throw e;
         why = 'network';
       }
     }

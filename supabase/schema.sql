@@ -391,10 +391,16 @@ begin
   on conflict (method, reference, doc_id) do nothing;
   get diagnostics n = row_count;
   if p_user is not null then
-    if exists (select 1 from public.documents where user_id = p_user and id = p_doc and deleted_at is null and unlock is not null) then
+    -- Each design of a resume is its own purchase: a document can hold several, the
+    -- first in unlock and the rest in unlock->'more'.
+    if exists (select 1 from public.documents where user_id = p_user and id = p_doc and deleted_at is null
+               and (unlock->>'orderId' = p_order or coalesce(unlock->'more', '[]'::jsonb) @> jsonb_build_array(jsonb_build_object('orderId', p_order)))) then
       doc := 'unlocked';
     elsif p_unlock is not null then
-      update public.documents set unlock = p_unlock where user_id = p_user and id = p_doc and deleted_at is null and unlock is null;
+      update public.documents
+         set unlock = case when unlock is null then p_unlock
+                           else jsonb_set(unlock, '{more}', coalesce(unlock->'more', '[]'::jsonb) || jsonb_build_array(p_unlock - 'more')) end
+       where user_id = p_user and id = p_doc and deleted_at is null;
       if found then doc := 'fixed'; end if;
     end if;
   end if;
@@ -506,6 +512,19 @@ language sql immutable set search_path = '' as $$
   end;
 $$;
 
+-- One person can show up as several visitors: each browser gets its own visitor id
+-- (Instagram's in-app browser, then Chrome, then a laptop). Once they sign in, their
+-- events carry their account, so every visitor id that ever signed in to an account
+-- counts as that one person. Visitors who never signed in stay one person each.
+create or replace function public.event_people() returns table (anon_id uuid, person text)
+language sql stable security definer set search_path = '' as $$
+  select e.anon_id,
+         coalesce((array_agg(e.user_id::text order by e.at desc, e.id desc) filter (where e.user_id is not null))[1], e.anon_id::text)
+  from public.events e
+  group by e.anon_id;
+$$;
+revoke execute on function public.event_people() from public, anon, authenticated;
+
 -- The funnel, where non-payers stopped, why, and splits by device and source.
 -- Visitors who ever signed in as a super admin are left out.
 create or replace function public.admin_funnel(p_days integer default 30) returns jsonb
@@ -521,22 +540,24 @@ begin
   with adm as (
     select distinct e.anon_id from public.events e join public.admins a on a.user_id = e.user_id
   ),
+  who as (select * from public.event_people()),
   ev as (
-    select e.*, public.event_step(e.name, e.path, e.user_id) step, (e.at at time zone ist)::date d
-    from public.events e
+    select e.*, w.person, public.event_step(e.name, e.path, e.user_id) step, (e.at at time zone ist)::date d
+    from public.events e join who w on w.anon_id = e.anon_id
     where (e.at at time zone ist)::date >= since and e.anon_id not in (select anon_id from adm)
+      and w.person not in (select a.user_id::text from public.admins a)
   ),
   people as (
-    select anon_id,
+    select person,
            max(step) furthest,
            (array_agg(device order by at desc, id desc) filter (where device is not null))[1] device,
            (array_agg(props->>'src' order by at, id) filter (where name = 'page_view' and props->>'src' is not null))[1] src,
            (array_agg(name order by at desc, id desc) filter (where name not in ('page_view', 'exit_reason', 'checkout_close')))[1] last_action,
            bool_or(name = 'copy_text') copied
-    from ev group by anon_id
+    from ev group by person
   ),
   day_people as (
-    select d, anon_id, max(step) furthest from ev group by d, anon_id
+    select d, person, max(step) furthest from ev group by d, person
   )
   select jsonb_build_object(
     'generated_at', now(),
@@ -550,7 +571,7 @@ begin
     ),
     'reasons', (
       select coalesce(jsonb_agg(jsonb_build_object('reason', r, 'people', n) order by n desc), '[]'::jsonb)
-      from (select props->>'r' r, count(distinct anon_id) n from ev where name = 'exit_reason' group by 1) x
+      from (select props->>'r' r, count(distinct person) n from ev where name = 'exit_reason' group by 1) x
     ),
     'comments', (
       select coalesce(jsonb_agg(jsonb_build_object('at', at, 'reason', props->>'r', 'text', props->>'t') order by at desc, id desc), '[]'::jsonb)
@@ -558,7 +579,7 @@ begin
     ),
     'checkout', (
       select coalesce(jsonb_object_agg(name, jsonb_build_object('events', n, 'people', p)), '{}'::jsonb)
-      from (select name, count(*) n, count(distinct anon_id) p from ev
+      from (select name, count(*) n, count(distinct person) p from ev
             where name in ('download_click', 'signin_gate', 'checkout_open', 'pay_start', 'pay_dismiss', 'pay_failed',
                            'pay_error', 'checkout_close', 'exit_reason', 'paid', 'upi_claim', 'pdf_download', 'copy_text')
             group by name) x
@@ -570,7 +591,7 @@ begin
     ),
     'editor_steps', (
       select coalesce(jsonb_agg(jsonb_build_object('step', s, 'people', n) order by n desc), '[]'::jsonb)
-      from (select props->>'s' s, count(distinct anon_id) n from ev where name = 'step_view' and props->>'s' is not null group by 1) x
+      from (select props->>'s' s, count(distinct person) n from ev where name = 'step_view' and props->>'s' is not null group by 1) x
     ),
     'copied_unpaid', (select count(*) from people where copied and furthest < 9),
     'devices', (
@@ -613,16 +634,21 @@ begin
   with adm as (
     select distinct e.anon_id from public.events e join public.admins a on a.user_id = e.user_id
   ),
+  who as (select * from public.event_people()),
+  -- One row per person: all their browsers together (see event_people).
   people as (
-    select e.anon_id,
+    select w.person,
+           (array_agg(e.anon_id order by e.at desc, e.id desc))[1] anon_id,
+           array_agg(distinct e.anon_id) anon_ids,
            max(public.event_step(e.name, e.path, e.user_id)) furthest,
            min(e.at) first_at, max(e.at) last_at, count(*) n,
            (array_agg(e.user_id order by e.at desc, e.id desc) filter (where e.user_id is not null))[1] user_id,
            (array_agg(e.device order by e.at desc, e.id desc) filter (where e.device is not null))[1] device,
            (array_agg(e.props->>'src' order by e.at, e.id) filter (where e.name = 'page_view' and e.props->>'src' is not null))[1] src
-    from public.events e
+    from public.events e join who w on w.anon_id = e.anon_id
     where e.at >= since and e.anon_id not in (select anon_id from adm)
-    group by e.anon_id
+      and w.person not in (select a.user_id::text from public.admins a)
+    group by w.person
   ),
   picked as (
     select p.*, count(*) over () total from people p
@@ -636,13 +662,14 @@ begin
   )
   select coalesce(jsonb_agg(jsonb_build_object(
     'anon_id', pk.anon_id,
+    'browsers', cardinality(pk.anon_ids),
     'email', (select au.email from auth.users au where au.id = pk.user_id),
     'device', pk.device, 'source', coalesce(pk.src, 'direct'),
     'first_at', pk.first_at, 'last_at', pk.last_at, 'furthest', pk.furthest, 'count', pk.n, 'total', pk.total,
     'events', (
       select jsonb_agg(jsonb_build_object('name', x.name, 'at', x.at, 'path', x.path, 'props', x.props) order by x.at, x.id)
       from (select id, name, at, path, props from public.events
-            where anon_id = pk.anon_id and at >= since order by at desc, id desc limit 80) x
+            where anon_id = any(pk.anon_ids) and at >= since order by at desc, id desc limit 80) x
     )
   ) order by pk.last_at desc), '[]'::jsonb)
   into result
@@ -677,8 +704,9 @@ begin
   with adm as (
     select distinct e.anon_id from public.events e join public.admins a on a.user_id = e.user_id
   ),
+  who as (select * from public.event_people()),
   ev as (
-    select e.*, public.event_step(e.name, e.path, e.user_id) step, (e.at at time zone ist)::date d,
+    select e.*, w.person, public.event_step(e.name, e.path, e.user_id) step, (e.at at time zone ist)::date d,
            coalesce(
              case when e.props->>'m' in ('in', 'ae') then e.props->>'m' end,
              case when e.props->>'mk' in ('in', 'ae') then e.props->>'mk' end,
@@ -686,15 +714,16 @@ begin
                select case when dd.data->>'market' = 'ae' then 'ae' else 'in' end
                from public.documents dd where dd.id = e.doc_id limit 1) end
            ) mk
-    from public.events e
+    from public.events e join who w on w.anon_id = e.anon_id
     where (e.at at time zone ist)::date >= since and e.anon_id not in (select anon_id from adm)
+      and w.person not in (select a.user_id::text from public.admins a)
   ),
   people as (
-    select anon_id, max(step) furthest,
+    select person, max(step) furthest,
            coalesce((array_agg(mk order by at desc, id desc) filter (where mk is not null))[1], 'none') market,
            (array_agg(device order by at desc, id desc) filter (where device is not null))[1] device,
            (array_agg(props->>'src' order by at, id) filter (where name = 'page_view' and props->>'src' is not null))[1] src
-    from ev group by anon_id
+    from ev group by person
   ),
   docs as (
     select d.*, case when d.data->>'market' = 'ae' then 'ae' else 'in' end market,
@@ -738,14 +767,14 @@ begin
     ),
     'chosen', (
       select coalesce(jsonb_agg(jsonb_build_object('market', m, 'via', v, 'people', n) order by n desc), '[]'::jsonb)
-      from (select props->>'m' m, coalesce(props->>'via', '') v, count(distinct anon_id) n
+      from (select props->>'m' m, coalesce(props->>'via', '') v, count(distinct person) n
             from ev where name = 'market_chosen' and props->>'m' in ('in', 'ae') group by 1, 2) x
     ),
     'daily', (
       select jsonb_agg(jsonb_build_object(
         'day', g.d,
-        'ae_visitors', (select count(distinct ev.anon_id) from ev join people p using (anon_id) where ev.d = g.d and p.market = 'ae'),
-        'in_visitors', (select count(distinct ev.anon_id) from ev join people p using (anon_id) where ev.d = g.d and p.market = 'in'),
+        'ae_visitors', (select count(distinct ev.person) from ev join people p using (person) where ev.d = g.d and p.market = 'ae'),
+        'in_visitors', (select count(distinct ev.person) from ev join people p using (person) where ev.d = g.d and p.market = 'in'),
         'ae_resumes', (select count(*) from docs where market = 'ae' and cd = g.d),
         'in_resumes', (select count(*) from docs where market = 'in' and cd = g.d)
       ) order by g.d)
@@ -785,10 +814,12 @@ begin
   with adm as (
     select distinct e.anon_id from public.events e join public.admins a on a.user_id = e.user_id
   ),
+  who as (select * from public.event_people()),
   ev as (
-    select e.*, (e.at at time zone ist)::date d
-    from public.events e
+    select e.*, w.person, (e.at at time zone ist)::date d
+    from public.events e join who w on w.anon_id = e.anon_id
     where (e.at at time zone ist)::date >= since and e.anon_id not in (select anon_id from adm)
+      and w.person not in (select a.user_id::text from public.admins a)
   ),
   ups as (
     select * from ev where name = 'ats_check_upload'
@@ -808,17 +839,17 @@ begin
       and (p.created_at at time zone ist)::date >= since
   ),
   people as (
-    select (select count(distinct anon_id) from ev where name = 'page_view' and path like '/ats-check%') visited,
-           count(distinct anon_id) filter (where name in ('ats_check_upload', 'ats_check_failed')) tried,
-           count(distinct anon_id) filter (where name = 'ats_check_upload') uploaded,
-           count(distinct anon_id) filter (where name = 'ats_check_view') viewed,
-           count(distinct anon_id) filter (where name = 'ats_check_unlock') unlock,
-           count(distinct anon_id) filter (where name = 'signin_gate') gate,
-           count(distinct anon_id) filter (where name = 'checkout_open') price,
-           count(distinct anon_id) filter (where name = 'pay_start') pay_start,
-           count(distinct anon_id) filter (where name in ('paid', 'upi_claim')) paid,
-           count(distinct anon_id) filter (where name = 'ats_check_edit' or (name = 'editor_open' and doc_id in (select doc_id from checks))) edited,
-           count(distinct anon_id) filter (where name = 'pdf_download') downloaded
+    select (select count(distinct person) from ev where name = 'page_view' and path like '/ats-check%') visited,
+           count(distinct person) filter (where name in ('ats_check_upload', 'ats_check_failed')) tried,
+           count(distinct person) filter (where name = 'ats_check_upload') uploaded,
+           count(distinct person) filter (where name = 'ats_check_view') viewed,
+           count(distinct person) filter (where name = 'ats_check_unlock') unlock,
+           count(distinct person) filter (where name = 'signin_gate') gate,
+           count(distinct person) filter (where name = 'checkout_open') price,
+           count(distinct person) filter (where name = 'pay_start') pay_start,
+           count(distinct person) filter (where name in ('paid', 'upi_claim')) paid,
+           count(distinct person) filter (where name = 'ats_check_edit' or (name = 'editor_open' and doc_id in (select doc_id from checks))) edited,
+           count(distinct person) filter (where name = 'pdf_download') downloaded
     from ck
   )
   select jsonb_build_object(
@@ -846,21 +877,21 @@ begin
     ),
     'payments', (select count(*) from pay),
     'revenue_paise', (select coalesce(sum(amount_paise), 0) from pay),
-    'dismissed', (select count(distinct anon_id) from ck where name = 'pay_dismiss'),
+    'dismissed', (select count(distinct person) from ck where name = 'pay_dismiss'),
     'pay_failed', (select count(*) from ck where name in ('pay_failed', 'pay_error')),
     'reasons', (
       select coalesce(jsonb_agg(jsonb_build_object('reason', r, 'people', n) order by n desc), '[]'::jsonb)
-      from (select props->>'r' r, count(distinct anon_id) n from ck where name = 'exit_reason' group by 1) x
+      from (select props->>'r' r, count(distinct person) n from ck where name = 'exit_reason' group by 1) x
     ),
     'devices', (
       select coalesce(jsonb_agg(jsonb_build_object('key', k, 'people', n) order by n desc), '[]'::jsonb)
-      from (select coalesce(device, 'unknown') k, count(distinct anon_id) n from ups group by 1) x
+      from (select coalesce(device, 'unknown') k, count(distinct person) n from ups group by 1) x
     ),
     'editor', jsonb_build_object(
-      'opened_report', (select count(distinct anon_id) from ev where name = 'ats_panel_open'),
+      'opened_report', (select count(distinct person) from ev where name = 'ats_panel_open'),
       'opens', (select count(*) from ev where name = 'ats_panel_open'),
-      'editor_people', (select count(distinct anon_id) from ev where name = 'editor_open'),
-      'jd_added', (select count(distinct anon_id) from ev where name = 'ats_jd_added'),
+      'editor_people', (select count(distinct person) from ev where name = 'editor_open'),
+      'jd_added', (select count(distinct person) from ev where name = 'ats_jd_added'),
       'fix_clicks', (select count(*) from ev where name = 'ats_fix_click'),
       'avg_open_score', (select round(avg((props->>'ats')::numeric)) from ev where name = 'editor_open' and props->>'ats' ~ '^\d{1,3}$'),
       'avg_download_score', (select round(avg((props->>'ats')::numeric)) from ev where name = 'download_click' and props->>'ats' ~ '^\d{1,3}$'),

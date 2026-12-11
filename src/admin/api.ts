@@ -147,7 +147,10 @@ export interface JourneyEvent {
 }
 
 export interface Journey {
+  /** The person's most recent visitor id (browser). */
   anon_id: string;
+  /** How many browsers this person used; one row covers them all once they signed in. */
+  browsers?: number;
   email: string | null;
   device: string | null;
   source: string;
