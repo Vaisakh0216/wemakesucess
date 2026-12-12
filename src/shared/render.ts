@@ -1,5 +1,5 @@
 import { HEADINGS, hiringDetails, type Contact, type PhotoShape, type Resume, type SectionKey } from './resume.js';
-import { commaHTML, commaPlain, richHTML, richPlain } from './rich.js';
+import { commaHTML, commaPlain, richHTML, richPlain, safeUrl } from './rich.js';
 import { csv, esc } from './text.js';
 
 /**
@@ -7,11 +7,21 @@ import { csv, esc } from './text.js';
  * only in CSS (see resume.css), so ATS always see the same reading order:
  * name, headline, contact line, then each standard section heading and its content.
  */
+/**
+ * LinkedIn shows as the word "LinkedIn", linked to the real profile. A plain <a href> keeps
+ * the link clickable in the PDF. A value that isn't a web address stays as typed.
+ */
+export function linkedinHTML(v: string): string {
+  const s = v.trim();
+  if (!s) return '';
+  const href = safeUrl(s);
+  return /^https?:\/\//i.test(href) ? `<a href="${esc(href)}">LinkedIn</a>` : esc(s);
+}
+
 /** Name, headline and contact line: shared by resumes and cover letters. */
 export function headerHTML(c: Contact, photoUrl = '', look?: { shape: PhotoShape; size: number }, details: [string, string][] = []): string {
-  const contact = [c.email, c.phone, c.phone2, c.location, c.linkedin, c.website]
+  const contact = [esc(c.email), esc(c.phone), esc(c.phone2), esc(c.location), linkedinHTML(c.linkedin), esc(c.website)]
     .filter(Boolean)
-    .map(esc)
     .join('<span class="sep">|</span>');
   const style = look ? ` style="width:${Math.round(look.size)}px;height:${Math.round(look.size)}px"` : '';
   const photo = photoUrl ? `<img class="photo ph-${look?.shape ?? 'circle'}" src="${esc(photoUrl)}" alt=""${style}>` : '';
