@@ -28,6 +28,10 @@ interface Props {
   onPreview?: () => void;
   /** Paying to see an uploaded CV's ATS score: same ₹299 resume pass, worded for the score. */
   scoreCheck?: { issues: number };
+  /** The resume design being bought, e.g. "Modern". Each design is its own purchase. */
+  design?: string;
+  /** Designs already bought for this resume, by name, and a way back to one of them. */
+  owned?: { name: string; onSwitch: () => void }[];
 }
 
 /** First name, when the resume has a real one. */
@@ -48,7 +52,7 @@ export const WHY_NOT: { id: string; label: (price: string) => string }[] = [
   { id: 'other', label: () => 'Something else' },
 ];
 
-export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRestore, onDownload, product = 'resume', upi, docId = '', onUpiClaim, who, ats, onPreview, scoreCheck }: Props) {
+export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRestore, onDownload, product = 'resume', upi, docId = '', onUpiClaim, who, ats, onPreview, scoreCheck, design, owned = [] }: Props) {
   const price = product === 'cover' ? coverPriceLabel : priceLabel;
   const thing = product === 'cover' ? 'cover letter' : 'resume';
   const [busy, setBusy] = useState(false);
@@ -180,6 +184,14 @@ export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRest
                 rebuilt in an ATS-safe template. No subscription.
               </p>
             </>
+          ) : owned.length > 0 && design ? (
+            <>
+              <h3 id="mt">Download in the {design} design</h3>
+              <p>
+                You bought this resume in the {owned.map((o) => o.name).join(' and ')} design. That stays free to download. Each new design is{' '}
+                {price}, once.
+              </p>
+            </>
           ) : (
             <>
               <h3 id="mt">{first(who) ? `${first(who)}, your ${thing} is ready` : `Your ${thing} is ready`}</h3>
@@ -195,7 +207,7 @@ export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRest
       </div>
       <div className="mb">
         <div className="amount">
-          <span>{scoreCheck ? 'ATS report + resume pass' : 'aiBuildCV PDF pass'}</span>
+          <span>{scoreCheck ? 'ATS report + resume pass' : design ? `aiBuildCV PDF pass · ${design} design` : 'aiBuildCV PDF pass'}</span>
           <b>{price}</b>
         </div>
         <ul className="perks">
@@ -206,8 +218,11 @@ export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRest
               <li>Your CV rebuilt in an ATS-safe template, ready to edit</li>
             </>
           )}
-          <li>Unlimited PDF downloads of this {thing}, forever</li>
-          {!scoreCheck && <li>Edit and switch templates, then re-download free</li>}
+          <li>
+            Unlimited PDF downloads of this {thing}
+            {design ? ` in the ${design} design` : ''}, forever
+          </li>
+          {!scoreCheck && <li>Edit any time, then re-download free</li>}
           {!scoreCheck && <li>Text-based PDF that ATS can read</li>}
           <li>{upi && !live ? 'Pay by any UPI app' : 'Pay by UPI, card, netbanking or wallet'}</li>
         </ul>
@@ -240,6 +255,20 @@ export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRest
             See every page free before you pay →
           </button>
         )}
+        {owned.map((o) => (
+          <button
+            key={o.name}
+            className="btn wide"
+            type="button"
+            onClick={() => {
+              track('design_switch_back', { product }, docId || undefined);
+              o.onSwitch();
+              close();
+            }}
+          >
+            Switch back to {o.name} and download free
+          </button>
+        ))}
         {upi && !live && onUpiClaim ? (
           <UpiPay
             upi={upi}
@@ -289,7 +318,7 @@ export function Checkout({ live, testKeys, unlock, onClose: close, onPay, onRest
             </form>
           ) : (
             <button className="btn ghost small" type="button" onClick={() => setRestoring(true)}>
-              Already paid for this {thing}? Restore your purchase
+              Already paid for this {thing}{design ? ' design' : ''}? Restore your purchase
             </button>
           ))}
       </div>

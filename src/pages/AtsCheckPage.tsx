@@ -127,12 +127,12 @@ function Report({ check }: { check: CheckRecord }) {
     try {
       if (!cfg.payments) {
         await new Promise((r) => setTimeout(r, 700));
-        const u: Unlock = { rid, orderId: 'order_DEMO' + Math.random().toString(36).slice(2, 10).toUpperCase(), demo: true };
+        const u: Unlock = { rid, orderId: 'order_DEMO' + Math.random().toString(36).slice(2, 10).toUpperCase(), demo: true, tpl: check.data.template };
         saveUnlock(u);
         return done(u, 'demo');
       }
       const c = check.data.contact;
-      const u = await payWithRazorpay(rid, { name: c.name, email: c.email, contact: c.phone.replace(/[^\d+]/g, '') }, 'resume', await accessToken());
+      const u = await payWithRazorpay(rid, { name: c.name, email: c.email, contact: c.phone.replace(/[^\d+]/g, '') }, 'resume', await accessToken(), check.data.template);
       if (u) done(u, 'razorpay');
       else track('pay_dismiss', { method, via: 'ats_check' }, rid);
     } catch (e) {
@@ -277,7 +277,7 @@ function Report({ check }: { check: CheckRecord }) {
           upi={cfg.payments ? null : cfg.upi}
           docId={rid}
           onUpiClaim={async (utr) => {
-            const u = await claimUpi(rid, utr, 'resume', { name: check.data.contact.name, email: check.data.contact.email }, await accessToken());
+            const u = await claimUpi(rid, utr, 'resume', { name: check.data.contact.name, email: check.data.contact.email }, await accessToken(), check.data.template);
             track('upi_claim', { product: 'resume', via: 'ats_check' }, rid);
             done(u, 'upi');
           }}

@@ -44,7 +44,8 @@ export type EventName =
   | 'ats_check_edit'
   | 'ats_panel_open'
   | 'ats_fix_click'
-  | 'ats_jd_added';
+  | 'ats_jd_added'
+  | 'design_switch_back';
 
 type Props = Record<string, string | number | boolean | null | undefined>;
 

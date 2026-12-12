@@ -255,11 +255,11 @@ Senior Software Engineer, Kiranakart
               {priceLabel} <small>per resume, once</small>
             </p>
             <ul>
-              <li>All templates, colours and fonts</li>
+              <li>Try every template, colour and font free</li>
               <li>Live preview and ATS check</li>
               <li>Text-based PDF that ATS can read</li>
-              <li>Unlimited re-downloads of that resume</li>
-              <li>Edit and switch templates any time</li>
+              <li>Unlimited re-downloads in the design you buy</li>
+              <li>Edit any time, re-download free</li>
             </ul>
             <button className="btn primary big" type="button" onClick={start}>
               Create my resume <span className="arrow">→</span>
