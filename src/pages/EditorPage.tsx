@@ -271,6 +271,11 @@ export function EditorPage({ docId }: { docId: string }) {
     history.replaceState(null, '', location.pathname);
     if (auth.status === 'in' || auth.status === 'off') {
       setCheckoutOpen(true);
+    } else {
+      // Carried here from Instagram or Facebook to sign in and pay: ask for the sign-in straight away,
+      // instead of leaving them to find Download again.
+      track('signin_gate', { via: 'carry' }, rid);
+      setGateOpen(true);
     }
   }, [wantsBuy, cfg, auth.status, paid]);
 
