@@ -99,7 +99,13 @@ function Report({ check }: { check: CheckRecord }) {
   useEffect(() => {
     if (!wantsBuy || !cfg || auth.status === 'loading' || processing) return;
     setWantsBuy(false);
-    if (!paid && (auth.status === 'in' || auth.status === 'off')) setCheckoutOpen(true);
+    if (paid) return;
+    if (auth.status === 'in' || auth.status === 'off') setCheckoutOpen(true);
+    else {
+      // Carried here from Instagram or Facebook to sign in and pay: ask for the sign-in straight away.
+      track('signin_gate', { via: 'ats_check', from: 'carry' }, rid);
+      setGateOpen(true);
+    }
   }, [wantsBuy, cfg, auth.status, paid, processing]);
 
   const onUnlock = (via: string) => {
@@ -109,9 +115,14 @@ function Report({ check }: { check: CheckRecord }) {
       track('signin_gate', { via: 'ats_check' }, rid);
       return setGateOpen(true);
     }
-    track('checkout_open', { method: cfg.payments ? 'razorpay' : cfg.upi ? 'upi' : 'demo', via: 'ats_check' }, rid);
     setCheckoutOpen(true);
   };
+
+  // The price was shown, however the checkout opened (a click here, or coming back from signing in).
+  useEffect(() => {
+    if (checkoutOpen && cfg && !paid) track('checkout_open', { method: cfg.payments ? 'razorpay' : cfg.upi ? 'upi' : 'demo', via: 'ats_check' }, rid);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkoutOpen, !!cfg]);
 
   const done = (u: Unlock, method: string) => {
     setUnlock(u);

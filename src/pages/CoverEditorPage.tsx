@@ -1,3 +1,4 @@
+import { track } from '../analytics';
 import { Brand } from '../components/Brand';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -116,6 +117,11 @@ export function CoverEditorPage({ docId }: { docId: string }) {
     history.replaceState(null, '', location.pathname);
     if (auth.status === 'in' || auth.status === 'off') {
       setCheckoutOpen(true);
+    } else {
+      // Carried here from Instagram or Facebook to sign in and pay: ask for the sign-in straight away,
+      // instead of leaving them to find Download again.
+      track('signin_gate', { via: 'carry' }, docId);
+      setGateOpen(true);
     }
   }, [wantsBuy, cfg, auth.status, paid]);
 
