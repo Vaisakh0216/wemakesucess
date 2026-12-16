@@ -161,3 +161,5 @@
 .adm-mk-table .worse{color:var(--bad);font-weight:700}
 .adm-mk-table td.n > span{margin-left:6px;display:inline-block;min-width:38px}
 .adm-card h3.adm-sub{margin-top:16px}
+.adm-reviews{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
+.adm-reviews p{margin:8px 0}

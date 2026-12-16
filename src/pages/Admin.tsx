@@ -6,6 +6,7 @@ import { BarChart } from '../admin/BarChart';
 import { FunnelTab } from '../admin/Funnel';
 import { MarketsTab } from '../admin/Markets';
 import { AtsTab } from '../admin/Ats';
+import { ReviewsTab } from '../admin/Reviews';
 import { ErrorBox, Phones, Stat, useLoad } from '../admin/ui';
 import '../admin/admin.css';
 import { AccountButton } from '../components/Account';
@@ -13,7 +14,7 @@ import { setAfterSignIn, useAuth } from '../cloud';
 import { Link, navigate } from '../router';
 import { TEMPLATES } from '../shared/resume';
 
-type Tab = 'overview' | 'dropoff' | 'ats' | 'uae' | 'payments' | 'users' | 'documents';
+type Tab = 'overview' | 'dropoff' | 'ats' | 'uae' | 'payments' | 'users' | 'documents' | 'reviews';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'dropoff', label: 'Drop-off' },
@@ -22,6 +23,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'payments', label: 'Payments' },
   { id: 'users', label: 'Users' },
   { id: 'documents', label: 'Documents' },
+  { id: 'reviews', label: 'Reviews' },
 ];
 
 export function AdminPage() {
@@ -95,6 +97,7 @@ export function AdminPage() {
         {tab === 'payments' && <PaymentsTab onError={onError} />}
         {tab === 'users' && <UsersTab onError={onError} />}
         {tab === 'documents' && <DocumentsTab onError={onError} />}
+        {tab === 'reviews' && <ReviewsTab onError={onError} />}
       </>
     );
   }

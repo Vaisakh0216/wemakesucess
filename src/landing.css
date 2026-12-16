@@ -57,3 +57,26 @@
   .landing .btn:hover,.landing .steps3 li:hover,.landing .cmp:hover,.landing .plan:hover,.landing .tcard-img:hover,
   .landing .facts li:hover,.landing .tcard-img:hover .rthumb,.landing .btn:hover .arrow{transform:none}
 }
+
+/* Landing proof: finished example resumes, the real "resumes finished" count, approved reviews. */
+.proof-count{margin:12px 0 0;font-size:15px;color:var(--muted)}
+.proof-count b{color:var(--fg);font-size:18px}
+.examples{position:relative}
+.ex-row{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.ex-card{flex:0 0 230px;scroll-snap-align:start;display:flex;flex-direction:column;gap:3px}
+.ex-card b{font-size:15px;margin-top:8px}.ex-card>span{color:var(--muted);font-size:13px}
+.ex-img{position:relative;border:1px solid var(--line);background:var(--desk);border-radius:12px;padding:10px;cursor:pointer;display:flex;justify-content:center;overflow:hidden}
+.ex-img .rthumb{box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.ex-img:hover .tcard-cta,.ex-img:focus-visible .tcard-cta{opacity:1}
+.ex-badge{position:absolute;left:8px;bottom:8px;z-index:1;background:var(--fg);color:var(--bg);font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;opacity:.85}
+.ex-nav{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+.examples .fine{font-size:12px;margin:8px 0 0}
+.reviews{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.reviews li{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.reviews p{margin:0;line-height:1.5}
+.reviews .stars{color:#e8a317;letter-spacing:2px}.reviews .stars .off{color:var(--line)}
+.reviews .who{color:var(--muted);font-size:13px}
+@media (max-width:640px){
+  .ex-card{flex-basis:72vw}
+  .ex-nav{display:none}
+}

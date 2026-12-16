@@ -11,6 +11,7 @@ import { MarketPill, MarketWelcome } from '../components/MarketPicker';
 import { useMarket } from '../market';
 import '../landing.css';
 import { AtsUpload } from '../components/AtsUpload';
+import { ExampleCarousel, ResumeCounter, Testimonials } from '../components/Proof';
 
 const FAQ: [string, string][] = [
   [
@@ -135,6 +136,7 @@ export function Landing() {
               Check my resume’s ATS score →
             </a>
           </p>
+          <ResumeCounter />
         </div>
 
         <div className="hero-art">
@@ -156,6 +158,18 @@ export function Landing() {
           </li>
         </ul>
       </section>
+
+      <section className="band" id="examples">
+        <h2 data-reveal>{uae ? 'Example UAE CVs to start from' : 'Example resumes to start from'}</h2>
+        <p className="lead" data-reveal style={d(1)}>
+          See what yours will look like. Start from any example and change it to your own details.
+        </p>
+        <div data-reveal style={d(2)}>
+          <ExampleCarousel />
+        </div>
+      </section>
+
+      <Testimonials />
 
       <section className="band alt" id="ats-check">
         <div className="ats-band">

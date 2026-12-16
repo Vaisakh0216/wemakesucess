@@ -309,3 +309,14 @@ body:has(.ready-bar) .work{padding-bottom:120px}
 .mk-pill span{padding:0 6px 0 8px;color:var(--muted)}
 .mk-pill button{border:0;background:none;border-radius:999px;padding:5px 11px;cursor:pointer;font:inherit;font-weight:600;color:var(--muted)}
 .mk-pill button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+
+/* After-download review ask */
+.review-ask{display:flex;flex-direction:column;gap:12px}
+.review-ask .field>span{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.stars-pick{display:flex;gap:6px}
+.stars-pick button{font-size:30px;line-height:1;background:none;border:0;padding:2px;color:var(--line);cursor:pointer}
+.stars-pick button.on{color:#e8a317}
+.review-ask .check{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.review-ask .check input{margin-top:3px}
+.review-who{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.review-who .field:first-child{grid-column:1 / -1}

@@ -258,7 +258,23 @@ export const adminApi = {
     rpc<AdminPayment[]>('admin_payments', { p_status: status, p_limit: limit, p_offset: offset }),
   setPaymentStatus: (id: number, status: PaymentStatus) => rpc<null>('admin_set_payment_status', { p_id: id, p_status: status }),
   documents: (offset: number, limit = 50) => rpc<AdminDocument[]>('admin_documents', { p_limit: limit, p_offset: offset }),
+  reviews: () => rpc<AdminReview[]>('admin_testimonials'),
+  setReview: (id: number, status: ReviewStatus) => rpc<null>('admin_set_testimonial', { p_id: id, p_status: status }),
 };
+
+export type ReviewStatus = 'pending' | 'approved' | 'hidden';
+export interface AdminReview {
+  id: number;
+  rating: number;
+  body: string;
+  name: string | null;
+  role: string | null;
+  city: string | null;
+  consent: boolean;
+  status: ReviewStatus;
+  created_at: string;
+  email: string | null;
+}
 
 export interface SyncResult {
   scanned: number;

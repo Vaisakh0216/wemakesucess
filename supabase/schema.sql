@@ -913,3 +913,90 @@ begin
 end $$;
 revoke execute on function public.admin_ats(integer) from public, anon;
 grant execute on function public.admin_ats(integer) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Landing page proof: a "resumes finished" counter and customer reviews.
+-- ---------------------------------------------------------------------------
+
+-- How many different resumes reached "finished" (all time the events table keeps).
+-- Public, and only a count: no names or contents.
+create or replace function public.public_stats() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('resumes', (select count(distinct doc_id) from public.events where name = 'resume_complete' and doc_id is not null));
+$$;
+revoke execute on function public.public_stats() from public;
+grant execute on function public.public_stats() to anon, authenticated;
+
+-- Reviews customers write after downloading. Shown on the landing page only when the
+-- customer agreed to be quoted AND an admin approved it. Only first name, role and city
+-- are ever shown; the account stays private.
+create table if not exists public.testimonials (
+  id          bigint generated always as identity primary key,
+  user_id     uuid        references auth.users (id) on delete cascade,
+  doc_id      uuid,
+  rating      smallint    not null check (rating between 1 and 5),
+  body        text        not null check (char_length(body) between 1 and 600),
+  first_name  text        check (char_length(first_name) <= 40),
+  role        text        check (char_length(role) <= 80),
+  city        text        check (char_length(city) <= 60),
+  consent     boolean     not null default false,
+  status      text        not null default 'pending' check (status in ('pending', 'approved', 'hidden')),
+  created_at  timestamptz not null default now()
+);
+alter table public.testimonials enable row level security;
+-- No policies: written by submit_testimonial, read by public_testimonials / admin_testimonials.
+
+create or replace function public.submit_testimonial(p_doc uuid, p_rating integer, p_body text, p_first_name text, p_role text, p_city text, p_consent boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not signed in' using errcode = '28000';
+  end if;
+  -- One review per resume, and at most 5 a day per account.
+  if exists (select 1 from public.testimonials where user_id = auth.uid() and doc_id is not distinct from p_doc)
+     or (select count(*) from public.testimonials where user_id = auth.uid() and created_at > now() - interval '1 day') >= 5 then
+    return;
+  end if;
+  insert into public.testimonials (user_id, doc_id, rating, body, first_name, role, city, consent)
+  values (auth.uid(), p_doc, least(5, greatest(1, p_rating)), left(trim(p_body), 600),
+          nullif(left(trim(split_part(coalesce(p_first_name, ''), ' ', 1)), 40), ''),
+          nullif(left(trim(coalesce(p_role, '')), 80), ''), nullif(left(trim(coalesce(p_city, '')), 60), ''),
+          coalesce(p_consent, false));
+end $$;
+revoke execute on function public.submit_testimonial(uuid, integer, text, text, text, text, boolean) from public, anon;
+grant execute on function public.submit_testimonial(uuid, integer, text, text, text, text, boolean) to authenticated;
+
+create or replace function public.public_testimonials() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('rating', rating, 'body', body, 'name', first_name, 'role', role, 'city', city) order by created_at desc), '[]'::jsonb)
+  from (select * from public.testimonials where status = 'approved' and consent order by created_at desc limit 12) t;
+$$;
+revoke execute on function public.public_testimonials() from public;
+grant execute on function public.public_testimonials() to anon, authenticated;
+
+create or replace function public.admin_testimonials() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.assert_admin();
+  return (
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'id', t.id, 'rating', t.rating, 'body', t.body, 'name', t.first_name, 'role', t.role, 'city', t.city,
+      'consent', t.consent, 'status', t.status, 'created_at', t.created_at, 'email', u.email
+    ) order by t.created_at desc), '[]'::jsonb)
+    from public.testimonials t left join auth.users u on u.id = t.user_id
+  );
+end $$;
+revoke execute on function public.admin_testimonials() from public, anon;
+grant execute on function public.admin_testimonials() to authenticated;
+
+create or replace function public.admin_set_testimonial(p_id bigint, p_status text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.assert_admin();
+  if p_status not in ('pending', 'approved', 'hidden') then
+    raise exception 'bad status' using errcode = '22023';
+  end if;
+  update public.testimonials set status = p_status where id = p_id;
+end $$;
+revoke execute on function public.admin_set_testimonial(bigint, text) from public, anon;
+grant execute on function public.admin_set_testimonial(bigint, text) to authenticated;
