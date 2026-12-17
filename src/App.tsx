@@ -5,6 +5,7 @@ import { unpack } from './carry';
 import { SHOW_COVER_LETTERS } from './config';
 import { createDoc, getCover, getResume, listDocs, subscribeDocs } from './docs';
 import { sampleFor, TEMPLATES } from './shared/resume';
+import { exampleById } from './shared/examples';
 import { currentMarket } from './market';
 import { ExpertChat } from './components/ExpertChat';
 import { Landing, TemplatesPage } from './pages/Landing';
@@ -93,6 +94,9 @@ function Page({ path }: { path: string }) {
 
 /** /new starts a resume; /new?template=x starts from that template's example. */
 function newDocPath() {
+  // /new?example=id: start from one of the finished example resumes on the landing page.
+  const ex = exampleById(new URLSearchParams(location.search).get('example') ?? '');
+  if (ex) return `/edit/${createDoc({ data: ex.resume, title: 'My Resume', via: 'example' }).id}`;
   const tpl = TEMPLATES.find((t) => t.id === new URLSearchParams(location.search).get('template'));
   return `/edit/${(tpl ? createDoc({ data: { ...sampleFor(currentMarket()), template: tpl.id, font: tpl.font }, via: 'template' }) : createDoc({ via: 'new' })).id}`;
 }

@@ -35,7 +35,10 @@ import {
 import { Link } from '../router';
 import { atsReport } from '../shared/ats';
 import { plainText } from '../shared/render';
-import { isSampleName, LIMITS, sampleFor, type Layout } from '../shared/resume';
+import { LIMITS, sampleFor, type Layout } from '../shared/resume';
+import { isExampleName } from '../shared/examples';
+import { ReviewAsk } from '../components/ReviewAsk';
+import { markReviewAsked, shouldAskReview } from '../proof';
 import { useResume } from '../useResume';
 
 
@@ -140,7 +143,7 @@ export function EditorPage({ docId }: { docId: string }) {
   const firstResume = useRef(resume);
   useEffect(() => {
     if (resume !== firstResume.current) once('edited', () => track('resume_edited', {}, rid));
-    const own = resume.contact.name.trim() && !isSampleName(resume.contact.name);
+    const own = resume.contact.name.trim() && !isExampleName(resume.contact.name);
     if (own && pct >= 70) once('complete', () => track('resume_complete', { ats: pct, m: resume.market }, rid));
   }, [resume, pct, rid]);
 
@@ -175,6 +178,7 @@ export function EditorPage({ docId }: { docId: string }) {
     return () => removeEventListener('keydown', onKey);
   }, [undo, redo]);
 
+  const [reviewOpen, setReviewOpen] = useState(false);
   const download = async (unlock = paid) => {
     if (!unlock || !cfg) return;
     setCheckoutOpen(false);
@@ -183,6 +187,12 @@ export function EditorPage({ docId }: { docId: string }) {
       const { how, why } = await downloadPdf(resume, unlock, cfg, await accessToken());
       track('pdf_download', { how, tpl: resume.template, ...(why ? { why } : {}) }, rid);
       say(how === 'file' ? 'PDF downloaded' : 'Choose “Save as PDF” in the print dialog.', 5000);
+      // A real customer's first download of this resume: ask for a short review, once.
+      if (!unlock.admin && !unlock.demo && auth.status === 'in' && shouldAskReview(rid)) {
+        markReviewAsked(rid);
+        track('review_ask', {}, rid);
+        setTimeout(() => setReviewOpen(true), 2500);
+      }
     } catch (e) {
       say(e instanceof Error ? e.message : 'Download failed. Please try again.', 6000);
     }
@@ -243,7 +253,7 @@ export function EditorPage({ docId }: { docId: string }) {
   const needsSignIn = auth.status === 'out';
   const [previewOpen, setPreviewOpen] = useState(false);
   // Finished but not bought: a bar that says so and leads to Download (85 of 115 finishers never clicked it).
-  const ownName = !!resume.contact.name.trim() && !isSampleName(resume.contact.name);
+  const ownName = !!resume.contact.name.trim() && !isExampleName(resume.contact.name);
   const [readyHidden, setReadyHidden] = useState(() => sessionStorage.getItem('wms.readyHidden.' + rid) === '1');
   const showReady = !paid && ownName && pct >= 60 && !readyHidden && !checkoutOpen && !gateOpen && !previewOpen;
   const onDownload = (via?: string) => {
@@ -473,6 +483,9 @@ export function EditorPage({ docId }: { docId: string }) {
                 }))
           }
         />
+      )}
+      {reviewOpen && (
+        <ReviewAsk docId={rid} name={resume.contact.name} role={resume.contact.title} city={resume.contact.location} onClose={() => setReviewOpen(false)} />
       )}
       {previewOpen && (
         <FinalPreview

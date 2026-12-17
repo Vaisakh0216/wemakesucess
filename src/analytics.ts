@@ -22,6 +22,9 @@ export type EventName =
   | 'resume_complete'
   | 'ai_used'
   | 'copy_text'
+  | 'example_pick'
+  | 'review_ask'
+  | 'review_sent'
   | 'download_click'
   | 'signin_gate'
   | 'checkout_open'
@@ -176,10 +179,34 @@ export function track(name: EventName, props?: Props, docId?: string) {
   }
 }
 
-/** A page view, with where the visitor first came from. */
+/** Crawlers and automated browsers: never counted as visitors. */
+const isBot = () =>
+  navigator.webdriver === true || /bot|crawl|spider|slurp|facebookexternalhit|meta-externalagent|headless|lighthouse|preview/i.test(navigator.userAgent);
+
+let pendingView: (() => void) | null = null;
+
+/**
+ * A page view, with where the visitor first came from. Ad apps (Instagram, Facebook,
+ * TikTok) can load the landing page in the background before anyone taps the ad, so a
+ * view only counts once the page is actually on screen.
+ */
 export function trackPage() {
-  track('page_view', { src: firstSource() });
-  void startClarity();
+  if (typeof document === 'undefined' || isBot()) return;
+  if (pendingView) removeEventListener('visibilitychange', pendingView);
+  pendingView = null;
+  const path = location.pathname;
+  const send = () => {
+    track('page_view', { src: firstSource() });
+    void startClarity();
+  };
+  if (document.visibilityState === 'visible') return send();
+  pendingView = () => {
+    if (document.visibilityState !== 'visible') return;
+    removeEventListener('visibilitychange', pendingView!);
+    pendingView = null;
+    if (location.pathname === path) send();
+  };
+  addEventListener('visibilitychange', pendingView);
 }
 
 declare global {
@@ -217,8 +244,15 @@ async function startClarity() {
 /** This browser's random visitor id (shown in admin journeys and used in Clarity). */
 export const visitorId = () => getIds().anon;
 
+/** The page has been on screen at least once. Until then it may only be an ad app's preload: send nothing. */
+let seen = typeof document === 'undefined' || document.visibilityState === 'visible';
+
 async function flush(leaving = false) {
   if (!queue.length) return;
+  if (!seen) {
+    if (document.visibilityState !== 'visible') return;
+    seen = true;
+  }
   const cfg = await fetchConfig().catch(() => null);
   if (!cfg?.auth) {
     // Sign-in (and so Supabase) is off, as in local development: nothing to send to.
@@ -248,7 +282,10 @@ async function flush(leaving = false) {
 
 if (typeof window !== 'undefined') {
   // Send what is left when the tab is hidden or closed.
-  addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && void flush(true));
+  addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void flush(true);
+    else if (!seen && queue.length) void flush();
+  });
   addEventListener('pagehide', () => void flush(true));
 }
 
