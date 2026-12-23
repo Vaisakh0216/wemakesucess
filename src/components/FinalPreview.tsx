@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { coverHTML, type CoverLetter } from '../shared/cover';
 import { resumeHTML } from '../shared/render';
 import type { Resume } from '../shared/resume';
+import { openSheetLink } from '../sheetLinks';
 
 const PAGE_W = 794; // A4 at 96 dpi
 const PAGE_H = 1123;
@@ -92,7 +93,7 @@ export function FinalPreview({ resume, cover, downloadLabel, onDownload, onClose
           {downloadLabel}
         </button>
       </div>
-      <div className="fp-body" ref={body}>
+      <div className="fp-body" ref={body} onClick={openSheetLink}>
         {Array.from({ length: pages }, (_, i) => (
           <div key={i} className="fp-slot" style={{ width: PAGE_W * scale, height: PAGE_H * scale }}>
             <div className={'fp-page' + (watermark ? ' no-copy' : '')} style={{ transform: `scale(${scale})` }} aria-label={`Page ${i + 1} of ${pages}`}>

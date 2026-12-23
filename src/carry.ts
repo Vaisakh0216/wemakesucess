@@ -5,7 +5,7 @@
  */
 import { visitorIds } from './analytics';
 import { createDoc, type ResumeDoc } from './docs';
-import { normalizeResume, type Resume } from './shared/resume';
+import { NO_PASSPORT, normalizeResume, type Resume } from './shared/resume';
 import { saveCheck, type CheckRecord } from './checks';
 
 export type InApp = 'instagram' | 'facebook' | 'other';
@@ -45,15 +45,19 @@ async function pack(payload: { t: string; r: Resume; c?: Omit<CheckRecord, 'data
   return b64url(await pipe(new TextEncoder().encode(JSON.stringify(payload)), new CompressionStream('deflate-raw')));
 }
 
-/** The full https link that reopens this resume in another browser. `buy` opens the checkout there. */
+/**
+ * The full https link that reopens this resume in another browser. `buy` opens the checkout there.
+ * Passport details never go into it: links end up in browser history, server logs and chats.
+ */
 export async function carryLink(doc: { title: string; data: Resume }, buy = false, check?: CheckRecord): Promise<{ url: string; photoDropped: boolean }> {
   const { a, s } = visitorIds();
   const base = `${location.origin}/carry?a=${a}&s=${encodeURIComponent(s)}${buy ? '&buy=1' : ''}&d=`;
   const c = check ? { id: check.id, createdAt: check.createdAt, fileName: check.fileName, jd: check.jd, report: check.report } : undefined;
-  let d = await pack({ t: doc.title, r: doc.data, c });
+  const data: Resume = { ...doc.data, contact: { ...doc.data.contact, ...NO_PASSPORT } };
+  let d = await pack({ t: doc.title, r: data, c });
   let photoDropped = false;
-  if (base.length + d.length > MAX_LINK && doc.data.photo) {
-    d = await pack({ t: doc.title, r: { ...doc.data, photo: '' }, c });
+  if (base.length + d.length > MAX_LINK && data.photo) {
+    d = await pack({ t: doc.title, r: { ...data, photo: '' }, c });
     photoDropped = true;
   }
   return { url: base + d, photoDropped };

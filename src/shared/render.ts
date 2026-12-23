@@ -1,4 +1,4 @@
-import { HEADINGS, hiringDetails, type Contact, type PhotoShape, type Resume, type SectionKey } from './resume.js';
+import { HEADINGS, hiringDetails, passportDetails, type Contact, type PhotoShape, type Resume, type SectionKey } from './resume.js';
 import { commaHTML, commaPlain, richHTML, richPlain, safeUrl } from './rich.js';
 import { csv, esc } from './text.js';
 
@@ -18,20 +18,47 @@ export function linkedinHTML(v: string): string {
   return /^https?:\/\//i.test(href) ? `<a href="${esc(href)}">LinkedIn</a>` : esc(s);
 }
 
+/** Text with every email or web address in it made clickable; the visible text stays as typed. */
+export function linksHTML(v: string): string {
+  return v
+    .trim()
+    .split(/([\s|,;]+)/)
+    .map((part) => {
+      const href = safeUrl(part);
+      return href ? `<a href="${esc(href)}">${esc(part)}</a>` : esc(part);
+    })
+    .join('');
+}
+
+/** Phone numbers as tap-to-call links. A field can hold two ("98… / 97…"); anything else stays as typed. */
+export function phoneHTML(v: string): string {
+  const s = v.trim();
+  let out = '';
+  let at = 0;
+  for (const m of s.matchAll(/\(?\+?\d[\d\s().-]{5,}\d/g)) {
+    // "+44 (0)20 …": the (0) is only dialled inside the country.
+    const intl = /^\(?\+/.test(m[0]);
+    const digits = (intl ? m[0].replace('(0)', '') : m[0]).replace(/\D/g, '');
+    if (digits.length < 7 || digits.length > 15) continue;
+    out += `${esc(s.slice(at, m.index))}<a href="tel:${intl ? '+' : ''}${digits}">${esc(m[0])}</a>`;
+    at = m.index + m[0].length;
+  }
+  return out + esc(s.slice(at));
+}
+
 /** Name, headline and contact line: shared by resumes and cover letters. */
-export function headerHTML(c: Contact, photoUrl = '', look?: { shape: PhotoShape; size: number }, details: [string, string][] = []): string {
-  const contact = [esc(c.email), esc(c.phone), esc(c.phone2), esc(c.location), linkedinHTML(c.linkedin), esc(c.website)]
+export function headerHTML(c: Contact, photoUrl = '', look?: { shape: PhotoShape; size: number }, details: [string, string][][] = []): string {
+  const contact = [linksHTML(c.email), phoneHTML(c.phone), phoneHTML(c.phone2), esc(c.location), linkedinHTML(c.linkedin), linksHTML(c.website)]
     .filter(Boolean)
     .join('<span class="sep">|</span>');
   const style = look ? ` style="width:${Math.round(look.size)}px;height:${Math.round(look.size)}px"` : '';
   const photo = photoUrl ? `<img class="photo ph-${look?.shape ?? 'circle'}" src="${esc(photoUrl)}" alt=""${style}>` : '';
   return `<header>${photo}<div class="hd"><h1>${esc(c.name) || 'Your Name'}</h1>${c.title ? `<p class="headline">${esc(c.title)}</p>` : ''}${
     contact ? `<p class="contact">${contact}</p>` : ''
-  }${
-    details.length
-      ? `<p class="contact details">${details.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join('<span class="sep">|</span>')}</p>`
-      : ''
-  }</div></header>`;
+  }${details
+    .filter((line) => line.length)
+    .map((line) => `<p class="contact details">${line.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join('<span class="sep">|</span>')}</p>`)
+    .join('')}</div></header>`;
 }
 
 export function resumeHTML(r: Resume): string {
@@ -92,7 +119,7 @@ export function resumeHTML(r: Resume): string {
 
   const photo = L.photoHidden ? '' : r.photo;
   return `<article class="r t-${r.template} f-${r.font}${photo ? ` has-photo photo-${L.photoPos === 'right' ? 'right' : 'left'}` : ''}" style="${vars}">
-${headerHTML(r.contact, photo, { shape: L.photoShape, size: L.photoSize }, hiringDetails(r))}
+${headerHTML(r.contact, photo, { shape: L.photoShape, size: L.photoSize }, [hiringDetails(r), passportDetails(r)])}
 ${sections}
 </article>`;
 }
@@ -117,8 +144,8 @@ export function plainText(r: Resume): string {
   const inline = (title: string, items: string[]) => items.length && out.push(title, items.join(', '), '');
 
   out.push(c.name, c.title, [c.email, c.phone, c.phone2, c.location, c.linkedin, c.website].filter(Boolean).join(' | '));
-  const details = hiringDetails(r);
-  if (details.length) out.push(details.map(([k, v]) => `${k}: ${v}`).join(' | '));
+  for (const line of [hiringDetails(r), passportDetails(r)])
+    if (line.length) out.push(line.map(([k, v]) => `${k}: ${v}`).join(' | '));
   out.push('');
   const names = HEADINGS[r.market] ?? {};
   const H = (key: SectionKey, fallback: string) => (names[key] ?? fallback).toUpperCase();

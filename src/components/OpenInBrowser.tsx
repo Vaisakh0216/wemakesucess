@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { track } from '../analytics';
 import { carryLink, chromeIntent, inAppBrowser, isAndroid } from '../carry';
-import type { Resume } from '../shared/resume';
+import { hasPassport, type Resume } from '../shared/resume';
 import type { CheckRecord } from '../checks';
 
 /**
@@ -25,6 +25,7 @@ export function OpenInBrowser({ doc, buy, docId, check }: { doc?: { title: strin
       <p className="inapp-why">
         <b>Google sign-in does not work inside {appName}.</b> Open this page in {android ? 'Chrome' : 'Safari'}
         {check ? ' to sign in and see your score. Your check comes with you.' : doc ? ' to sign in and download. Your resume comes with you.' : ' to sign in.'}
+        {doc && hasPassport(doc.data) && ' For your safety the link leaves out your passport details, so add them again there.'}
       </p>
       {android ? (
         <button

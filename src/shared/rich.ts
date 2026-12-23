@@ -20,7 +20,7 @@ const NUMBER = /^\s*(\d{1,3})[.)]\s+/;
 export function safeUrl(u: string): string {
   const s = u.trim();
   if (/^(https?:\/\/|mailto:|tel:)/i.test(s)) return s;
-  if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s)) return `https://${s}`;
+  if (/^[\w-]+(\.[\w-]+)+([/?#]\S*)?$/.test(s)) return `https://${s}`;
   if (/^\S+@\S+\.\S+$/.test(s)) return `mailto:${s}`;
   return '';
 }

@@ -1,7 +1,8 @@
 import { SHOW_LEGAL } from '../config';
-import { ACCENTS, BLANK, defaultPhotoPos, FONTS, TEMPLATES, type ListKey, type Resume } from '../shared/resume';
+import { ACCENTS, BLANK, defaultPhotoPos, FONTS, NO_PASSPORT, TEMPLATES, type ListKey, type Resume } from '../shared/resume';
 import { AiAssist, type AiContext } from './AiAssist';
 import { Field } from './Field';
+import { PassportFields } from './PassportFields';
 import { PhotoField } from './PhotoField';
 import { MarketSwitch } from './MarketPicker';
 import { RichField } from './RichField';
@@ -212,6 +213,11 @@ export function Editor({ resume: r, step, onStep, setPath, update, onReset, onDo
               {f('contact.availability', 'Availability / notice period', { placeholder: 'Immediate / 30 days' })}
               {f('contact.licence', 'Driving licence (optional)', { placeholder: 'UAE (light vehicle)' })}
             </div>
+            <PassportFields
+              resume={r}
+              field={f}
+              onClear={() => update((x) => void Object.assign(x.contact, NO_PASSPORT))}
+            />
           </div>
         )}
         <PhotoField
