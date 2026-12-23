@@ -28,7 +28,7 @@ export function ResumeThumb({ resume, cover, max = 260 }: { resume?: Resume; cov
 
   const scale = width / 794;
   return (
-    <div ref={box} className="rthumb" style={{ width, height: 1123 * scale }} aria-hidden="true">
+    <div ref={box} className="rthumb" style={{ width, height: 1123 * scale }} aria-hidden="true" inert>
       <div className="sheet" style={{ transform: `scale(${scale})`, height: 1123, overflow: 'hidden' }} dangerouslySetInnerHTML={{ __html: html }} />
     </div>
   );

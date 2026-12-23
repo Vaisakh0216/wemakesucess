@@ -28,6 +28,11 @@ export interface Contact {
   availability: string;
   /** Driving licence, e.g. "UAE (light vehicle)". */
   licence: string;
+  /** Passport details: optional, on their own line under the UAE hiring details. Dates are free text. */
+  passportNo: string;
+  passportIssued: string;
+  passportPlace: string;
+  passportExpiry: string;
 }
 export interface Experience {
   role: string;
@@ -197,8 +202,9 @@ export const BLANK: { experience: Experience; education: Education; projects: Pr
   custom: { title: '', body: '' },
 };
 
+export const NO_PASSPORT = { passportNo: '', passportIssued: '', passportPlace: '', passportExpiry: '' };
 /** Empty UAE hiring details, for contacts built elsewhere (cover letters, imports). */
-export const NO_HIRING = { nationality: '', visa: '', availability: '', licence: '' };
+export const NO_HIRING = { nationality: '', visa: '', availability: '', licence: '', ...NO_PASSPORT };
 
 export const SAMPLE: Resume = {
   market: 'in',
@@ -285,6 +291,7 @@ export const SAMPLE_AE: Resume = {
     visa: 'Visit visa (valid till Mar 2027)',
     availability: 'Immediate',
     licence: '',
+    ...NO_PASSPORT,
   },
   summary:
     'Retail Sales Executive with 4 years of experience in consumer electronics and showroom sales across Dubai and Kochi. Skilled in customer engagement, product demonstrations, upselling and POS, and consistently above monthly sales targets. Currently based in Dubai on a visit visa and available to join immediately.',
@@ -345,8 +352,25 @@ export function hiringDetails(r: Pick<Resume, 'market' | 'contact'>): [string, s
     ['Availability', c.availability],
     ['Driving licence', c.licence],
   ];
-  return out.filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()]);
+  return filled(out);
 }
+
+/** Passport details for the line below the hiring details. UAE resumes only, only those filled in. */
+export function passportDetails(r: Pick<Resume, 'market' | 'contact'>): [string, string][] {
+  if (r.market !== 'ae') return [];
+  const c = r.contact;
+  return filled([
+    ['Passport No', c.passportNo],
+    ['Passport issued', [c.passportIssued, c.passportPlace].map((x) => x.trim()).filter(Boolean).join(', ')],
+    ['Passport expiry', c.passportExpiry],
+  ]);
+}
+
+/** True when any passport detail is typed in, whatever the market. */
+export const hasPassport = (r: Pick<Resume, 'contact'>) =>
+  (Object.keys(NO_PASSPORT) as (keyof typeof NO_PASSPORT)[]).some((k) => r.contact[k]?.trim());
+
+const filled = (pairs: [string, string][]) => pairs.map(([k, v]): [string, string] => [k, v.trim()]).filter(([, v]) => v);
 
 export const cloneResume = (r: Resume): Resume => JSON.parse(JSON.stringify(r));
 
@@ -386,6 +410,10 @@ export function normalizeResume(input: unknown): Resume {
       visa: str(c.visa, 120),
       availability: str(c.availability, 80),
       licence: str(c.licence, 80),
+      passportNo: str(c.passportNo, 40),
+      passportIssued: str(c.passportIssued, 40),
+      passportPlace: str(c.passportPlace, 80),
+      passportExpiry: str(c.passportExpiry, 40),
     },
     summary: str(o.summary),
     experience: list(o.experience, BLANK.experience),

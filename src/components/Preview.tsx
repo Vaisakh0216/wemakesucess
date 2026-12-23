@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { coverHTML, type CoverLetter } from '../shared/cover';
 import { resumeHTML } from '../shared/render';
 import type { Resume, SectionKey } from '../shared/resume';
+import { openSheetLink } from '../sheetLinks';
 
 const PAGE_W = 794; // A4 at 96 dpi
 const PAGE_H = 1123;
@@ -73,7 +74,7 @@ export function Preview({ resume, cover, issues = [], onIssue, onPages, watermar
           className={'sheet shadow' + (watermark ? ' no-copy' : '')}
           style={{ transform: `scale(${scale})`, minHeight: h, padding: `${padY}px ${padX}px` }}
         >
-          <div ref={content} dangerouslySetInnerHTML={{ __html: html }} />
+          <div ref={content} onClick={openSheetLink} dangerouslySetInnerHTML={{ __html: html }} />
           {watermark && <div className="wm" aria-hidden="true" />}
           {Array.from({ length: pages - 1 }, (_, i) => (
             <div key={i} className="pb" style={{ top: padY + (i + 1) * usable }}>
